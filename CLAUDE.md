@@ -46,7 +46,8 @@ cd webapp && npm run build && npm test       # build e test
 Ordine cambiato dall'utente (2026-11-28): si parte dalla Fase 6 (case), prima del firmware.
 - [ ] Fase 6 — Case  ← in corso
   - [ ] 6a Piastra di prova (`case/TestPlate`): script scritto, in attesa di stampa e misure dell'utente
-  - [ ] 6b Case completo (TopPlate, Base, Lid, CableDoor): non iniziato, parte dopo l'esito di 6a
+  - [ ] 6b Case completo (TopPlate, Base, Lid, CableDoor): script scritto (`case/Macropad`), non ancora eseguito in Fusion; avviato su richiesta dell'utente senza ulteriori piastre di prova
+    - decisioni raccolte: viti M3 dirette nella plastica (niente inserti), magneti 4×2 (più di 8), apertura USB generosa, modulo KY-040 fissato con i suoi 2 fori, davanti 14 mm
 - [ ] Fase 0 — Prototipo su breadboard
 - [ ] Fase 1 — HID di base
 - [ ] Fase 2 — Profili e memoria

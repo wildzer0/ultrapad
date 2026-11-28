@@ -30,8 +30,8 @@ Principi: interfaccia del display minimale, nessun driver da installare, nessun 
 | 9 | Switch meccanici MX-compatibili | Glorious Mako, altezza totale con keycap sopra la piastra 14 mm |
 | 1 | Encoder EC11 con pulsante | usato come **modulo KY-040** (EC11 su PCB 26 × 19 × 1,5 mm con header a 5 pin GND/+/SW/DT/CLK, sporgenza 4,6 mm). Corpo alto 6,2 mm sopra il PCB, 12 × 12 mm; albero 19,5 mm e filetto M7 di 5,5 mm misurati dal piano superiore del corpo |
 | 1 | Manopola | Ø14,4 × 16,8 mm (misurata) |
-| 8 | Magneti al neodimio 6×3 mm | 4 nella base, 4 nel coperchio |
-| 4 | Viti M2 o M3 (+ inserti filettati se M3) | chiusura base/piastra |
+| n | Magneti al neodimio 4×2 mm | decisione 2026-11-28: l'utente ha solo magneti 4×2 (molti pezzi), quindi ne servono più di 8: ~2 per angolo (quantità da fissare in 6b); stesse sedi su base e coperchio, attenzione alla polarità |
+| 4 | Viti M3 | chiusura base/piastra. Decisione 2026-11-28: l'utente non ha inserti in ottone, quindi le viti vanno **direttamente nella plastica** (fori guida ~Ø2,6 mm in colonnine robuste); in alternativa dado M3 incassato, se disponibile. Lunghezza e testa delle viti da confermare |
 | 4 | Piedini in gomma | sotto la base |
 | 1 | Cavo micro-USB corto (20–30 cm) | riposto nel coperchio |
 | — | Filo sottile (AWG 26–28), millefori opzionale | cablaggio diretto |
@@ -229,7 +229,7 @@ firmware/
 
 ### 6.4 Aggiornamento del firmware
 - Metodo normale: comando `bootloader` dalla web app, che riavvia il Pico in modalità BOOTSEL (`reset_usb_boot`); poi si trascina il file `.uf2`.
-- Emergenza: foro sul fondo del case per premere il pulsante BOOTSEL del Pico con una graffetta.
+- Emergenza: si apre il case (4 viti M3, la piastra con il display si toglie) e si preme il pulsante BOOTSEL del Pico, montato a faccia in su. Nessun foro sul fondo (decisione 2026-11-29).
 
 ---
 
@@ -295,20 +295,21 @@ Il protocollo è versionato (`proto: 1`). Ogni modifica va fatta insieme su firm
   - A destra una colonna di ~44 mm: **display in alto** (verso il retro, dove il cuneo lo rende più alto e quindi più leggibile) ed **encoder in basso**, vicino alla mano.
   - Parametro `mirror` per invertire le due zone (encoder a sinistra, per mancini).
   - La profondità dipende soprattutto dalla colonna destra (diametro del modulo display + manopola + spazi): verificata con le misure reali (§9.4). L'appendice dei pin del display è rivolta **verso il basso** (verso l'encoder) e sporge 26,7 mm dal centro del display: la distanza centro display → centro encoder deve essere ≥ ~35 mm. Con 75 mm di profondità resta spazio sufficiente; ingombro 115 × 75 mm confermato in via provvisoria.
-- **Cuneo fisso di 8°** rivolto verso l'utente: dietro ~20 mm, davanti ~12 mm (tasti esclusi). Verifica (2026-11-28): sotto la piastra, all'encoder, servono ~6,2 (corpo) + 1,5 (PCB del modulo) + ~2 (saldature) ≈ 10 mm di spazio interno. Con davanti 12 mm si è al limite: in 6b `front_height` sarà un parametro, valore iniziale 14 mm.
+- **Cuneo fisso di 8°** rivolto verso l'utente: dietro ~20 mm, davanti ~12 mm (tasti esclusi). Verifica (2026-11-28): sotto la piastra, all'encoder, servono ~6,2 (corpo) + 1,5 (PCB del modulo) + ~2 (saldature) ≈ 10 mm di spazio interno, e il Pico (a faccia in giù, su colonnine da 5,5 mm) non deve toccare il modulo encoder. Il parametro `front_h` vale 16 mm (dietro ~26 mm).
 - Due parti: **piastra superiore** (1,5 mm nella zona degli switch, fori 14,0 × 14,0 mm) e **guscio inferiore**, unite da viti nei quattro angoli.
-- Presa micro-USB del Pico sul **lato posteriore**, con apertura dimensionata per la spina del cavo.
-- Foro sul fondo per raggiungere BOOTSEL. Sedi per i piedini in gomma.
+- Presa micro-USB del Pico sul **lato posteriore**, con apertura 12 × 9 mm centrata sull'asse del connettore (una spina micro-USB comune ha il corpo di ~10–11 × 7–8 mm; decisione 2026-11-29).
+- Sedi per i piedini in gomma. Nessun foro per il BOOTSEL: si raggiunge aprendo il case.
+  - Forme morbide (decisione 2026-11-29): spigoli verticali esterni raccordati a 6 mm, bordi inferiori e superiori a 2–3 mm. Logo sulla piastra: griglia 3 × 3 di puntini incisi, con i puntini che formano una U più profondi.
 - Display: inserito da sotto, schermo verso la piastra. Alloggio **semplice e generoso**: tasca rettangolare (PCB + 0,5 mm di gioco) che non segue il contorno del PCB; il PCB è posizionato da **due perni stampati** nei suoi fori (uno tondo Ø1,5, uno a lama 1,0 × 1,7 mm che assorbe l'errore sull'interasse), da fissare con colla o nastro. Il PCB poggia su un risalto di 1,3 mm sotto la piastra. Il pannello entra in una tasca Ø36,0 mm coperta da una cornice di ~0,6 mm con finestra visibile Ø33,4 mm (area attiva Ø32,4 + 1 mm). Sopra il PCB ci sono tre incavi rettangolari semplici: uno largo come la tasca del vetro, con le pareti laterali dritte (tangenti al cerchio) che scendono verso il connettore, senza seguirne la forma (altezza come la tasca del vetro), uno per il connettore FPC (17 mm, sporge 3,5 mm dal cerchio del pannello, alto 1,9 mm) e uno per le punte saldate dei pin (~1,5 mm). La piastra di prova verifica tutto questo.
 - Encoder (modulo KY-040): foro da 7,0 + 0,2 + `tol` = 7,35 mm (era 7,2 mm; il parametro è `encoder_hole_d`); linguetta antirotazione non visibile nelle foto. Il PCB del modulo (26 × 19 mm) resta sotto il corpo e si fissa con i suoi due fori (misure da prendere, 6b).
 - Regola di tolleranza: ogni foro o tasca stampata = misura nominale + `tol` (0,15 mm totali: verificato con la stampa per switch ed encoder; per il display `display_tol` = 0,4 mm per vetro e FPC, `display_pcb_tol` = 0,5 mm per PCB e linguetta, provvisori).
 
 ### 9.2 Coperchio da trasporto
 - Si chiude a scatto sopra il pad e copre tasti e manopola. Tolleranza di 0,3 mm per lato.
-- **4 magneti 6×3 mm** negli angoli della base e del coperchio (sedi 6,2 × 3,1 mm, a pressione o incollati). Attenzione alla polarità.
+- **Magneti 4×2 mm** negli angoli della base e del coperchio, ~2 per angolo (sedi ~4,1 × 2,1 mm, a pressione o incollati, da tarare con una prova). Attenzione alla polarità.
 - **Doppio uso come supporto**: tolto dal pad, si aggancia **sotto** la base con gli stessi magneti e porta l'inclinazione a circa 15°. Servono quindi sedi per i magneti compatibili su entrambe le facce, oppure un secondo gruppo di magneti sotto la base.
 - **Portacavo**: vano nella parte superiore del coperchio per un cavo micro-USB arrotolato (20–30 cm), chiuso da uno sportello scorrevole o a scatto.
-- Altezza complessiva da chiuso: indicativamente 45–50 mm (da verificare con keycap e manopola reali). La manopola reale (16,8 mm, sopra la piastra ~18 mm con 1 mm di gioco) è più alta dei 15 mm previsti, ma sta nel volume del coperchio perché l'encoder è sul lato basso del cuneo.
+- Altezza complessiva da chiuso: con i parametri attuali circa 52 mm davanti e 62 mm dietro (il vano portacavo pesa circa 13 mm); riducibile con `bay_h`. La manopola reale (16,8 mm, sopra la piastra ~18 mm con 1 mm di gioco) è più alta dei 15 mm previsti, ma sta nel volume del coperchio perché l'encoder è sul lato basso del cuneo.
 
 ### 9.3 Realizzazione
 - **Script Python per l'API di Fusion 360**: crea schizzi e funzioni con la cronologia (timeline) e **parametri utente** con nomi chiari (`key_pitch`, `switch_cutout`, `plate_thickness`, `tilt_angle`, `wall`, `display_pcb_d`, `display_glass_d`, `encoder_hole_d`, `magnet_d`, `magnet_h`, `lid_clearance`, `tol`…).
@@ -321,7 +322,7 @@ Il protocollo è versionato (`proto: 1`). Ogni modifica va fatta insieme su firm
 - [x] Encoder KY-040: corpo 6,2 mm (12 × 12), albero 19,5 e filetto 5,5 mm dal piano del corpo, PCB 26 × 19 × 1,5, header 4,6 mm
 - [x] Fori del PCB del KY-040: Ø2,7 mm, interasse ~15,5 mm, linea dei fori a 7,5–8 mm dall'asse dell'albero (posizione esatta del PCB rispetto all'asse da verificare nel case completo)
 - [x] Manopola Ø14,4 × 16,8 mm
-- [ ] Spina micro-USB: nessun cavo di riferimento, si usa provvisoriamente 12 × 8 mm per la sede; da misurare
+- [x] Spina micro-USB: nessuna misura, l'apertura sarà generosa per qualsiasi cavo
 - [x] Piano di stampa: Bambu Lab X2D
 
 ---
