@@ -1,0 +1,10 @@
+{
+  "autodeskProduct": "Fusion",
+  "type": "script",
+  "author": "",
+  "description": {
+    "": "Macropad - tiny test plate: magnet pockets, M3 screw pilot holes, M3 nut traps, clearance holes"
+  },
+  "supportedOS": "windows|mac",
+  "editEnabled": true
+}
