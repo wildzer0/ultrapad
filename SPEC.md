@@ -26,7 +26,7 @@ Principi: interfaccia del display minimale, nessun driver da installare, nessun 
 | Q.tà | Componente | Note |
 |---|---|---|
 | 1 | Raspberry Pi Pico (RP2040) | micro-USB. Compatibile anche Pico 2 (RP2350) |
-| 1 | Display GC9A01 1,28" 240×240 SPI | modulo rotondo: PCB Ø37,8 × 1,5 mm, vetro Ø35,5, spessore totale 3,5 mm; header a 7 pin su un'appendice del PCB larga 22,8 mm e alta 10,5 mm oltre la corda (26,7 mm dal centro; lunghezza totale del PCB 45,6 mm); 2 fori Ø2 mm, interasse 17,7 mm, a ~23 mm dal centro (usati per il fissaggio) |
+| 1 | Display GC9A01 1,28" 240×240 SPI | modulo rotondo: PCB Ø37,8 × 1,5 mm, lunghezza totale 45,6 mm, pannello Ø35,6, spessore totale 3,5 mm; header a 7 pin su un'appendice larga 22,8 mm. Visto dal lato schermo con l'appendice in basso: 2 fori Ø2 mm, il sinistro a 1,7 mm dal bordo sinistro, interasse 19,2 mm (17,2 tra i bordi dei fori), centri a 6 mm dal bordo inferiore |
 | 9 | Switch meccanici MX-compatibili | Glorious Mako, altezza totale con keycap sopra la piastra 14 mm |
 | 1 | Encoder EC11 con pulsante | usato come **modulo KY-040** (EC11 su PCB 26 × 19 × 1,5 mm con header a 5 pin GND/+/SW/DT/CLK, sporgenza 4,6 mm). Corpo alto 6,2 mm sopra il PCB, 12 × 12 mm; albero 19,5 mm e filetto M7 di 5,5 mm misurati dal piano superiore del corpo |
 | 1 | Manopola | Ø14,4 × 16,8 mm (misurata) |
@@ -299,9 +299,9 @@ Il protocollo è versionato (`proto: 1`). Ogni modifica va fatta insieme su firm
 - Due parti: **piastra superiore** (1,5 mm nella zona degli switch, fori 14,0 × 14,0 mm) e **guscio inferiore**, unite da viti nei quattro angoli.
 - Presa micro-USB del Pico sul **lato posteriore**, con apertura dimensionata per la spina del cavo.
 - Foro sul fondo per raggiungere BOOTSEL. Sedi per i piedini in gomma.
-- Display: finestra circolare (vetro Ø35,5 + `tol`) sulla piastra; il PCB (Ø37,8) si appoggia su un risalto di 0,6 mm sotto la piastra, in una tasca con parete di 1,2 mm, e il vetro resta 0,2 mm sotto la faccia superiore. I due fori Ø2 mm del PCB si usano con **perni stampati** (Ø = foro − `tol`) che escono 0,8 mm sotto il PCB, da fissare con colla o saldatore (alternativa: viti M2 da valutare in 6b). La piastra di prova verifica la posizione dei fori.
+- Display: inserito da sotto, schermo verso la piastra. Alloggio **semplice e generoso**: tasca rettangolare (PCB + 0,5 mm di gioco) che non segue il contorno del PCB; il PCB è posizionato da **due perni stampati** nei suoi fori (uno tondo Ø1,5, uno a lama 1,0 × 1,7 mm che assorbe l'errore sull'interasse), da fissare con colla o nastro. Il PCB poggia su un risalto di 1,3 mm sotto la piastra. Il pannello entra in una tasca Ø36,0 mm coperta da una cornice di ~0,6 mm con finestra visibile Ø33,4 mm (area attiva Ø32,4 + 1 mm). Sopra il PCB ci sono tre incavi rettangolari semplici: uno largo come la tasca del vetro, con le pareti laterali dritte (tangenti al cerchio) che scendono verso il connettore, senza seguirne la forma (altezza come la tasca del vetro), uno per il connettore FPC (17 mm, sporge 3,5 mm dal cerchio del pannello, alto 1,9 mm) e uno per le punte saldate dei pin (~1,5 mm). La piastra di prova verifica tutto questo.
 - Encoder (modulo KY-040): foro da 7,0 + 0,2 + `tol` = 7,35 mm (era 7,2 mm; il parametro è `encoder_hole_d`); linguetta antirotazione non visibile nelle foto. Il PCB del modulo (26 × 19 mm) resta sotto il corpo e si fissa con i suoi due fori (misure da prendere, 6b).
-- Regola di tolleranza: ogni foro o tasca stampata = misura nominale + `tol` (0,15 mm totali, da tarare con la piastra di prova).
+- Regola di tolleranza: ogni foro o tasca stampata = misura nominale + `tol` (0,15 mm totali: verificato con la stampa per switch ed encoder; per il display `display_tol` = 0,4 mm per vetro e FPC, `display_pcb_tol` = 0,5 mm per PCB e linguetta, provvisori).
 
 ### 9.2 Coperchio da trasporto
 - Si chiude a scatto sopra il pad e copre tasti e manopola. Tolleranza di 0,3 mm per lato.
@@ -316,7 +316,7 @@ Il protocollo è versionato (`proto: 1`). Ogni modifica va fatta insieme su firm
 - Nel README: orientamento di stampa consigliato, materiale (PLA o PETG), supporti necessari.
 
 ### 9.4 Misure da rilevare (da fare prima del case)
-- [x] Modulo GC9A01: scheda Ø37,8 × 1,5, vetro Ø35,5, spessore totale 3,5 mm; appendice 22,8 × 10,5 mm; 2 fori Ø2, interasse 17,7, a ~23 mm dal centro. Lunghezza totale 45,6 mm, quindi 26,7 mm dal centro al bordo dell'appendice.
+- [x] Modulo GC9A01: scheda Ø37,8 × 1,5, pannello Ø35,6 (più largo vicino al connettore FPC), spessore totale 3,5 mm; appendice 22,8 × 10,5 mm; 2 fori Ø2, interasse 17,7, a 6,15 mm dal bordo esterno dell'appendice. Lunghezza totale 45,6 mm, quindi 26,7 mm dal centro al bordo dell'appendice.
 - [x] Switch: Glorious Mako, 14 mm sopra la piastra con keycap
 - [x] Encoder KY-040: corpo 6,2 mm (12 × 12), albero 19,5 e filetto 5,5 mm dal piano del corpo, PCB 26 × 19 × 1,5, header 4,6 mm
 - [x] Fori del PCB del KY-040: Ø2,7 mm, interasse ~15,5 mm, linea dei fori a 7,5–8 mm dall'asse dell'albero (posizione esatta del PCB rispetto all'asse da verificare nel case completo)

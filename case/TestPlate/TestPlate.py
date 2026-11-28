@@ -2,23 +2,28 @@
 """
 TestPlate - Fusion 360 script (Macropad, phase 6a).
 
-Builds a small, fast-to-print plate to check printing tolerances before the
-full case:
-  * one MX switch hole (Glorious Mako, plate mount, 1.5 mm plate)
-  * one encoder hole (EC11, M7 thread)
-  * the GC9A01 display seat: glass window, PCB pocket, slot for the PCB tab
+Small, fast-to-print plate to tune the GC9A01 display seat (and, optionally, the
+MX switch hole and the encoder hole, which are already verified).
+
+Display seat, simple version
+  * The PCB sits in a plain RECTANGULAR pocket, deliberately oversized: it does not
+    follow the PCB outline. The PCB is located by two printed pegs that go through its
+    two mounting holes (one round peg, one narrow "blade" peg that absorbs the error on
+    the hole spacing). A drop of glue or tape holds it.
+  * The display is inserted from BELOW, screen facing the plate. The glass goes into a
+    pocket, covered by a thin bezel with a smaller visible window.
+  * Simple rectangular reliefs above the PCB seat for the FPC connector and for the
+    solder tips of the pin header.
 
 Conventions
-  * All user parameters are in mm. Fusion's API works internally in cm, so
-    every number read back from a parameter (.value) is in cm.
-  * Edit the PARAMS table below, then run the script again. Every run creates
-    a NEW document, so the current one is never touched.
-  * Rule used for every printed hole/pocket: size = nominal + tol.
-  * Plate top face is z = plate_thickness; the underside is z = 0. The display
-    seat adds a boss BELOW the plate so the glass ends up `display_recess`
-    below the top face while the PCB rests on the boss.
-  * Sketches are placed on the XY plane. If your Fusion is "Y up" the plate
-    will look standing up: the geometry is still correct.
+  * User parameters are in mm. Fusion's API works in cm internally, so values read
+    back from a parameter (.value) are in cm.
+  * Edit PARAMS and run again: every run creates a NEW document.
+  * Plate underside is z = 0, top face is z = plate_thickness.
+  * Looking at the plate from above (top face), the display is seen from its screen
+    side with the PCB tab pointing DOWN (-Y). X to the right.
+  * Sketches are on the XY plane. If your Fusion is "Y up" the plate looks standing
+    up: the geometry is still correct.
 """
 
 import traceback
@@ -27,80 +32,119 @@ import adsk.core
 import adsk.fusion
 
 # ---------------------------------------------------------------------------
-# Parameters: (name, expression, comment). Order matters: an expression can
-# only use parameters defined above it.
+# Parameters: (name, expression, comment). An expression can only use
+# parameters defined above it.
 # ---------------------------------------------------------------------------
 PARAMS = [
     # --- general
-    ("tol", "0.15 mm",
-     "Extra clearance added to every printed hole/pocket (total, on diameter or width)"),
-    ("plate_thickness", "1.5 mm", "Plate thickness in the switch/encoder zone"),
+    ("tol", "0.15 mm", "Clearance for switch/encoder holes (verified)"),
+    ("display_tol", "0.4 mm", "Clearance for the glass pocket and the FPC/pin reliefs"),
+    ("display_pcb_tol", "0.5 mm",
+     "Clearance for the PCB pocket. Printed holes come out ~0.15 mm small"),
+    ("plate_thickness", "1.5 mm", "Plate thickness"),
     ("key_pitch", "19.05 mm", "Distance between key centers"),
 
-    # --- switch (Glorious Mako, MX compatible)
+    # --- switch / encoder (verified, only built if INCLUDE_SWITCH_AND_ENCODER)
     ("switch_cutout", "14 mm", "Nominal square hole for an MX switch"),
     ("switch_hole", "switch_cutout + tol", "Printed switch hole side"),
-
-    # --- display GC9A01 (measured)
-    ("display_pcb_d", "37.8 mm", "Display PCB diameter (measured)"),
-    ("display_glass_d", "35.5 mm", "Display glass diameter (measured)"),
-    ("display_total_h", "3.5 mm", "PCB + glass total thickness (measured)"),
-    ("display_pcb_t", "1.5 mm", "PCB thickness (measured)"),
-    ("display_glass_h", "display_total_h - display_pcb_t", "Glass stack height above the PCB"),
-    ("display_recess", "0.2 mm", "How far the glass sits below the plate top face"),
-    ("display_seat_t", "display_glass_h + display_recess - plate_thickness",
-     "Boss thickness under the plate (seat plane depth below plate underside)"),
-    ("display_wall", "1.2 mm", "Wall around the PCB pocket"),
-    ("display_wall_h", "display_pcb_t", "Height of the lateral wall holding the PCB"),
-    ("display_pocket_d", "display_pcb_d + tol", "PCB pocket diameter"),
-    ("display_window_d", "display_glass_d + tol", "Glass window diameter"),
-    ("display_boss_d", "display_pocket_d + 2 * display_wall", "Outer diameter of the boss"),
-    ("display_tab_w", "22.8 mm", "PCB tab width (measured)"),
-    ("display_tab_h", "10.5 mm", "PCB tab height beyond the circle chord (measured, info only)"),
-    ("display_total_l", "45.6 mm", "PCB length, top of the arc -> end of the tab (measured)"),
-    ("display_tab_reach", "display_total_l - display_pcb_d / 2",
-     "Distance display center -> end of the tab (derived: 26.7 mm)"),
-    ("display_hole_d", "2 mm", "Diameter of the two PCB mounting holes (measured)"),
-    ("display_hole_dx", "17.7 mm", "Distance between the two PCB hole centers (measured)"),
-    ("display_hole_y", "23 mm",
-     "Distance display center -> hole centers, along the tab (measured, approximate)"),
-    ("display_peg_d", "display_hole_d - tol", "Printed peg going through a PCB hole"),
-    ("display_peg_extra", "0.8 mm", "Peg length protruding below the PCB (for heat staking/glue)"),
-    ("display_tab_slot_w", "display_tab_w + tol", "Tab slot width"),
-    ("display_tab_slot_l", "display_tab_reach + tol", "Tab slot length from display center"),
-    ("display_tab_boss_w", "display_tab_slot_w + 2 * display_wall", "Tab boss width"),
-    ("display_tab_boss_l", "display_tab_slot_l + display_wall", "Tab boss length from display center"),
-
-    # --- encoder EC11 (measured)
     ("encoder_thread_d", "7 mm", "Thread diameter (M7)"),
     ("encoder_clearance", "0.2 mm", "Extra clearance for the thread (on top of tol)"),
     ("encoder_hole_d", "encoder_thread_d + encoder_clearance + tol", "Printed encoder hole"),
     ("encoder_thread_len", "5.5 mm", "Threaded length above the body top (measured)"),
     ("encoder_shaft_len", "19.5 mm", "Shaft length above the body top (measured)"),
-    ("encoder_body_h", "6.2 mm", "Metal body height, module PCB top -> body top (measured)"),
+    ("encoder_body_h", "6.2 mm", "Metal body height above the module PCB (measured)"),
     ("encoder_pcb_t", "1.5 mm", "KY-040 module PCB thickness (measured)"),
     ("encoder_pcb_l", "26 mm", "KY-040 module PCB length (measured)"),
     ("encoder_pcb_w", "19 mm", "KY-040 module PCB width (measured)"),
     ("encoder_header_out", "4.6 mm", "Header protrusion (measured)"),
     ("encoder_mhole_d", "2.7 mm", "KY-040 PCB mounting hole diameter (measured)"),
     ("encoder_mhole_dx", "15.5 mm", "Distance between the two KY-040 hole centers (measured)"),
-    ("encoder_mhole_off", "7.75 mm",
-     "Shaft axis -> line through the hole centers (measured 7.5-8 mm)"),
+    ("encoder_mhole_off", "7.75 mm", "Shaft axis -> line through the hole centers (7.5-8 mm)"),
     ("knob_d", "14.4 mm", "Knob diameter (measured)"),
     ("knob_h", "16.8 mm", "Knob height (measured)"),
 
-    # --- test plate layout
-    ("test_margin", "2 mm", "Plate margin around the display boss"),
+    # --- display module (measured)
+    ("display_pcb_d", "37.8 mm", "PCB diameter"),
+    ("display_pcb_t", "1.5 mm", "PCB thickness"),
+    ("display_glass_d", "35.6 mm", "Panel diameter (larger near the FPC connector)"),
+    ("display_total_h", "3.5 mm", "PCB + glass total thickness"),
+    ("display_glass_h", "display_total_h - display_pcb_t", "Glass stack height above the PCB"),
+    ("display_active_d", "32.4 mm", "Active (lit) area diameter (generic datasheet)"),
+    ("display_tab_w", "22.8 mm", "PCB tab width"),
+    ("display_total_l", "45.6 mm", "PCB length, top of the arc -> end of the tab"),
+    ("display_tab_reach", "display_total_l - display_pcb_d / 2",
+     "Display center -> end of the tab (26.7 mm)"),
+    ("display_fpc_w", "17 mm", "FPC connector width where it enters under the glass"),
+    ("display_fpc_out", "3.5 mm", "FPC connector extent beyond the glass circle"),
+    ("display_fpc_h", "1.9 mm", "FPC connector height above the PCB"),
+    ("display_pin_h", "1.5 mm", "Pin solder tips protrusion above the PCB front face"),
+    ("display_pin_edge", "1.5 mm", "Tab end edge -> pin row center"),
+
+    # --- display mounting holes (screen side view, tab pointing down)
+    ("display_hole_d", "2 mm", "PCB mounting hole diameter"),
+    ("display_hole_left", "1.7 mm",
+     "Left tab edge -> LEFT hole center (0.7 mm to the hole edge + 1.0 mm radius)"),
+    ("display_hole_pitch", "19.2 mm",
+     "Distance between hole centers (17.2 mm measured between hole EDGES + 2.0 mm)"),
+    ("display_hole_edge", "6 mm", "Tab end edge -> hole centers (5 mm to the hole edge + 1.0 mm)"),
+    ("display_hole_x1", "-display_tab_w / 2 + display_hole_left", "Left hole x (tab centered on x = 0)"),
+    ("display_hole_x2", "display_hole_x1 + display_hole_pitch", "Right hole x"),
+    ("display_hole_y", "display_tab_reach - display_hole_edge",
+     "Hole centers: distance from the display center, towards the tab"),
+    ("display_peg_d", "1.5 mm", "Round peg (left hole), hole is 2.0 mm"),
+    ("display_peg2_w", "1 mm", "Blade peg width along the hole line (absorbs spacing errors)"),
+    ("display_peg2_l", "1.7 mm", "Blade peg length across the hole line"),
+    ("display_peg_extra", "0.8 mm", "Pegs protrusion below the PCB (glue / heat staking)"),
+
+    # --- display seat design
+    ("display_recess", "0.8 mm",
+     "Glass top -> plate top face (leaves a ~0.6 mm bezel over the glass and the FPC)"),
+    ("display_seat_t", "display_glass_h + display_recess - plate_thickness",
+     "Boss thickness under the plate = depth of the PCB seat plane below the underside"),
+    ("display_wall", "1.2 mm", "Wall around the PCB pocket"),
+    ("display_wall_h", "display_pcb_t", "Height of the pocket walls"),
+    ("display_pocket_w", "display_pcb_d + display_pcb_tol", "PCB pocket width"),
+    ("display_pocket_top", "display_pcb_d / 2 + display_pcb_tol / 2",
+     "Pocket edge above the display center"),
+    ("display_pocket_bottom", "display_tab_reach + display_pcb_tol",
+     "Pocket edge below the display center (towards the tab)"),
+    ("display_pocket_l", "display_pocket_top + display_pocket_bottom", "PCB pocket length"),
+    ("display_pocket_cy", "(display_pocket_top - display_pocket_bottom) / 2",
+     "Pocket center y"),
+    ("display_boss_w", "display_pocket_w + 2 * display_wall", "Boss width"),
+    ("display_boss_l", "display_pocket_l + 2 * display_wall", "Boss length"),
+    ("display_window_d", "display_active_d + 1 mm", "Visible window diameter"),
+    ("display_glass_pocket_d", "display_glass_d + display_tol", "Glass pocket diameter"),
+    ("display_glass_pocket_h", "display_glass_h + 0.2 mm", "Glass pocket height above the seat"),
+    ("display_fpc_pocket_w", "display_fpc_w + display_tol", "FPC relief width (simple rectangle)"),
+    ("display_fpc_pocket_l", "display_glass_d / 2 + display_fpc_out + display_tol",
+     "FPC relief length from the display center"),
+    ("display_fpc_pocket_h", "display_fpc_h + 0.2 mm", "FPC relief height above the seat"),
+    ("display_ear_w", "display_glass_pocket_d",
+     "Straight-sided relief: as wide as the glass pocket, so its walls are the tangents of "
+     "the circle running straight down (no corner for the glass strip to hit)"),
+    ("display_ear_l", "display_glass_d / 2 + 1 mm",
+     "Straight-sided relief length from the display center (stops short of the pegs)"),
+    ("display_pin_pocket_w", "6 * 2.54 mm + 2 mm", "Pin relief width (7 pins at 2.54 mm)"),
+    ("display_pin_pocket_l", "1 mm + display_tol", "Pin relief length (along the tab)"),
+    ("display_pin_pocket_h", "display_pin_h + 0.3 mm", "Pin relief height above the seat"),
+
+    # --- layout
+    ("test_margin", "2 mm", "Plate margin around the boss"),
 ]
 
 MM = 0.1  # 1 mm in Fusion internal units (cm)
 
-_step = ["init"]   # name of the step in progress, shown in the error box
-WARNINGS = []      # non-fatal problems (e.g. a dimension that could not be added)
+# Switch and encoder holes are verified (tol = 0.15 mm), so the plate is reduced to
+# the display seat. Set to True to add them back.
+INCLUDE_SWITCH_AND_ENCODER = False
+
+_step = ["init"]   # step in progress, shown in the error box
+WARNINGS = []      # non-fatal problems (a dimension that could not be linked)
 
 
 # ---------------------------------------------------------------------------
-# Small helpers
+# Helpers
 # ---------------------------------------------------------------------------
 def step(name):
     """Remember which step is running, to give a useful error message."""
@@ -222,7 +266,7 @@ def all_profiles(sk):
 
 
 def first_profile(sk):
-    """The only closed profile of a sketch (every sketch here has exactly one)."""
+    """The only closed profile of a sketch."""
     if sk.profiles.count != 1:
         raise RuntimeError("Sketch '{}' has {} profiles, expected 1".format(
             sk.name, sk.profiles.count))
@@ -238,34 +282,30 @@ def extrude_new_body(comp, sk, dist_expr, name):
     return feat
 
 
-def extrude_join(comp, sk, dist_expr, name):
-    """Extrude the sketch profile (positive direction) and join it to the body."""
-    inp = comp.features.extrudeFeatures.createInput(
-        first_profile(sk), adsk.fusion.FeatureOperations.JoinFeatureOperation)
+def _extrude(comp, profiles, operation, dist_expr, name):
+    inp = comp.features.extrudeFeatures.createInput(profiles, operation)
     inp.setDistanceExtent(False, vi(dist_expr))
     feat = comp.features.extrudeFeatures.add(inp)
     feat.name = name
     return feat
+
+
+def extrude_join(comp, sk, dist_expr, name):
+    """Extrude the sketch profile (positive direction) and join it to the body."""
+    return _extrude(comp, first_profile(sk),
+                    adsk.fusion.FeatureOperations.JoinFeatureOperation, dist_expr, name)
 
 
 def extrude_join_all(comp, sk, dist_expr, name):
     """Like extrude_join, but uses every profile of the sketch."""
-    inp = comp.features.extrudeFeatures.createInput(
-        all_profiles(sk), adsk.fusion.FeatureOperations.JoinFeatureOperation)
-    inp.setDistanceExtent(False, vi(dist_expr))
-    feat = comp.features.extrudeFeatures.add(inp)
-    feat.name = name
-    return feat
+    return _extrude(comp, all_profiles(sk),
+                    adsk.fusion.FeatureOperations.JoinFeatureOperation, dist_expr, name)
 
 
 def cut_distance(comp, sk, dist_expr, name):
     """Cut the sketch profile (positive direction) by a given distance."""
-    inp = comp.features.extrudeFeatures.createInput(
-        first_profile(sk), adsk.fusion.FeatureOperations.CutFeatureOperation)
-    inp.setDistanceExtent(False, vi(dist_expr))
-    feat = comp.features.extrudeFeatures.add(inp)
-    feat.name = name
-    return feat
+    return _extrude(comp, first_profile(sk),
+                    adsk.fusion.FeatureOperations.CutFeatureOperation, dist_expr, name)
 
 
 def cut_through(comp, sk, name):
@@ -278,26 +318,31 @@ def cut_through(comp, sk, name):
     return feat
 
 
+def check_skin(design, pocket_h_param, what):
+    """Refuse a relief that would leave less than 0.5 mm of plate on top of it."""
+    skin = (prm(design, "plate_thickness") + prm(design, "display_seat_t")
+            - prm(design, pocket_h_param))
+    if skin < 0.5 * MM:
+        raise RuntimeError("Skin over the {} is {:.2f} mm (< 0.5): increase "
+                           "display_recess.".format(what, skin / MM))
+
+
 # ---------------------------------------------------------------------------
-# Layout (cm). Display at the origin, PCB tab pointing towards -Y (pins at the
-# bottom, like in the final case). Switch and encoder in a column on the left.
+# Layout (cm). Display center at the origin.
 # ---------------------------------------------------------------------------
 def compute_layout(design):
     p = lambda n: prm(design, n)
-    boss_r = p("display_boss_d") / 2.0
-    half_x = max(boss_r, p("display_tab_boss_w") / 2.0)
+    half_x = p("display_boss_w") / 2.0
     margin = p("test_margin")
-    col_w = p("key_pitch") + 4 * MM          # 4 mm slack around a key cell
+    col_w = (p("key_pitch") + 4 * MM) if INCLUDE_SWITCH_AND_ENCODER else 0.0
 
     x_disp_min = -(half_x + margin)
-    x_min = x_disp_min - col_w
-    x_max = half_x + margin
-    y_max = boss_r + margin
-    y_min = -p("display_tab_boss_l") - margin
-
+    y_max = p("display_pocket_top") + p("display_wall") + margin
+    y_min = -(p("display_pocket_bottom") + p("display_wall")) - margin
     col_x = x_disp_min - col_w / 2.0
     return {
-        "x_min": x_min, "x_max": x_max, "y_min": y_min, "y_max": y_max,
+        "x_min": x_disp_min - col_w, "x_max": half_x + margin,
+        "y_min": y_min, "y_max": y_max,
         "switch": (col_x, y_max - col_w / 2.0),
         "encoder": (col_x, y_min + col_w / 2.0),
     }
@@ -307,7 +352,7 @@ def compute_layout(design):
 # Build
 # ---------------------------------------------------------------------------
 def build_plate(design, comp, lay):
-    """Plate body, switch hole, encoder hole."""
+    """Plate body and, optionally, the switch and encoder holes."""
     p = lambda n: prm(design, n)
     xy = comp.xYConstructionPlane
 
@@ -322,6 +367,9 @@ def build_plate(design, comp, lay):
                     width, depth, "test_plate_w", "test_plate_d")
     step("plate extrusion")
     extrude_new_body(comp, sk, "plate_thickness", "Extrude_Plate")
+
+    if not INCLUDE_SWITCH_AND_ENCODER:
+        return
 
     step("switch hole")
     sx, sy = lay["switch"]
@@ -338,63 +386,80 @@ def build_plate(design, comp, lay):
 
 
 def build_display_seat(design, comp):
-    """Boss under the plate, PCB pocket, tab slot, glass window (display at origin)."""
+    """Boss, oversized PCB pocket, glass pocket, reliefs, window and pegs."""
     p = lambda n: prm(design, n)
     xy = comp.xYConstructionPlane
     if p("display_seat_t") <= 0.01:
-        raise RuntimeError("display_seat_t <= 0.1 mm: plate is already thick enough, "
-                           "the display seat logic needs a boss. Check parameters.")
+        raise RuntimeError("display_seat_t <= 0.1 mm: check display_recess / plate_thickness.")
+    check_skin(design, "display_glass_pocket_h", "glass pocket")
+    check_skin(design, "display_fpc_pocket_h", "FPC relief")
+    check_skin(design, "display_pin_pocket_h", "pin relief")
 
     step("display planes")
-    # All three planes are BELOW the plate underside (negative offsets).
+    # All planes are BELOW the plate underside (negative offsets).
     plane_boss = offset_plane(
         comp, xy, "-(display_seat_t + display_wall_h)", "Plane_BossBottom")
     plane_cut = offset_plane(
         comp, xy, "-(display_seat_t + display_wall_h + 0.5 mm)", "Plane_PocketStart")
     plane_seat = offset_plane(comp, xy, "-display_seat_t", "Plane_DisplaySeat")
 
-    # Boss extrusions overlap 0.5 mm into the plate so the join is robust.
-    boss_len = "display_seat_t + display_wall_h + 0.5 mm"
-
-    step("display boss (round)")
-    sk = new_sketch(comp, plane_boss, "Sketch_DisplayBoss")
-    add_circle(sk, 0, 0, p("display_boss_d"), "display_boss_d", at_origin=True)
-    extrude_join(comp, sk, boss_len, "Extrude_DisplayBoss")
-
-    step("display boss (tab)")
-    sk = new_sketch(comp, plane_boss, "Sketch_DisplayTabBoss")
-    add_center_rect(sk, 0, -p("display_tab_boss_l") / 2.0,
-                    p("display_tab_boss_w"), p("display_tab_boss_l"),
-                    "display_tab_boss_w", "display_tab_boss_l")
-    extrude_join(comp, sk, boss_len, "Extrude_DisplayTabBoss")
+    step("boss")
+    # Overlaps 0.5 mm into the plate so the join is robust.
+    sk = new_sketch(comp, plane_boss, "Sketch_Boss")
+    add_center_rect(sk, 0, p("display_pocket_cy"), p("display_boss_w"), p("display_boss_l"),
+                    "display_boss_w", "display_boss_l")
+    extrude_join(comp, sk, "display_seat_t + display_wall_h + 0.5 mm", "Extrude_Boss")
 
     step("PCB pocket")
     sk = new_sketch(comp, plane_cut, "Sketch_PcbPocket")
-    add_circle(sk, 0, 0, p("display_pocket_d"), "display_pocket_d", at_origin=True)
+    add_center_rect(sk, 0, p("display_pocket_cy"), p("display_pocket_w"), p("display_pocket_l"),
+                    "display_pocket_w", "display_pocket_l")
     cut_distance(comp, sk, "display_wall_h + 0.5 mm", "Cut_PcbPocket")
 
-    step("PCB tab slot")
-    sk = new_sketch(comp, plane_cut, "Sketch_PcbTabSlot")
-    add_center_rect(sk, 0, -p("display_tab_slot_l") / 2.0,
-                    p("display_tab_slot_w"), p("display_tab_slot_l"),
-                    "display_tab_slot_w", "display_tab_slot_l")
-    cut_distance(comp, sk, "display_wall_h + 0.5 mm", "Cut_PcbTabSlot")
+    step("glass pocket")
+    sk = new_sketch(comp, plane_seat, "Sketch_GlassPocket")
+    add_circle(sk, 0, 0, p("display_glass_pocket_d"), "display_glass_pocket_d", at_origin=True)
+    cut_distance(comp, sk, "display_glass_pocket_h", "Cut_GlassPocket")
 
-    step("PCB pegs")
+    step("FPC relief")
+    sk = new_sketch(comp, plane_seat, "Sketch_FpcRelief")
+    add_center_rect(sk, 0, -p("display_fpc_pocket_l") / 2.0,
+                    p("display_fpc_pocket_w"), p("display_fpc_pocket_l"),
+                    "display_fpc_pocket_w", "display_fpc_pocket_l")
+    cut_distance(comp, sk, "display_fpc_pocket_h", "Cut_FpcRelief")
+
+    step("straight-sided relief")
+    sk = new_sketch(comp, plane_seat, "Sketch_StraightRelief")
+    add_center_rect(sk, 0, -p("display_ear_l") / 2.0, p("display_ear_w"), p("display_ear_l"),
+                    "display_ear_w", "display_ear_l")
+    cut_distance(comp, sk, "display_glass_pocket_h", "Cut_StraightRelief")
+
+    step("pin relief")
+    pin_y = p("display_tab_reach") - p("display_pin_edge")
+    sk = new_sketch(comp, plane_seat, "Sketch_PinRelief")
+    add_center_rect(sk, 0, -pin_y, p("display_pin_pocket_w"), p("display_pin_pocket_l"),
+                    "display_pin_pocket_w", "display_pin_pocket_l")
+    cut_distance(comp, sk, "display_pin_pocket_h", "Cut_PinRelief")
+
+    step("visible window")
+    sk = new_sketch(comp, plane_seat, "Sketch_Window")
+    add_circle(sk, 0, 0, p("display_window_d"), "display_window_d", at_origin=True)
+    cut_through(comp, sk, "Cut_Window")
+
+    step("pegs")
     peg_drop = "display_seat_t + display_pcb_t + display_peg_extra"
     plane_peg = offset_plane(comp, xy, "-(" + peg_drop + ")", "Plane_PegTip")
-    sk = new_sketch(comp, plane_peg, "Sketch_PcbPegs")
-    half_dx = p("display_hole_dx") / 2.0
-    for sign in (-1, 1):
-        add_circle(sk, sign * half_dx, -p("display_hole_y"),
-                   p("display_peg_d"), "display_peg_d")
-    # 0.3 mm overlap into the solid above the seat plane keeps the join robust.
-    extrude_join_all(comp, sk, "display_pcb_t + display_peg_extra + 0.3 mm", "Extrude_PcbPegs")
-
-    step("glass window")
-    sk = new_sketch(comp, plane_seat, "Sketch_GlassWindow")
-    add_circle(sk, 0, 0, p("display_window_d"), "display_window_d", at_origin=True)
-    cut_through(comp, sk, "Cut_GlassWindow")
+    sk = new_sketch(comp, plane_peg, "Sketch_Pegs")
+    hy = -p("display_hole_y")
+    add_circle(sk, p("display_hole_x1"), hy, p("display_peg_d"), "display_peg_d")
+    add_center_rect(sk, p("display_hole_x2"), hy, p("display_peg2_w"), p("display_peg2_l"),
+                    "display_peg2_w", "display_peg2_l")
+    # The pegs run up to 0.5 mm below the plate top face, so they always fuse with
+    # the solid above the seat, even where a relief is nearby.
+    extrude_join_all(
+        comp, sk,
+        "display_seat_t + display_pcb_t + display_peg_extra + plate_thickness - 0.5 mm",
+        "Extrude_Pegs")
 
 
 def run(context):

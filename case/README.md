@@ -28,20 +28,24 @@ Per modificare una misura cambia la tabella `PARAMS` in cima a `TestPlate.py` e 
 
 ## Piastra di prova (TestPlate)
 
-Contiene: 1 foro per switch MX, 1 foro per l'encoder, la sede del display GC9A01 (finestra per il vetro, tasca per il PCB, scasso per l'appendice dei pin rivolta verso il basso come nel case finale, due perni per i fori del PCB). Circa 68 × 52 mm, pochi grammi.
+Per ora contiene solo la sede del display GC9A01 (circa 45 × 53 mm), perché i fori per switch ed encoder sono già verificati con `tol` = 0,15 mm. Per riaggiungerli: `INCLUDE_SWITCH_AND_ENCODER = True` in cima a `TestPlate.py`.
+
+Alloggio del display, in breve:
+- il display si inserisce **da sotto**, con lo schermo verso la piastra e l'appendice dei pin verso il basso;
+- il PCB sta in una tasca rettangolare larga, che non segue il suo contorno;
+- a tenerlo fermo sono **due perni** nei suoi due fori (uno tondo, uno a lama); un punto di colla o un pezzetto di nastro li fissano;
+- il pannello entra in una tasca coperta da una cornice sottile, con la finestra visibile da 33,4 mm;
+- la tasca del vetro non segue la forma del connettore: dal cerchio le pareti laterali scendono **dritte** (tangenti) per 1 mm oltre il raggio; poi un incavo stretto per l'FPC e uno per le punte dei pin.
 
 **Stampa**
 - Materiale: PLA (o PETG, se userai quello per il case: le tolleranze cambiano).
-- Orientamento: **faccia superiore sul piano** (la faccia liscia con i fori in basso, la tasca del display verso l'alto).
+- Orientamento: **faccia superiore sul piano**, tasca del display verso l'alto.
 - Supporti: **nessuno**.
-- Altezza strato 0,2 mm, 3 pareti, riempimento 15–20 % (la piastra è quasi tutta parete).
-- Stampa con la **stessa macchina, stesso materiale e stessi profili** del case finale.
+- Altezza strato 0,2 mm, 3 pareti, stesso profilo del case finale.
 
-**Cosa verificare** (ti serve un calibro)
-1. **Switch**: il Mako entra a scatto e non gioca? Misura il lato del foro (previsto 14,15 mm di progetto).
-2. **Encoder**: il filetto M7 passa, il dado avvita, l'albero gira libero? Foro di progetto 7,35 mm.
-3. **Display**: il PCB entra nella tasca senza forzare? Il vetro entra nella finestra e sta 0,2 mm sotto la faccia superiore? La linguetta con i pin entra nello scasso?
-4. Scrivimi le misure reali dei fori (switch, encoder, finestra, tasca) e come sono stati: stretto, giusto, lasco. Correggo `tol` o i singoli parametri.
-
-5. **Fori del display**: i due perni stampati (Ø 1,85 mm) entrano nei fori del PCB? Se non combaciano, misura di quanto sono fuori posto (verso il centro, verso il bordo, a sinistra o a destra).
-I perni escono 0,8 mm sotto il PCB: per la prova basta una goccia di colla o toccarli con il saldatore. Valuteremo le viti M2 nel case completo.
+**Cosa verificare**
+1. Il PCB scende fino in fondo alla tasca, senza forzare, e poggia piano?
+2. I due perni entrano nei fori? Se il perno tondo non entra, tagliarlo con un taglierino non compromette la prova: il PCB resta comunque fermo con la colla.
+3. Il pannello entra nella sua tasca, e la cornice lo copre? Si vede tutta l'area attiva dalla finestra?
+4. Il connettore FPC e le punte dei pin trovano posto?
+5. Se qualcosa non va: dove si ferma il display, e di quanti mm circa.
