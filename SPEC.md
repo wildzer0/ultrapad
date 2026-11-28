@@ -1,0 +1,342 @@
+# Macropad 3×3 + encoder + display rotondo — Specifica di progetto
+
+> Documento di riferimento per lo sviluppo. Ogni modifica a formati, protocollo o piedinatura va riportata qui.
+
+## 1. Obiettivo
+
+Macropad USB portatile con 9 tasti meccanici, un encoder con pulsante e un display rotondo GC9A01, pensato per:
+- scorciatoie e macro, organizzate in **profili** selezionabili direttamente dal pad;
+- controllo del debug in **VS Code** ed **Eclipse** tramite profili dedicati;
+- configurazione da una **web app** nel browser (WebSerial), senza installare nulla sul PC;
+- funzionamento su **Windows e macOS** (prioritari) e Linux.
+
+Principi: interfaccia del display minimale, nessun driver da installare, nessun software residente sul PC, oggetto compatto e trasportabile.
+
+### Fuori ambito (per ora)
+- Cambio automatico del profilo in base all'app attiva
+- Programma residente sul PC / estensione per VS Code
+- LED, Wi-Fi, Bluetooth, bottoni extra
+
+---
+
+## 2. Hardware
+
+### 2.1 Distinta componenti
+
+| Q.tà | Componente | Note |
+|---|---|---|
+| 1 | Raspberry Pi Pico (RP2040) | micro-USB. Compatibile anche Pico 2 (RP2350) |
+| 1 | Display GC9A01 1,28" 240×240 SPI | modulo rotondo: PCB Ø37,8 × 1,5 mm, vetro Ø35,5, spessore totale 3,5 mm; header a 7 pin su un'appendice del PCB larga 22,8 mm e alta 10,5 mm oltre la corda (26,7 mm dal centro; lunghezza totale del PCB 45,6 mm); 2 fori Ø2 mm, interasse 17,7 mm, a ~23 mm dal centro (usati per il fissaggio) |
+| 9 | Switch meccanici MX-compatibili | Glorious Mako, altezza totale con keycap sopra la piastra 14 mm |
+| 1 | Encoder EC11 con pulsante | usato come **modulo KY-040** (EC11 su PCB 26 × 19 × 1,5 mm con header a 5 pin GND/+/SW/DT/CLK, sporgenza 4,6 mm). Corpo alto 6,2 mm sopra il PCB, 12 × 12 mm; albero 19,5 mm e filetto M7 di 5,5 mm misurati dal piano superiore del corpo |
+| 1 | Manopola | Ø14,4 × 16,8 mm (misurata) |
+| 8 | Magneti al neodimio 6×3 mm | 4 nella base, 4 nel coperchio |
+| 4 | Viti M2 o M3 (+ inserti filettati se M3) | chiusura base/piastra |
+| 4 | Piedini in gomma | sotto la base |
+| 1 | Cavo micro-USB corto (20–30 cm) | riposto nel coperchio |
+| — | Filo sottile (AWG 26–28), millefori opzionale | cablaggio diretto |
+| 2 | Condensatori 10 nF (opzionali) | debounce hardware su A/B dell'encoder |
+
+### 2.2 Cablaggio
+
+Ogni tasto ha il suo GPIO, senza matrice e senza diodi. Tasti e pulsante dell'encoder collegano il GPIO a **GND**, con le **pull-up interne** attive. Il comune (C) dell'encoder va a GND.
+
+### 2.3 Piedinatura (Pico)
+
+| Funzione | GPIO | Note |
+|---|---|---|
+| K1 (riga 1, col 1) | GP0 | |
+| K2 | GP1 | |
+| K3 | GP2 | |
+| K4 | GP3 | |
+| K5 | GP4 | |
+| K6 | GP5 | |
+| K7 | GP6 | |
+| K8 | GP7 | |
+| K9 (riga 3, col 3) | GP14 | |
+| LCD DC | GP8 | |
+| LCD CS | GP9 | SPI1 CSn |
+| LCD SCK | GP10 | SPI1 SCK |
+| LCD MOSI (DIN) | GP11 | SPI1 TX |
+| LCD RST | GP12 | |
+| LCD BL | GP13 | PWM per la luminosità |
+| Encoder A | GP20 | |
+| Encoder B | GP21 | |
+| Encoder SW | GP22 | |
+| LCD VCC | 3V3 (pin 36) | |
+| GND | GND | |
+
+Liberi per usi futuri: GP15–GP19, GP26–GP28.
+
+La numerazione dei tasti va da sinistra a destra e dall'alto in basso, guardando il pad dal lato dell'utente:
+```
+K1 K2 K3
+K4 K5 K6
+K7 K8 K9
+```
+
+---
+
+## 3. Interazione
+
+### 3.1 Gesti dell'encoder (non ci sono bottoni extra)
+
+| Gesto | Effetto |
+|---|---|
+| Rotazione | Azione del profilo (`encoder.cw` / `encoder.ccw`) |
+| Click (rilascio < 600 ms, senza rotazione) | Azione del profilo (`encoder.click`) |
+| **Premi + ruota** | Apre il **selettore profili**; al rilascio conferma il profilo scelto |
+| **Pressione lunga** (≥ 600 ms, senza rotazione) | Apre il **menu** |
+| **Encoder premuto + tasto Kn** | Azione **Fn** del tasto (secondo livello) |
+
+Regole per evitare ambiguità (macchina a stati, da coprire con test unitari):
+- Se durante la pressione si ruota l'encoder, il click e la pressione lunga vengono annullati.
+- Se durante la pressione si preme un tasto, il click e la pressione lunga vengono annullati e si esegue l'azione Fn del tasto.
+- Il click si esegue al rilascio: niente doppio click, per non introdurre ritardi.
+- Le soglie (600 ms, debounce) sono costanti configurabili in `config.h`.
+
+### 3.2 Tasti
+- **Tocco**: esegue `tap`.
+- **Pressione lunga** (≥ 400 ms, opzionale): se il tasto ha `hold`, esegue `hold` invece di `tap`. Se `hold` non è definito, `tap` parte subito alla pressione, senza attese.
+- Debounce software di 5 ms.
+- Per le azioni `keys`, i tasti restano premuti finché si tiene premuto lo switch fisico. Così Shift+F11 tenuto premuto si comporta come sulla tastiera vera.
+
+### 3.3 Accensione e riposo
+- Display attenuato dopo 30 s di inattività e spento dopo 2 min (valori configurabili).
+- Qualsiasi input riaccende il display, e l'azione viene comunque eseguita.
+- Se il PC sospende l'USB, il display si spegne.
+
+---
+
+## 4. Interfaccia del display (240×240, rotondo)
+
+Vincoli: l'area utile per il testo è il quadrato inscritto, circa 170×170 px. Il bordo circolare si usa per anelli e archi. Gli stili sono minimali: sfondo nero, un colore d'accento per profilo, un solo font in due misure.
+
+| Schermata | Contenuto | Come si entra / esce |
+|---|---|---|
+| **Home** | Icona e nome del profilo al centro; anello sul bordo nel colore del profilo; piccolo arco che mostra la funzione dell'encoder (es. "Step") | predefinita |
+| **Conferma azione** | Etichetta dell'azione eseguita per ~700 ms (es. "Step Over") | automatica a ogni azione |
+| **Selettore profili** | Profili disposti su un anello, quello selezionato ingrandito al centro | premi + ruota; esce al rilascio |
+| **Menu** | Voci su anello: Mappa · Test · Impostazioni · Esci | pressione lunga; ruota per scegliere, click per entrare, pressione lunga per tornare indietro |
+| **Mappa** | Griglia 3×3 con le etichette dei tasti; tenendo premuto l'encoder mostra il livello Fn; in basso la funzione dell'encoder | da menu; click o pressione lunga per uscire |
+| **Test** | Premendo un tasto o ruotando l'encoder, mostra etichetta e azione **senza inviarla** al PC (es. "K5 · Step Over · F10") | da menu; pressione lunga per uscire |
+| **Impostazioni** | Sistema operativo (Win/Mac/Linux), layout della tastiera del PC, luminosità, tempi di attenuazione e spegnimento, info firmware | da menu |
+| **Connesso** | Indicatore discreto quando la web app è collegata | automatica |
+
+Etichette: massimo 10 caratteri (8 nella griglia della mappa). Icone: set fisso incluso nel firmware (simboli LVGL più poche icone personalizzate: bug, play, step-over, step-into, step-out, stop, breakpoint, media, window, code).
+
+---
+
+## 5. Profili
+
+### 5.1 Memorizzazione
+- File JSON nella flash (LittleFS), uno per profilo: `/profiles/<id>.json`.
+- `/settings.json` contiene impostazioni globali e ordine dei profili.
+- Massimo **16 profili** e **4 KB** per profilo.
+- Lo schema JSON in `schema/profile.schema.json` è l'**unica fonte di verità**: lo usano sia la validazione del firmware sia la web app.
+
+### 5.2 Formato del profilo
+```json
+{
+  "id": "vscode-debug",
+  "name": "VS Debug",
+  "icon": "bug",
+  "color": "#E5534B",
+  "keys": [
+    { "label": "Continue", "tap": { "type": "keys", "keys": "F5" } },
+    { "label": "Over",     "tap": { "type": "keys", "keys": "F10" } },
+    { "label": "Into",     "tap": { "type": "keys", "keys": "F11" } },
+    { "label": "Out",      "tap": { "type": "keys", "keys": "SHIFT+F11" } },
+    { "label": "Stop",     "tap": { "type": "keys", "keys": "SHIFT+F5" },
+                           "hold": { "type": "keys", "keys": "PRIMARY+SHIFT+F5" } },
+    { "label": "BP",       "tap": { "type": "keys", "keys": "F9" } },
+    { "label": "Palette",  "tap": { "type": "keys", "keys": "PRIMARY+SHIFT+P" } },
+    { "label": "Debug",    "tap": { "type": "keys", "keys": "PRIMARY+SHIFT+D" } },
+    { "label": "Term",     "tap": { "type": "keys", "keys": "CTRL+GRAVE" },
+                           "fn":  { "type": "profile", "target": "next" } }
+  ],
+  "encoder": {
+    "label": "Step",
+    "cw":    { "type": "keys", "keys": "F10" },
+    "ccw":   { "type": "keys", "keys": "SHIFT+F11" },
+    "click": { "type": "keys", "keys": "F11" }
+  }
+}
+```
+- `keys` contiene sempre 9 elementi, nell'ordine K1…K9.
+- Per ogni tasto: `label` è obbligatoria; `tap`, `hold` e `fn` sono opzionali.
+
+### 5.3 Tipi di azione
+
+| `type` | Campi | Descrizione |
+|---|---|---|
+| `keys` | `keys` | Combinazione, es. `PRIMARY+SHIFT+P`. Modificatori: `CTRL`, `SHIFT`, `ALT`, `GUI`, `PRIMARY`. Nomi dei tasti secondo gli HID usage (`A`…`Z`, `0`…`9`, `F1`…`F24`, `ENTER`, `ESC`, `TAB`, `SPACE`, `GRAVE`, `MINUS`, `UP`…) |
+| `text` | `text` | Scrive un testo, con conversione in base al layout del PC (§5.4) |
+| `seq` | `steps[]` | Sequenza di azioni, con passi `{ "type": "delay", "ms": 100 }` |
+| `media` | `code` | Consumer control: `VOL_UP`, `VOL_DOWN`, `MUTE`, `PLAY_PAUSE`, `NEXT`, `PREV`, `BRIGHT_UP`, `BRIGHT_DOWN` |
+| `mouse` | `scroll` / `hscroll` / `click` | Scroll verticale e orizzontale, click |
+| `profile` | `target` | `next`, `prev` oppure l'`id` di un profilo |
+| `none` | — | Nessuna azione |
+
+### 5.4 Differenze tra sistemi operativi e layout
+- **`PRIMARY`** diventa `CTRL` se l'impostazione `os` è `win` o `linux`, e `GUI` (Cmd) se è `mac`. È ciò che rende i profili portabili tra sistemi.
+- Le azioni `keys` inviano **codici fisici** (HID usage), indipendenti dal layout. L'editor della web app li registra con `KeyboardEvent.code`.
+- Le azioni `text` dipendono dal layout del PC: l'impostazione `host_layout` sceglie la tabella di conversione. Da supportare almeno `us`, `it-win` e `it-mac`.
+
+### 5.5 Profili predefiniti (in `profiles/`)
+1. **VS Code Debug** (sopra)
+2. **Eclipse Debug**: Resume F8, Step Over F6, Step Into F5, Step Return F7, Terminate `PRIMARY+F2`, Toggle Breakpoint `PRIMARY+SHIFT+B`, Debug Last `F11`, Run Last `PRIMARY+F11`, Skip All Breakpoints (solo etichetta, da assegnare). Encoder: Step Over / Step Return / Step Into.
+3. **Media**: play/pausa, traccia precedente/successiva, muto; encoder per il volume.
+4. **Finestre e desktop**: cambio desktop, schermata, mostra desktop, tutti con `PRIMARY` dove serve.
+5. **Editing**: copia, incolla, annulla, ripeti, cerca, salva, commenta riga, multi-cursore.
+
+> Nota su macOS: di default F11 = "Mostra Scrivania" e altri tasti F possono essere intercettati dal sistema. Il README deve spiegare come disattivare queste scorciatoie in *Impostazioni di Sistema → Tastiera → Abbreviazioni*.
+
+---
+
+## 6. Firmware
+
+### 6.1 Strumenti
+- **Pico SDK 2.x** (C/C++17), CMake, TinyUSB (incluso nell'SDK)
+- **LVGL 9** per l'interfaccia, con driver GC9A01 via SPI + DMA e buffer parziali (1/10 dello schermo, doppio buffer)
+- **littlefs** in un'area dedicata della flash (es. 512 KB)
+- Parser JSON leggero (es. cJSON o ArduinoJson in C++)
+- Target: `rp2040` (Pico); il build per `rp2350` (Pico 2) deve funzionare senza modifiche al codice
+
+### 6.2 USB composito
+- **HID** con report ID: tastiera (6KRO, abbondante per scorciatoie e macro), consumer control, mouse (scroll e click)
+- **CDC** (porta seriale) per la web app
+- VID/PID per uso personale: usare le coppie di test documentate dai progetti Raspberry Pi / pid.codes, oppure il PID di sviluppo; non in vendita
+- Nome del prodotto: "Macropad" (configurabile)
+
+### 6.3 Moduli
+```
+firmware/
+  src/
+    main.cpp            loop principale, scheduler cooperativo
+    input/              scansione tasti, debounce, decodifica encoder (quadratura), macchina a stati dei gesti
+    actions/            esecuzione delle azioni, conversione dei modificatori per OS, tabelle dei layout
+    hid/                descrittori e invio dei report
+    storage/            littlefs, caricamento e salvataggio di profili e impostazioni, validazione
+    protocol/           comandi CDC (§7)
+    ui/                 schermate LVGL, driver display, retroilluminazione
+    config.h            pin e costanti (unica posizione)
+  test/                 test unitari eseguiti sul PC (macchina a stati, parser, conversioni)
+```
+- La logica pura (gesti, parsing, conversione dei modificatori, layout) non dipende dall'hardware ed è **testabile sul PC** con CMake.
+- Nessuna allocazione dinamica nel percorso caldo degli input.
+- Latenza dalla pressione all'invio del report: < 10 ms.
+
+### 6.4 Aggiornamento del firmware
+- Metodo normale: comando `bootloader` dalla web app, che riavvia il Pico in modalità BOOTSEL (`reset_usb_boot`); poi si trascina il file `.uf2`.
+- Emergenza: foro sul fondo del case per premere il pulsante BOOTSEL del Pico con una graffetta.
+
+---
+
+## 7. Protocollo seriale (CDC)
+
+- Una riga JSON per messaggio (newline-delimited), UTF-8, 115200 baud (il valore è indifferente con il CDC).
+- Ogni richiesta ha un `id`; la risposta riporta lo stesso `id`.
+- Gli eventi non richiesti hanno `"evt"` invece di `"id"`.
+
+| Comando | Richiesta | Risposta |
+|---|---|---|
+| Info | `{"id":1,"cmd":"info"}` | versione firmware e protocollo, spazio libero, numero di profili |
+| Lista | `{"id":2,"cmd":"list"}` | `[{id,name,icon,color}]` nell'ordine attuale |
+| Leggi | `{"id":3,"cmd":"get","profile":"vscode-debug"}` | profilo completo |
+| Scrivi | `{"id":4,"cmd":"put","profile":{...}}` | `ok` oppure un errore di validazione con il percorso del campo |
+| Elimina | `{"id":5,"cmd":"delete","profile":"id"}` | `ok` |
+| Ordine | `{"id":6,"cmd":"order","ids":[...]}` | `ok` |
+| Impostazioni | `get_settings` / `set_settings` | oggetto impostazioni |
+| Attiva | `{"id":7,"cmd":"activate","profile":"id"}` | `ok` |
+| Test remoto | `{"id":8,"cmd":"test","on":true}` | `ok`; finché è attivo il pad non invia HID |
+| Bootloader | `{"id":9,"cmd":"bootloader"}` | `ok`, poi riavvio |
+| Reset di fabbrica | `{"id":10,"cmd":"factory_reset"}` | `ok`, ripristina i profili predefiniti |
+
+Eventi: `{"evt":"key","k":5,"state":"down"}`, `{"evt":"enc","dir":1}`, `{"evt":"enc_btn","state":"up"}`, `{"evt":"profile","id":"..."}`.
+
+Errori: `{"id":4,"ok":false,"error":"validation","path":"keys[3].tap.keys","msg":"..."}`.
+
+Il protocollo è versionato (`proto: 1`). Ogni modifica va fatta insieme su firmware, web app e su questo documento.
+
+---
+
+## 8. Web app
+
+- Pagina statica: **Vite + TypeScript**, framework leggero (Preact o Svelte) o nessuno. Si pubblica su GitHub Pages.
+- **WebSerial**: funziona su Chrome, Edge e Opera, non su Safari e Firefox. La pagina lo rileva e lo spiega.
+- Funzioni:
+  - collegamento e scollegamento, informazioni sul dispositivo;
+  - lista dei profili: crea, duplica, elimina, riordina con trascinamento;
+  - **editor visivo 3×3** più encoder: clicchi un tasto e ne imposti etichetta, icona, `tap`, `hold` e `fn`;
+  - **registrazione delle combinazioni**: premi la combinazione sulla tastiera del PC e viene convertita nel formato `keys` usando `KeyboardEvent.code`; interruttore per usare `PRIMARY` al posto di Ctrl/Cmd;
+  - **anteprima del display** rotondo (Home e Mappa) con i colori del profilo;
+  - **test dal vivo**: premendo un tasto sul pad, si evidenzia nell'editor (eventi `key`);
+  - impostazioni: sistema operativo, layout, luminosità, tempi;
+  - **import ed export** di singoli profili e di backup completi (JSON); libreria dei profili predefiniti;
+  - validazione con lo stesso `profile.schema.json` del firmware prima dell'invio;
+  - aggiornamento firmware guidato (comando `bootloader` + istruzioni).
+- Funziona offline una volta caricata (PWA facoltativa).
+
+---
+
+## 9. Case (Fusion 360)
+
+### 9.1 Forma
+- Layout **orizzontale**, ingombro indicativo **~115 × 75 mm** (larghezza × profondità):
+  ```
+  ┌───────────────────┬──────────┐
+  │  [K1] [K2] [K3]   │  ( LCD ) │   ← lato posteriore (più alto, USB)
+  │  [K4] [K5] [K6]   │          │
+  │  [K7] [K8] [K9]   │   (ENC)  │   ← lato utente
+  └───────────────────┴──────────┘
+  ```
+  - A sinistra la griglia 3×3 a passo 19,05 mm (57,15 mm per lato).
+  - A destra una colonna di ~44 mm: **display in alto** (verso il retro, dove il cuneo lo rende più alto e quindi più leggibile) ed **encoder in basso**, vicino alla mano.
+  - Parametro `mirror` per invertire le due zone (encoder a sinistra, per mancini).
+  - La profondità dipende soprattutto dalla colonna destra (diametro del modulo display + manopola + spazi): verificata con le misure reali (§9.4). L'appendice dei pin del display è rivolta **verso il basso** (verso l'encoder) e sporge 26,7 mm dal centro del display: la distanza centro display → centro encoder deve essere ≥ ~35 mm. Con 75 mm di profondità resta spazio sufficiente; ingombro 115 × 75 mm confermato in via provvisoria.
+- **Cuneo fisso di 8°** rivolto verso l'utente: dietro ~20 mm, davanti ~12 mm (tasti esclusi). Verifica (2026-11-28): sotto la piastra, all'encoder, servono ~6,2 (corpo) + 1,5 (PCB del modulo) + ~2 (saldature) ≈ 10 mm di spazio interno. Con davanti 12 mm si è al limite: in 6b `front_height` sarà un parametro, valore iniziale 14 mm.
+- Due parti: **piastra superiore** (1,5 mm nella zona degli switch, fori 14,0 × 14,0 mm) e **guscio inferiore**, unite da viti nei quattro angoli.
+- Presa micro-USB del Pico sul **lato posteriore**, con apertura dimensionata per la spina del cavo.
+- Foro sul fondo per raggiungere BOOTSEL. Sedi per i piedini in gomma.
+- Display: finestra circolare (vetro Ø35,5 + `tol`) sulla piastra; il PCB (Ø37,8) si appoggia su un risalto di 0,6 mm sotto la piastra, in una tasca con parete di 1,2 mm, e il vetro resta 0,2 mm sotto la faccia superiore. I due fori Ø2 mm del PCB si usano con **perni stampati** (Ø = foro − `tol`) che escono 0,8 mm sotto il PCB, da fissare con colla o saldatore (alternativa: viti M2 da valutare in 6b). La piastra di prova verifica la posizione dei fori.
+- Encoder (modulo KY-040): foro da 7,0 + 0,2 + `tol` = 7,35 mm (era 7,2 mm; il parametro è `encoder_hole_d`); linguetta antirotazione non visibile nelle foto. Il PCB del modulo (26 × 19 mm) resta sotto il corpo e si fissa con i suoi due fori (misure da prendere, 6b).
+- Regola di tolleranza: ogni foro o tasca stampata = misura nominale + `tol` (0,15 mm totali, da tarare con la piastra di prova).
+
+### 9.2 Coperchio da trasporto
+- Si chiude a scatto sopra il pad e copre tasti e manopola. Tolleranza di 0,3 mm per lato.
+- **4 magneti 6×3 mm** negli angoli della base e del coperchio (sedi 6,2 × 3,1 mm, a pressione o incollati). Attenzione alla polarità.
+- **Doppio uso come supporto**: tolto dal pad, si aggancia **sotto** la base con gli stessi magneti e porta l'inclinazione a circa 15°. Servono quindi sedi per i magneti compatibili su entrambe le facce, oppure un secondo gruppo di magneti sotto la base.
+- **Portacavo**: vano nella parte superiore del coperchio per un cavo micro-USB arrotolato (20–30 cm), chiuso da uno sportello scorrevole o a scatto.
+- Altezza complessiva da chiuso: indicativamente 45–50 mm (da verificare con keycap e manopola reali). La manopola reale (16,8 mm, sopra la piastra ~18 mm con 1 mm di gioco) è più alta dei 15 mm previsti, ma sta nel volume del coperchio perché l'encoder è sul lato basso del cuneo.
+
+### 9.3 Realizzazione
+- **Script Python per l'API di Fusion 360**: crea schizzi e funzioni con la cronologia (timeline) e **parametri utente** con nomi chiari (`key_pitch`, `switch_cutout`, `plate_thickness`, `tilt_angle`, `wall`, `display_pcb_d`, `display_glass_d`, `encoder_hole_d`, `magnet_d`, `magnet_h`, `lid_clearance`, `tol`…).
+- Un componente per ogni parte: `TopPlate`, `Base`, `Lid`, `CableDoor`.
+- Nel README: orientamento di stampa consigliato, materiale (PLA o PETG), supporti necessari.
+
+### 9.4 Misure da rilevare (da fare prima del case)
+- [x] Modulo GC9A01: scheda Ø37,8 × 1,5, vetro Ø35,5, spessore totale 3,5 mm; appendice 22,8 × 10,5 mm; 2 fori Ø2, interasse 17,7, a ~23 mm dal centro. Lunghezza totale 45,6 mm, quindi 26,7 mm dal centro al bordo dell'appendice.
+- [x] Switch: Glorious Mako, 14 mm sopra la piastra con keycap
+- [x] Encoder KY-040: corpo 6,2 mm (12 × 12), albero 19,5 e filetto 5,5 mm dal piano del corpo, PCB 26 × 19 × 1,5, header 4,6 mm
+- [x] Fori del PCB del KY-040: Ø2,7 mm, interasse ~15,5 mm, linea dei fori a 7,5–8 mm dall'asse dell'albero (posizione esatta del PCB rispetto all'asse da verificare nel case completo)
+- [x] Manopola Ø14,4 × 16,8 mm
+- [ ] Spina micro-USB: nessun cavo di riferimento, si usa provvisoriamente 12 × 8 mm per la sede; da misurare
+- [x] Piano di stampa: Bambu Lab X2D
+
+---
+
+## 10. Fasi di sviluppo
+
+Ogni fase si chiude solo quando i criteri di accettazione sono verificati sull'hardware.
+
+| Fase | Contenuto | Criteri di accettazione |
+|---|---|---|
+| **0. Prototipo su breadboard** | Schema dei collegamenti, firmware di prova: LED, log dei tasti via seriale, encoder, "Hello" sul display | tutti i 9 tasti, l'encoder e il display rispondono |
+| **1. HID di base** | USB composito, profilo fisso nel codice, debounce, macchina a stati dei gesti con test | VS Code va in debug dal pad su Windows e macOS |
+| **2. Profili e memoria** | littlefs, JSON, validazione, profili predefiniti, `PRIMARY`, layout | i profili sopravvivono al riavvio; il cambio profilo funziona |
+| **3. Interfaccia del display** | LVGL, tutte le schermate del §4, attenuazione e spegnimento | Mappa e Test usabili senza manuale |
+| **4. Protocollo seriale** | Comandi ed eventi del §7 | testabile da uno script Python sul PC |
+| **5. Web app** | Tutte le funzioni del §8 | un profilo creato nel browser funziona sul pad senza toccare il codice |
+| **6. Case** | Script Fusion, prima stampa, correzioni | tutto si monta; il coperchio si chiude e fa da supporto |
+| **7. Rifinitura** | README, guida al montaggio con foto, release del firmware `.uf2` | un'altra persona può costruirlo dal repository |
