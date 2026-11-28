@@ -1,0 +1,10 @@
+{
+  "autodeskProduct": "Fusion",
+  "type": "script",
+  "author": "",
+  "description": {
+    "": "Macropad - small tolerance test plate (1 switch hole, encoder hole, GC9A01 display seat)"
+  },
+  "supportedOS": "windows|mac",
+  "editEnabled": true
+}
