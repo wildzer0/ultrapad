@@ -125,8 +125,8 @@ PARAMS = [
      "the circle running straight down (no corner for the glass strip to hit)"),
     ("display_ear_l", "display_glass_d / 2 + 1 mm",
      "Straight-sided relief length from the display center (stops short of the pegs)"),
-    ("display_pin_pocket_w", "6 * 2.54 mm + 2 mm", "Pin relief width (7 pins at 2.54 mm)"),
-    ("display_pin_pocket_l", "1 mm + display_tol", "Pin relief length (along the tab)"),
+    ("display_pin_pocket_w", "21 mm", "Pin relief width: generous, covers the 7 pins (15.2 mm) and their solder cones"),
+    ("display_pin_pocket_l", "4 mm", "Pin relief length along the tab: runs from 3.5 mm before the pins to the pocket end"),
     ("display_pin_pocket_h", "display_pin_h + 0.3 mm", "Pin relief height above the seat"),
 
     # --- layout
