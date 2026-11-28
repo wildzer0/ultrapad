@@ -7,7 +7,12 @@ case/
   TestPlate/            piastra di prova (fase 6a)  ← disponibile
     TestPlate.py
     TestPlate.manifest
-  (Macropad/)           case completo (fase 6b)     ← dopo l'esito della piastra di prova
+  FastenerTest/         mini-piastra: magneti, viti M3, dadi (fase 6a)
+    FastenerTest.py
+    FastenerTest.manifest
+  Macropad/             case completo: TopPlate, Base, Lid, CableDoor (fase 6b)
+    Macropad.py
+    Macropad.manifest
 ```
 
 Fusion richiede che la cartella, il file `.py` e il file `.manifest` abbiano lo **stesso nome**.
@@ -49,3 +54,62 @@ Alloggio del display, in breve:
 3. Il pannello entra nella sua tasca, e la cornice lo copre? Si vede tutta l'area attiva dalla finestra?
 4. Il connettore FPC e le punte dei pin trovano posto?
 5. Se qualcosa non va: dove si ferma il display, e di quanti mm circa.
+
+## Mini-piastra viti e magneti (FastenerTest)
+
+Piccola (circa 44 × 33 × 5 mm, ~9 g) e veloce da stampare. Si lancia come TestPlate: cartella `case/FastenerTest`.
+
+**Stampa:** distesa, faccia superiore in alto, nessun supporto, stesso materiale e profilo del case.
+
+**Come è fatta.** Guardando la piastra dall'alto, con lo **spigolo tagliato in alto a sinistra**, ogni riga cresce **da sinistra a destra**:
+
+| Riga | Contenuto | Diametri / misure di progetto |
+|---|---|---|
+| Dietro | 4 fori guida per le viti M3 (la vite si fa il filetto nella plastica) | 2,5 · 2,6 · 2,7 · 2,8 mm |
+| Centro | 2 sedi esagonali per dadi M3 (dal basso) + 2 fori passanti per la vite | dadi 5,7 e 5,9 mm tra i lati piani · fori 3,2 e 3,4 mm |
+| Davanti | 4 sedi per magneti 4 × 2 mm (dall'alto) | 4,1 · 4,2 · 4,3 · 4,4 mm, profonde 2,2 mm |
+
+**Cosa provare**
+1. **Viti**: avvita una vite M3 in ciascun foro guida. Quale entra con fatica ma senza forzare troppo e tiene? Prova con le lunghezze che userai, e prova a toglierla e rimetterla 3–4 volte per vedere se tiene ancora.
+2. **Dadi**: il dado entra nella sede esagonale e sta fermo senza girare? Con quale dei due (5,7 / 5,9 mm)? Poi avvita la vite dall'altro lato.
+3. **Fori passanti**: la vite scorre libera in quello da 3,2? O serve 3,4?
+4. **Magneti**: il magnete entra a mano (o con una leggera pressione) e resta in sede senza uscire da solo? Con quale diametro? Controlla anche la profondità: il magnete deve restare a filo o appena sotto.
+5. Se sei in dubbio sulla polarità: segna i magneti in modo che si attraggano (base-coperchio), perché con i pochi pezzi che hai la polarità conta.
+
+Scrivimi quali misure hai scelto: sono quelle che metto nel case.
+
+## Case completo (Macropad)
+
+Si lancia come gli altri script: cartella `case/Macropad`, script **Macropad**. Crea un nuovo documento con quattro componenti, ognuno con la sua timeline:
+
+| Componente | Cosa è |
+|---|---|
+| **TopPlate** | piastra da 1,5 mm inclinata di 8°: 9 fori switch, foro encoder, sede del display (quella verificata con la piastra di prova), 4 fori per le viti M3 |
+| **Base** | vaschetta con pareti verticali e cima a cuneo: colonnine per le viti, supporti del Pico, apertura USB, sedi per i piedini e per i magneti |
+| **Lid** | coperchio che copre il pad (magneti nelle pareti laterali). Girato e messo sotto il pad fa da supporto (+7°, totale 15°). Nella parte alta c'è il vano portacavo |
+| **CableDoor** | sportello del vano portacavo, sul retro del coperchio, tenuto da due magneti |
+
+**Forme morbide.** Gli spigoli verticali esterni di piastra e base hanno un raccordo da 6 mm (`corner_r`), quelli del coperchio lo seguono in modo concentrico; lo spigolo inferiore della base è raccordato a 2 mm (`base_edge_r`), quello superiore del coperchio a 3 mm (`lid_top_r`), gli angoli dello sportello a 1,5 mm (`door_r`). Se un raccordo non si applica, lo script lo segnala tra gli avvisi finali e il modello resta completo.
+
+**Logo.** Sulla piastra, tra la griglia dei tasti e l'encoder, ci sono 3 × 3 puntini, come una piccola griglia di tasti: i 7 che formano una **U** (per *Ultrapad*) sono incisi a 0,8 mm, gli altri due, appena visibili, a 0,3 mm. Misure e profondità in `logo_*`. Con `MIRROR = True` il logo passa dall'altro lato dell'encoder.
+
+**Dimensioni risultanti** (con i parametri attuali): base circa 118 × 74 mm, altezza davanti 16 mm, dietro circa 26 mm; coperchio alto circa 52 mm davanti e 62 mm dietro (lo spessore del vano portacavo pesa circa 13 mm: per abbassarlo riduci `bay_h`, o rinuncia al vano).
+
+**Parametri.** Tutte le misure sono nella tabella `PARAMS` in cima a `Macropad.py` (e in Fusion: Modify → Change Parameters). Le posizioni sono calcolate dallo script, quindi dopo un cambio **rilancia lo script**. `MIRROR = True` sposta display e encoder a sinistra.
+
+**Scelte da verificare** (valori di partenza, modificabili):
+- Viti M3 dirette nella plastica: foro guida 2,7 mm nelle colonnine, foro passante 3,4 mm nella piastra. I dadi M3 non sono ancora previsti (si possono aggiungere).
+- Magneti 4×2 mm: sedi 4,2 × 2,2 mm. Nelle pareti la parete residua è 0,8 mm. Per il coperchio: 2 magneti per lato lungo, sulle pareti. Per il supporto: 4 magneti sotto la base e 4 sulla cima inclinata del coperchio. **Rispetta la polarità**: in ogni coppia i due magneti devono attrarsi.
+- Il Pico è montato **a faccia in su**, sotto la colonna del display, con l'estremità USB contro la parete posteriore. Non c'è nessuna apertura sul fondo: per il pulsante BOOTSEL si apre il case (la piastra con il display si toglie con le 4 viti).
+- Il modulo encoder KY-040 è tenuto dal suo dado sulla piastra: non ci sono colonnine per i suoi fori.
+- Apertura USB 12 × 9 mm, centrata sull'asse del connettore (una spina micro-USB comune ha il corpo di circa 10–11 × 7–8 mm).
+- I pin del display vanno tagliati corti (circa 3 mm sotto il PCB) per non toccare il Pico.
+
+**Stampa** (da confermare con la prima prova)
+- Materiale PLA o PETG, stesso profilo della piastra di prova.
+- **TopPlate**: faccia superiore sul piano, nessun supporto.
+- **Base**: appoggiata sul fondo piatto, aperta verso l'alto. Le sedi dei magneti nelle pareti sono orizzontali: servono ponti molto corti (2 mm), normalmente senza supporti. Le sedi nel fondo si aprono sul piano di stampa.
+- **Lid**: capovolto, con la faccia superiore inclinata sul piano. Se la slitta del piano lo permette, in alternativa appoggialo sul lato aperto (bordo) con supporti solo per il vano portacavo.
+- **CableDoor**: piatto, sul lato esterno.
+
+**Per la prima stampa** consiglio **TopPlate e Base** prima di tutto (si montano tasti, display, encoder e Pico). Il coperchio dopo, quando sai che la base è giusta.

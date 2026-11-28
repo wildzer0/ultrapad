@@ -1,0 +1,10 @@
+{
+  "autodeskProduct": "Fusion",
+  "type": "script",
+  "author": "",
+  "description": {
+    "": "Macropad case: TopPlate, Base, Lid (also a stand, with cable bay) and CableDoor"
+  },
+  "supportedOS": "windows|mac",
+  "editEnabled": true
+}
