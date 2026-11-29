@@ -130,6 +130,8 @@ Etichette: massimo 10 caratteri (8 nella griglia della mappa). Icone: set fisso 
 
 Personalizzazione dal pad e dalla web app: per profilo nome, icona, colore ed etichetta dell'encoder; globali OS, layout, luminosità, tempi di attenuazione e spegnimento, rotazione (0/180) e stile della Home (`icon`, `name`, `icon-large`).
 
+> La web app (§8) espone solo ciò che serve senza display: nome e azioni di tasti e rotazione, OS e layout. Icona, colore, luminosità, tempi, rotazione e stile della Home restano nel formato e nel firmware (per un display futuro) ma la web app non li mostra e li conserva intatti quando salva.
+
 ---
 
 ## 5. Profili

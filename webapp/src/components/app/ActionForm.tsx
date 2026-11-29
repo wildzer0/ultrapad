@@ -1,0 +1,253 @@
+/**
+ * Editor of ONE action: a type picker (icon grid) plus the fields of that type.
+ * Used for the key/encoder slots and, with `inSeq`, for the steps of a sequence.
+ */
+import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react';
+
+import { KeyRecorder } from '@/components/app/KeyRecorder';
+import { Button } from '@/components/ui/button';
+import { Input, Textarea } from '@/components/ui/input';
+import { Kbd } from '@/components/ui/kbd';
+import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Switch } from '@/components/ui/switch';
+import { ACTION_TYPES, MEDIA_LABELS, prettyKeys, summary } from '@/lib/actionMeta';
+import { cn } from '@/lib/utils';
+import { isValidCombo, MEDIA_CODES } from '@/model/keys';
+import type { Action, MediaCode, SimpleAction, Step } from '@/model/types';
+import { LIMITS } from '@/model/validate';
+import { setUsePrimary, useStore } from '@/store';
+
+type AnyAction = Action | Step;
+
+interface Props {
+  action: AnyAction | undefined;
+  onChange: (a: AnyAction) => void;
+  /** Inside a sequence: no nested sequences, but pauses are allowed, and the picker is a dropdown. */
+  inSeq?: boolean;
+}
+
+function blank(type: string): AnyAction {
+  switch (type) {
+    case 'keys': return { type: 'keys', keys: '' };
+    case 'text': return { type: 'text', text: '' };
+    case 'seq': return { type: 'seq', steps: [{ type: 'keys', keys: '' }] };
+    case 'media': return { type: 'media', code: 'PLAY_PAUSE' };
+    case 'mouse': return { type: 'mouse', scroll: -1 };
+    case 'profile': return { type: 'profile', target: 'next' };
+    case 'delay': return { type: 'delay', ms: 100 };
+    default: return { type: 'none' };
+  }
+}
+
+export function ActionForm({ action, onChange, inSeq }: Props) {
+  const a: AnyAction = action ?? { type: 'none' };
+  const types = ACTION_TYPES.filter((t) => !(inSeq && t.type === 'seq'));
+
+  return (
+    <div className="flex flex-col gap-4">
+      {inSeq ? (
+        <Select value={a.type} onValueChange={(v) => onChange(blank(v))}>
+          <SelectTrigger aria-label="Tipo di azione"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            {types.map((t) => <SelectItem key={t.type} value={t.type}>{t.label}</SelectItem>)}
+            <SelectItem value="delay">Pausa</SelectItem>
+          </SelectContent>
+        </Select>
+      ) : (
+        <div role="radiogroup" aria-label="Tipo di azione" className="grid grid-cols-4 gap-1.5">
+          {types.map((t) => {
+            const on = a.type === t.type;
+            return (
+              <button
+                key={t.type}
+                type="button"
+                role="radio"
+                aria-checked={on}
+                title={t.hint}
+                onClick={() => !on && onChange(blank(t.type))}
+                className={cn(
+                  'press flex flex-col items-center gap-1 rounded-lg border px-1 py-2 text-[11px] font-medium outline-none focus-visible:ring-[3px] focus-visible:ring-ring',
+                  on ? 'border-primary/50 bg-primary/10 text-primary' : 'border-border bg-card text-muted-foreground hover:bg-accent hover:text-foreground',
+                )}
+              >
+                <t.icon className="size-4" />
+                {t.label}
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {a.type === 'keys' && <KeysFields value={a.keys} onChange={(keys) => onChange({ type: 'keys', keys })} />}
+
+      {a.type === 'text' && (
+        <div className="flex flex-col gap-1.5">
+          <Textarea
+            rows={3}
+            maxLength={LIMITS.maxTextLen}
+            value={a.text}
+            placeholder="Il testo che il pad scrive al posto tuo"
+            onChange={(e) => onChange({ type: 'text', text: e.target.value })}
+          />
+          <p className="tabular text-xs text-muted-foreground">
+            {a.text.length}/{LIMITS.maxTextLen} caratteri · dipende dal layout della tastiera (Impostazioni)
+          </p>
+        </div>
+      )}
+
+      {a.type === 'media' && (
+        <div className="grid grid-cols-2 gap-1.5">
+          {MEDIA_CODES.map((c) => (
+            <button
+              key={c}
+              type="button"
+              aria-pressed={a.code === c}
+              onClick={() => onChange({ type: 'media', code: c as MediaCode })}
+              className={cn(
+                'press rounded-lg border px-3 py-2 text-left text-[13px] outline-none focus-visible:ring-[3px] focus-visible:ring-ring',
+                a.code === c ? 'border-primary/50 bg-primary/10 font-medium text-primary' : 'border-border bg-card hover:bg-accent',
+              )}
+            >
+              {MEDIA_LABELS[c]}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {a.type === 'mouse' && <MouseFields a={a} onChange={onChange} />}
+
+      {a.type === 'profile' && <ProfileTarget value={a.target} onChange={(target) => onChange({ type: 'profile', target })} />}
+
+      {a.type === 'delay' && (
+        <div className="flex items-center gap-2">
+          <Input
+            type="number" min={0} max={5000} step={10} value={a.ms} className="w-28 tabular"
+            onChange={(e) => onChange({ type: 'delay', ms: Math.max(0, Math.min(5000, Number(e.target.value) || 0)) })}
+          />
+          <span className="text-sm text-muted-foreground">millisecondi</span>
+        </div>
+      )}
+
+      {a.type === 'seq' && <SeqFields steps={a.steps} onChange={(steps) => onChange({ type: 'seq', steps })} />}
+    </div>
+  );
+}
+
+function KeysFields({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const s = useStore();
+  const invalid = value !== '' && !isValidCombo(value);
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="flex min-h-14 items-center gap-1.5 rounded-lg border border-dashed bg-muted/40 px-3 py-2" aria-live="polite">
+        {value && !invalid ? (
+          prettyKeys(value).map((k, i) => (
+            <span key={i} className="flex items-center gap-1.5">
+              {i > 0 && <span className="text-xs text-muted-foreground">+</span>}
+              <Kbd className="h-8 min-w-8 text-xs">{k}</Kbd>
+            </span>
+          ))
+        ) : (
+          <span className="text-sm text-muted-foreground">{invalid ? 'Combinazione non valida' : 'Premi “Registra” e usa la tastiera'}</span>
+        )}
+        <div className="ml-auto"><KeyRecorder usePrimary={s.usePrimary} onResult={onChange} /></div>
+      </div>
+
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor="combo">Oppure scrivila (es. PRIMARY+SHIFT+P)</Label>
+        <Input id="combo" value={value} aria-invalid={invalid} className="font-mono text-[13px]" spellCheck={false}
+          onChange={(e) => onChange(e.target.value.toUpperCase())} />
+      </div>
+
+      <label className="flex items-start gap-3 rounded-lg bg-muted/40 p-3">
+        <Switch checked={s.usePrimary} onCheckedChange={setUsePrimary} className="mt-0.5" aria-label="Compatibile con tutti i sistemi" />
+        <span className="text-[13px] leading-snug">
+          <span className="font-medium">Funziona su Windows, Mac e Linux</span>
+          <span className="block text-muted-foreground">Registrando, Ctrl o ⌘ diventano “Ctrl/⌘” e il profilo si adatta al sistema scelto nelle Impostazioni.</span>
+        </span>
+      </label>
+    </div>
+  );
+}
+
+function ProfileTarget({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const s = useStore();
+  return (
+    <Select value={value} onValueChange={onChange}>
+      <SelectTrigger aria-label="Profilo di destinazione"><SelectValue /></SelectTrigger>
+      <SelectContent>
+        <SelectItem value="next">Profilo successivo</SelectItem>
+        <SelectItem value="prev">Profilo precedente</SelectItem>
+        {s.metas.map((m) => <SelectItem key={m.id} value={m.id}>{m.name}</SelectItem>)}
+      </SelectContent>
+    </Select>
+  );
+}
+
+function MouseFields({ a, onChange }: { a: Extract<SimpleAction, { type: 'mouse' }>; onChange: (a: AnyAction) => void }) {
+  const mode = a.click ? 'click' : a.hscroll !== undefined ? 'hscroll' : 'scroll';
+  return (
+    <div className="grid grid-cols-2 gap-2">
+      <Select
+        value={mode}
+        onValueChange={(m) => onChange(m === 'click' ? { type: 'mouse', click: 'left' } : m === 'hscroll' ? { type: 'mouse', hscroll: 1 } : { type: 'mouse', scroll: -1 })}
+      >
+        <SelectTrigger aria-label="Cosa fa il mouse"><SelectValue /></SelectTrigger>
+        <SelectContent>
+          <SelectItem value="scroll">Scorrimento verticale</SelectItem>
+          <SelectItem value="hscroll">Scorrimento orizzontale</SelectItem>
+          <SelectItem value="click">Click</SelectItem>
+        </SelectContent>
+      </Select>
+      {mode === 'click' ? (
+        <Select value={a.click} onValueChange={(v) => onChange({ type: 'mouse', click: v as 'left' | 'right' | 'middle' })}>
+          <SelectTrigger aria-label="Pulsante"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="left">Sinistro</SelectItem>
+            <SelectItem value="right">Destro</SelectItem>
+            <SelectItem value="middle">Centrale</SelectItem>
+          </SelectContent>
+        </Select>
+      ) : (
+        <Input
+          type="number" min={-127} max={127} className="tabular" aria-label="Quantità di scorrimento"
+          value={a.scroll ?? a.hscroll ?? 0}
+          onChange={(e) => {
+            const v = Math.max(-127, Math.min(127, Number(e.target.value) || 0));
+            onChange(mode === 'hscroll' ? { type: 'mouse', hscroll: v } : { type: 'mouse', scroll: v });
+          }}
+        />
+      )}
+      {mode !== 'click' && <p className="col-span-2 text-xs text-muted-foreground">Numeri negativi: giù / sinistra. Positivi: su / destra.</p>}
+    </div>
+  );
+}
+
+function SeqFields({ steps, onChange }: { steps: Step[]; onChange: (s: Step[]) => void }) {
+  const move = (i: number, d: number) => {
+    const j = i + d;
+    if (j < 0 || j >= steps.length) return;
+    const next = [...steps];
+    [next[i], next[j]] = [next[j], next[i]];
+    onChange(next);
+  };
+  return (
+    <div className="flex flex-col gap-2">
+      {steps.map((st, i) => (
+        <div key={i} className="rounded-lg border bg-muted/30 p-2.5">
+          <div className="mb-2 flex items-center gap-2">
+            <span className="tabular flex size-5 items-center justify-center rounded-full bg-primary/12 text-[11px] font-semibold text-primary">{i + 1}</span>
+            <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">{st.type === 'delay' ? `${st.ms} ms` : summary(st as Action)}</span>
+            <Button variant="ghost" size="icon-sm" aria-label="Sposta su" disabled={i === 0} onClick={() => move(i, -1)}><ArrowUp /></Button>
+            <Button variant="ghost" size="icon-sm" aria-label="Sposta giù" disabled={i === steps.length - 1} onClick={() => move(i, 1)}><ArrowDown /></Button>
+            <Button variant="ghost" size="icon-sm" aria-label="Elimina passo" disabled={steps.length === 1} onClick={() => onChange(steps.filter((_, k) => k !== i))}><Trash2 /></Button>
+          </div>
+          <ActionForm inSeq action={st} onChange={(a) => onChange(steps.map((x, k) => (k === i ? (a as Step) : x)))} />
+        </div>
+      ))}
+      <Button variant="outline" size="sm" disabled={steps.length >= LIMITS.maxSeqLen} onClick={() => onChange([...steps, { type: 'keys', keys: '' }])}>
+        <Plus /> Aggiungi passo <span className="tabular text-muted-foreground">({steps.length}/{LIMITS.maxSeqLen})</span>
+      </Button>
+    </div>
+  );
+}

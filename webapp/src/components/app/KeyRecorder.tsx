@@ -2,9 +2,11 @@
  * "Record" button: press a combination on the PC keyboard and it is converted to the
  * firmware format with KeyboardEvent.code (physical keys, layout independent).
  */
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { Circle, Square } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 
-import { ComboRecorder, formatCombo } from '../model/keys';
+import { Button } from '@/components/ui/button';
+import { ComboRecorder, formatCombo } from '@/model/keys';
 
 interface Props {
   usePrimary: boolean;
@@ -13,16 +15,20 @@ interface Props {
 
 export function KeyRecorder({ usePrimary, onResult }: Props) {
   const [recording, setRecording] = useState(false);
-  const recorder = useRef<ComboRecorder | null>(null);
+  const onResultRef = useRef(onResult); // keeps the effect stable while the parent re-renders
+  onResultRef.current = onResult;
 
   useEffect(() => {
     if (!recording) return;
     const rec = new ComboRecorder(usePrimary);
-    recorder.current = rec;
     const down = (e: KeyboardEvent) => {
       if (e.repeat) return;
       e.preventDefault();
       e.stopPropagation();
+      if (e.code === 'Escape' && !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey) {
+        setRecording(false); // plain Esc cancels (Esc as a recorded key: type it by hand)
+        return;
+      }
       rec.keydown(e.code);
     };
     const up = (e: KeyboardEvent) => {
@@ -30,7 +36,7 @@ export function KeyRecorder({ usePrimary, onResult }: Props) {
       rec.keyup(e.code);
       if (rec.finished && rec.result) {
         setRecording(false);
-        onResult(formatCombo(rec.result));
+        onResultRef.current(formatCombo(rec.result));
       }
     };
     window.addEventListener('keydown', down, true);
@@ -42,8 +48,15 @@ export function KeyRecorder({ usePrimary, onResult }: Props) {
   }, [recording, usePrimary]);
 
   return (
-    <button type="button" class={recording ? 'btn recording' : 'btn'} onClick={() => setRecording(!recording)}>
-      {recording ? 'Premi la combinazione… (clic per annullare)' : '● Registra'}
-    </button>
+    <Button
+      variant={recording ? 'default' : 'outline'}
+      size="sm"
+      onClick={() => setRecording((r) => !r)}
+      aria-live="polite"
+      className={recording ? 'animate-pulse' : ''}
+    >
+      {recording ? <Square className="fill-current" /> : <Circle className="fill-destructive text-destructive" />}
+      {recording ? 'Premi la combinazione…' : 'Registra'}
+    </Button>
   );
 }

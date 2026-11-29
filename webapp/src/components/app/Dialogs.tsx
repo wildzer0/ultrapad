@@ -1,0 +1,228 @@
+/** Settings, backup, firmware, confirmations and the command palette. */
+import { Download, FileUp, HardDriveDownload, Layers, Moon, Plus, RotateCcw, Save, Settings2, Sun, Upload } from 'lucide-react';
+import { useRef } from 'react';
+
+import { Button } from '@/components/ui/button';
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogTitle,
+  Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
+} from '@/components/ui/dialog';
+import { CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandShortcut } from '@/components/ui/command';
+import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { useTheme } from '@/lib/theme';
+import type { HostLayout, HostOs } from '@/model/types';
+import {
+  askConfirm, createProfile, deleteProfile, exportBackup, exportDraft, factoryReset, guard, importFile, isDirty,
+  rebootToBootloader, resolveNav, saveDraft, selectProfile, setDialog, updateSettings, useStore,
+} from '@/store';
+
+const RELEASES = 'https://github.com/wildzer0/ultrapad/releases';
+
+export function SettingsDialog() {
+  const s = useStore();
+  return (
+    <Dialog open={s.dialog === 'settings'} onOpenChange={(o) => !o && setDialog(null)}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Impostazioni</DialogTitle>
+          <DialogDescription>Dicono al pad com’è fatto il tuo computer, così scorciatoie e testi escono giusti.</DialogDescription>
+        </DialogHeader>
+        {s.settings && (
+          <div className="flex flex-col gap-5">
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="os">Sistema operativo del PC</Label>
+              <Select value={s.settings.os} onValueChange={(v) => void updateSettings({ os: v as HostOs })}>
+                <SelectTrigger id="os"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="win">Windows</SelectItem>
+                  <SelectItem value="mac">macOS</SelectItem>
+                  <SelectItem value="linux">Linux</SelectItem>
+                </SelectContent>
+              </Select>
+              <p className="text-xs text-muted-foreground">Decide se “Ctrl/⌘” è Ctrl (Windows, Linux) o ⌘ (Mac).</p>
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="layout">Layout della tastiera del PC</Label>
+              <Select value={s.settings.layout} onValueChange={(v) => void updateSettings({ layout: v as HostLayout })}>
+                <SelectTrigger id="layout"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="us">Americana (US)</SelectItem>
+                  <SelectItem value="it-win">Italiana, Windows</SelectItem>
+                  <SelectItem value="it-mac">Italiana, Mac</SelectItem>
+                </SelectContent>
+              </Select>
+              <p className="text-xs text-muted-foreground">Serve alle azioni “Testo”: lo stesso carattere si scrive con tasti diversi.</p>
+            </div>
+          </div>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+export function BackupDialog() {
+  const s = useStore();
+  const file = useRef<HTMLInputElement>(null);
+  return (
+    <Dialog open={s.dialog === 'backup'} onOpenChange={(o) => !o && setDialog(null)}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Backup e ripristino</DialogTitle>
+          <DialogDescription>Un file con tutti i profili e le impostazioni, da conservare o da portare su un altro pad.</DialogDescription>
+        </DialogHeader>
+        <div className="flex flex-col gap-2">
+          <Button variant="outline" className="justify-start" onClick={() => void exportBackup()}><Download />Scarica il backup</Button>
+          <Button variant="outline" className="justify-start" onClick={() => file.current?.click()}><Upload />Ripristina da un file…</Button>
+          <input ref={file} type="file" accept="application/json,.json" hidden
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              if (f) void importFile(f).then(() => setDialog(null));
+              e.target.value = '';
+            }} />
+        </div>
+        <div className="rounded-xl border border-destructive/25 bg-destructive/5 p-3">
+          <p className="text-sm font-medium">Ricomincia da capo</p>
+          <p className="mb-2 text-xs text-muted-foreground">Cancella i tuoi profili e rimette quelli di fabbrica.</p>
+          <Button variant="destructive" size="sm" onClick={() => askConfirm({ kind: 'reset' })}><RotateCcw />Ripristina i profili di fabbrica…</Button>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+export function FirmwareDialog() {
+  const s = useStore();
+  const i = s.info;
+  return (
+    <Dialog open={s.dialog === 'firmware'} onOpenChange={(o) => !o && setDialog(null)}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Firmware</DialogTitle>
+          <DialogDescription>Aggiorna il pad senza premere BOOTSEL.</DialogDescription>
+        </DialogHeader>
+        {i && (
+          <dl className="tabular grid grid-cols-2 gap-x-4 gap-y-1 rounded-xl bg-muted/50 p-3 text-sm">
+            <dt className="text-muted-foreground">Versione</dt><dd className="text-right font-mono">{i.fw}</dd>
+            <dt className="text-muted-foreground">Protocollo</dt><dd className="text-right font-mono">{i.proto}</dd>
+            <dt className="text-muted-foreground">Profili</dt><dd className="text-right font-mono">{i.profiles} / {i.max_profiles}</dd>
+          </dl>
+        )}
+        <ol className="list-decimal space-y-1.5 pl-5 text-sm text-muted-foreground">
+          <li>Scarica l’ultimo file <span className="font-mono text-foreground">.uf2</span> dalle <a className="text-primary underline underline-offset-2" href={RELEASES} target="_blank" rel="noreferrer">release</a>.</li>
+          <li>Premi “Riavvia per aggiornare”: sul computer compare l’unità <span className="font-mono text-foreground">RPI-RP2</span>.</li>
+          <li>Trascina il file .uf2 sull’unità. Il pad si riavvia da solo.</li>
+        </ol>
+        <Button disabled={s.demo || s.busy} onClick={() => void rebootToBootloader()}>
+          <HardDriveDownload />Riavvia per aggiornare{s.demo && ' (non disponibile nella demo)'}
+        </Button>
+        <details className="text-sm">
+          <summary className="cursor-pointer text-muted-foreground">Il pad non risponde?</summary>
+          <ul className="mt-2 list-disc space-y-1 pl-5 text-muted-foreground">
+            <li>Tieni <b className="text-foreground">premuta la manopola</b> mentre colleghi il cavo USB: entra comunque in modalità aggiornamento.</li>
+            <li>Ultima risorsa: apri il case e tieni premuto BOOTSEL mentre colleghi l’USB.</li>
+          </ul>
+        </details>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/** Asks what to do with unsaved edits before leaving the open profile. */
+export function UnsavedDialog() {
+  const s = useStore();
+  return (
+    <AlertDialog open={s.pendingNav !== null}>
+      <AlertDialogContent>
+        <AlertDialogTitle>Salvare le modifiche?</AlertDialogTitle>
+        <AlertDialogDescription>Il profilo “{s.draft?.name}” ha modifiche che non sono ancora sul pad.</AlertDialogDescription>
+        <DialogFooter>
+          <AlertDialogCancel onClick={() => void resolveNav('cancel')}>Resta qui</AlertDialogCancel>
+          <Button variant="outline" onClick={() => void resolveNav('discard')}>Scarta</Button>
+          <AlertDialogAction onClick={() => void resolveNav('save')}>Salva e continua</AlertDialogAction>
+        </DialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+}
+
+/** Confirmation of destructive actions (delete a profile, factory reset). */
+export function ConfirmDialog() {
+  const s = useStore();
+  const c = s.confirm;
+  return (
+    <AlertDialog open={c !== null}>
+      <AlertDialogContent>
+        <AlertDialogTitle>{c?.kind === 'reset' ? 'Ripristinare i profili di fabbrica?' : `Eliminare “${c?.kind === 'delete' ? c.name : ''}”?`}</AlertDialogTitle>
+        <AlertDialogDescription>
+          {c?.kind === 'reset' ? 'Tutti i tuoi profili verranno cancellati dal pad. Non si può annullare.' : 'Il profilo verrà cancellato dal pad. Non si può annullare.'}
+        </AlertDialogDescription>
+        <DialogFooter>
+          <AlertDialogCancel onClick={() => askConfirm(null)}>Annulla</AlertDialogCancel>
+          <AlertDialogAction
+            className="bg-destructive text-white hover:bg-destructive/90"
+            onClick={() => {
+              askConfirm(null);
+              if (c?.kind === 'delete') void deleteProfile(c.id);
+              else if (c?.kind === 'reset') void factoryReset().then(() => setDialog(null));
+            }}
+          >
+            {c?.kind === 'reset' ? 'Ripristina' : 'Elimina'}
+          </AlertDialogAction>
+        </DialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+}
+
+export function CommandPalette() {
+  const s = useStore();
+  const { dark, toggle } = useTheme();
+  const run = (fn: () => void) => () => {
+    setDialog(null);
+    fn();
+  };
+  return (
+    <CommandDialog
+      open={s.dialog === 'palette'}
+      onOpenChange={(o) => setDialog(o ? 'palette' : null)}
+      title="Cerca o esegui"
+      description="Cerca un profilo o un comando"
+    >
+      <CommandInput placeholder="Cerca un profilo o un comando…" />
+      <CommandList>
+        <CommandEmpty>Nessun risultato.</CommandEmpty>
+        <CommandGroup heading="Profili">
+          {s.metas.map((m) => (
+            <CommandItem key={m.id} value={`profilo ${m.name}`} onSelect={run(() => guard(() => void selectProfile(m.id)))}>
+              <Layers />{m.name}{s.active === m.id && <CommandShortcut>attivo</CommandShortcut>}
+            </CommandItem>
+          ))}
+        </CommandGroup>
+        <CommandGroup heading="Azioni">
+          <CommandItem value="nuovo profilo" onSelect={run(() => guard(() => createProfile()))}><Plus />Nuovo profilo</CommandItem>
+          <CommandItem value="salva sul pad" disabled={!isDirty(s) && s.draftOnPad} onSelect={run(() => void saveDraft())}><Save />Salva sul pad<CommandShortcut>⌘S</CommandShortcut></CommandItem>
+          <CommandItem value="esporta profilo file" onSelect={run(exportDraft)}><FileUp />Esporta il profilo aperto</CommandItem>
+          <CommandItem value="backup ripristino" onSelect={run(() => setDialog('backup'))}><Download />Backup e ripristino</CommandItem>
+          <CommandItem value="impostazioni sistema layout" onSelect={run(() => setDialog('settings'))}><Settings2 />Impostazioni</CommandItem>
+          <CommandItem value="firmware aggiornamento" onSelect={run(() => setDialog('firmware'))}><HardDriveDownload />Firmware</CommandItem>
+          <CommandItem value="tema chiaro scuro" onSelect={run(toggle)}>{dark ? <Sun /> : <Moon />}Cambia tema</CommandItem>
+        </CommandGroup>
+      </CommandList>
+    </CommandDialog>
+  );
+}
+
+/** Every dialog of the app, mounted once. */
+export function Dialogs() {
+  return (
+    <>
+      <SettingsDialog />
+      <BackupDialog />
+      <FirmwareDialog />
+      <UnsavedDialog />
+      <ConfirmDialog />
+      <CommandPalette />
+    </>
+  );
+}

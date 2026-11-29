@@ -1,11 +1,17 @@
-import { render } from 'preact';
+import '@/index.css';
 
-import { App } from './App';
-import './styles.css';
+import { StrictMode } from 'react';
+import { createRoot } from 'react-dom/client';
 
-render(<App />, document.getElementById('app')!);
+import { App } from '@/App';
 
-// Offline use after the first visit (SPEC.md 8). Only in production builds.
-if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+createRoot(document.getElementById('root')!).render(
+  <StrictMode>
+    <App />
+  </StrictMode>,
+);
+
+// Minimal service worker: after the first visit the app also works offline.
+if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   navigator.serviceWorker.register('./sw.js').catch(() => {});
 }

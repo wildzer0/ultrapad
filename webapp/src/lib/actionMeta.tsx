@@ -1,0 +1,57 @@
+/** Presentation metadata of the action types: label, icon, one-line summary. */
+import { Keyboard, Layers, ListOrdered, Minus, Mouse, Music2, Type, type LucideIcon } from 'lucide-react';
+
+import type { Action } from '@/model/types';
+
+export interface ActionTypeMeta {
+  type: Action['type'];
+  label: string;
+  hint: string;
+  icon: LucideIcon;
+}
+
+export const ACTION_TYPES: ActionTypeMeta[] = [
+  { type: 'keys', label: 'Scorciatoia', hint: 'Una combinazione di tasti, come Ctrl+C', icon: Keyboard },
+  { type: 'text', label: 'Testo', hint: 'Scrive un testo', icon: Type },
+  { type: 'seq', label: 'Sequenza', hint: 'Più azioni di fila, con pause', icon: ListOrdered },
+  { type: 'media', label: 'Media', hint: 'Volume, play, brano successivo…', icon: Music2 },
+  { type: 'mouse', label: 'Mouse', hint: 'Scorrimento o click', icon: Mouse },
+  { type: 'profile', label: 'Profilo', hint: 'Passa a un altro profilo', icon: Layers },
+  { type: 'none', label: 'Niente', hint: 'Il tasto non fa nulla', icon: Minus },
+];
+
+export const MEDIA_LABELS: Record<string, string> = {
+  VOL_UP: 'Volume +', VOL_DOWN: 'Volume −', MUTE: 'Muto', PLAY_PAUSE: 'Play / Pausa',
+  NEXT: 'Traccia successiva', PREV: 'Traccia precedente', BRIGHT_UP: 'Luminosità +', BRIGHT_DOWN: 'Luminosità −',
+};
+
+const KEY_WORDS: Record<string, string> = {
+  PRIMARY: 'Ctrl/⌘', CTRL: 'Ctrl', SHIFT: 'Shift', ALT: 'Alt', GUI: 'Win/⌘', ESC: 'Esc', ENTER: 'Invio',
+  BACKSPACE: '⌫', DELETE: 'Canc', SPACE: 'Spazio', TAB: 'Tab', UP: '↑', DOWN: '↓', LEFT: '←', RIGHT: '→',
+  PAGEUP: 'Pag↑', PAGEDOWN: 'Pag↓', GRAVE: '`', MINUS: '−', EQUAL: '=', COMMA: ',', PERIOD: '.', SLASH: '/',
+  SEMICOLON: ';', QUOTE: '’', LBRACKET: '[', RBRACKET: ']', BACKSLASH: '\\',
+};
+
+/** "PRIMARY+SHIFT+P" -> ["Ctrl/⌘", "Shift", "P"] */
+export function prettyKeys(combo: string): string[] {
+  return combo.split('+').filter(Boolean).map((k) => KEY_WORDS[k.toUpperCase()] ?? k.toUpperCase());
+}
+
+export function typeMeta(a: Action | undefined): ActionTypeMeta {
+  return ACTION_TYPES.find((t) => t.type === (a?.type ?? 'none')) ?? ACTION_TYPES[ACTION_TYPES.length - 1];
+}
+
+/** Short text for a keycap or a list row. Empty string when nothing is configured. */
+export function summary(a: Action | undefined): string {
+  if (!a || a.type === 'none') return '';
+  switch (a.type) {
+    case 'keys': return prettyKeys(a.keys).join(' + ');
+    case 'text': return a.text.length > 18 ? `“${a.text.slice(0, 17)}…”` : `“${a.text}”`;
+    case 'seq': return `${a.steps.length} passi`;
+    case 'media': return MEDIA_LABELS[a.code] ?? a.code;
+    case 'mouse':
+      if (a.click) return `Click ${a.click === 'left' ? 'sinistro' : a.click === 'right' ? 'destro' : 'centrale'}`;
+      return a.hscroll !== undefined ? 'Scorrimento ↔' : a.scroll !== undefined && a.scroll < 0 ? 'Scorri giù' : 'Scorri su';
+    case 'profile': return a.target === 'next' ? 'Profilo successivo' : a.target === 'prev' ? 'Profilo precedente' : `Profilo ${a.target}`;
+  }
+}

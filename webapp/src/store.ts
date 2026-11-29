@@ -4,7 +4,8 @@
  * Components read `state` through useStore() and call the exported actions; actions talk
  * to the pad through PadClient and show results as toasts.
  */
-import { useEffect, useState } from 'preact/hooks';
+import { useSyncExternalStore } from 'react';
+import { toast as sonner } from 'sonner';
 
 import { cloneProfile, newProfile, normalizeProfile, uniqueId, MAX_PROFILES } from './model/profile';
 import type { Action, DeviceInfo, PadEvent, Profile, ProfileMeta, Settings } from './model/types';
@@ -15,12 +16,6 @@ import { SerialTransport } from './protocol/transport';
 
 export type Slot = 'tap' | 'hold' | 'fn' | 'cw' | 'ccw' | 'click';
 export type Selection = { kind: 'key'; index: number } | { kind: 'enc' };
-
-export interface Toast {
-  id: number;
-  kind: 'ok' | 'error' | 'info';
-  text: string;
-}
 
 export interface State {
   link: 'off' | 'connecting' | 'on';
@@ -39,20 +34,29 @@ export interface State {
   litKey: number | null; // key shown as pressed (live test)
   litEnc: 1 | -1 | null;
   busy: boolean;
-  toasts: Toast[];
+  /** Something the user asked for that would discard unsaved edits: waits for a confirmation. */
+  pendingNav: (() => void) | null;
+  dialog: Dialog;
+  /** A destructive action waiting for the user's yes. */
+  confirm: Confirm | null;
+  /** Counts the user's explicit picks of a key/knob (opens the editor sheet on small screens). */
+  pickTick: number;
 }
+
+export type Confirm = { kind: 'delete'; id: string; name: string } | { kind: 'reset' };
+
+export type Dialog = 'settings' | 'backup' | 'firmware' | 'palette' | null;
 
 const initial: State = {
   link: 'off', demo: false, info: null, metas: [], active: '', settings: null,
   draft: null, savedJson: '', draftOnPad: false,
   selection: { kind: 'key', index: 0 }, slot: 'tap', usePrimary: true,
-  testMode: false, litKey: null, litEnc: null, busy: false, toasts: [],
+  testMode: false, litKey: null, litEnc: null, busy: false, pendingNav: null, dialog: null, confirm: null, pickTick: 0,
 };
 
 let state: State = initial;
 const listeners = new Set<() => void>();
 let client: PadClient | null = null;
-let toastId = 1;
 
 function set(patch: Partial<State>): void {
   state = { ...state, ...patch };
@@ -63,25 +67,22 @@ export function getState(): State {
   return state;
 }
 
-/** Subscribe a component to the store. */
+function subscribe(l: () => void): () => void {
+  listeners.add(l);
+  return () => void listeners.delete(l);
+}
+
+/** Subscribe a component to the store (tear-free, via useSyncExternalStore). */
 export function useStore(): State {
-  const [, force] = useState(0);
-  const rendered = state;
-  useEffect(() => {
-    const l = () => force((n) => n + 1);
-    listeners.add(l);
-    if (state !== rendered) l(); // the state changed between render and subscription
-    return () => void listeners.delete(l);
-  }, []);
-  return state;
+  return useSyncExternalStore(subscribe, getState, getState);
 }
 
 // ---- Feedback ------------------------------------------------------------------------------
 
-export function toast(kind: Toast['kind'], text: string): void {
-  const id = toastId++;
-  set({ toasts: [...state.toasts, { id, kind, text }] });
-  setTimeout(() => set({ toasts: state.toasts.filter((t) => t.id !== id) }), kind === 'error' ? 7000 : 3000);
+export function toast(kind: 'ok' | 'error' | 'info', text: string): void {
+  if (kind === 'ok') sonner.success(text);
+  else if (kind === 'error') sonner.error(text, { duration: 8000 });
+  else sonner(text);
 }
 
 function errorText(e: unknown): string {
@@ -187,6 +188,41 @@ function setDraft(p: Profile | null, onPad: boolean, saved = true): void {
   set({ draft: p, savedJson: saved ? serialise(p) : '', draftOnPad: onPad });
 }
 
+/** Run `fn` now, or after the user decided what to do with unsaved edits. */
+export function guard(fn: () => void): void {
+  if (isDirty()) set({ pendingNav: fn });
+  else fn();
+}
+
+/** Answer to the "unsaved changes" question: save first, discard, or stay. */
+export async function resolveNav(choice: 'save' | 'discard' | 'cancel'): Promise<void> {
+  const fn = state.pendingNav;
+  set({ pendingNav: null });
+  if (!fn || choice === 'cancel') return;
+  if (choice === 'save' && !(await saveDraft())) return;
+  if (choice === 'discard') setDraft(state.draft, state.draftOnPad); // mark clean so fn does not ask again
+  fn();
+}
+
+/** Throw away the edits of the open profile (reload it from the pad, or fall back to the first one). */
+export async function discardChanges(): Promise<void> {
+  const d = state.draft;
+  if (d && state.draftOnPad) await selectProfile(d.id);
+  else {
+    const next = state.metas.find((m) => m.id === state.active) ?? state.metas[0];
+    if (next) await selectProfile(next.id);
+    else setDraft(null, false);
+  }
+}
+
+export function setDialog(dialog: Dialog): void {
+  set({ dialog });
+}
+
+export function askConfirm(confirm: Confirm | null): void {
+  set({ confirm });
+}
+
 export async function selectProfile(id: string): Promise<void> {
   if (!client) return;
   await guarded(async () => {
@@ -205,7 +241,7 @@ export function edit(fn: (p: Profile) => void): void {
 }
 
 export function select(selection: Selection, slot?: Slot): void {
-  set({ selection, slot: slot ?? (selection.kind === 'enc' ? 'cw' : 'tap') });
+  set({ selection, slot: slot ?? (selection.kind === 'enc' ? 'cw' : 'tap'), pickTick: state.pickTick + 1 });
 }
 
 export function setSlot(slot: Slot): void {
@@ -414,8 +450,8 @@ async function importBackup(profiles: Profile[], data: { settings?: Settings }):
   const ok = await guarded(async () => {
     for (const p of profiles) await client!.putProfile(p);
     if (data.settings) {
-      const { os, layout, brightness, dim_s, off_s, rotation, home } = data.settings;
-      await client!.setSettings({ os, layout, brightness, dim_s, off_s, rotation, home });
+      const { os, layout } = data.settings;
+      await client!.setSettings({ os, layout });
     }
     await client!.setOrder([...profiles.map((p) => p.id), ...state.metas.map((m) => m.id).filter((id) => !profiles.some((p) => p.id === id))]).catch(() => {});
     await refresh();

@@ -3,12 +3,21 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#111317" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="description" content="Configura il tuo UltraPad: profili, tasti e manopola, direttamente dal browser." />
+    <title>UltraPad</title>
     <link rel="manifest" href="./manifest.webmanifest" />
-    <title>Macropad</title>
+    <script>
+      // Apply the saved/system theme before the first paint (no flash).
+      try {
+        var t = localStorage.getItem('theme');
+        var dark = t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+        document.documentElement.classList.toggle('dark', dark);
+      } catch (e) {}
+    </script>
   </head>
   <body>
-    <div id="app"></div>
+    <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

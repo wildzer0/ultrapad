@@ -1,6 +1,6 @@
-# Web app del Macropad
+# Web app di UltraPad
 
-Pagina statica (Vite + TypeScript + Preact) che configura il pad via **WebSerial**: profili, tasti, encoder, impostazioni e aggiornamento del firmware. Funziona su Chrome, Edge e Opera; Safari e Firefox non supportano WebSerial (la pagina lo spiega e offre comunque la modalità demo).
+Pagina statica (Vite + React + TypeScript + Tailwind) che configura il pad via **WebSerial**: profili, tasti, manopola, impostazioni, backup e aggiornamento del firmware. Funziona su Chrome, Edge e Opera; Safari e Firefox non supportano WebSerial (la pagina lo dice e offre comunque la demo).
 
 ```bash
 cd webapp
@@ -10,18 +10,23 @@ npm run build      # controlla i tipi e produce dist/
 npm test           # test (logica, protocollo con pad simulato, interfaccia in jsdom)
 ```
 
-WebSerial richiede una pagina servita da `https://` o da `localhost`. Per pubblicare basta caricare `dist/` su un hosting statico (es. GitHub Pages: il percorso è relativo).
+WebSerial richiede una pagina servita da `https://` o da `localhost`. Per pubblicare basta caricare `dist/` su un hosting statico: il workflow `.github/workflows/pages.yml` lo fa a ogni push su `main`.
 
 ## Come si usa
 
-1. **Collega pad**: scegli il pad nella finestra del browser. **Prova senza pad** apre un pad simulato nel browser (utile per vedere l'interfaccia).
-2. Scegli un profilo a sinistra (trascinalo per cambiare l'ordine, **Attiva** per renderlo quello in uso sul pad).
-3. Clicca un tasto o l'encoder e modifica etichetta e azioni: tocco, pressione lunga e Fn per i tasti; orario, antiorario e click per l'encoder.
-4. **Registra** una combinazione premendola sulla tastiera del PC; con "Usa PRIMARY" il profilo vale per Windows, Mac e Linux.
-5. **Salva sul pad**. Gli errori di validazione compaiono sotto il nome con il percorso del campo.
-6. **Test dal vivo**: il pad non invia nulla al computer e i tasti premuti si illuminano nella pagina.
+1. **Collega il pad** (o **Prova senza il pad**, una demo nel browser).
+2. A sinistra i profili: clicca per aprirlo, trascina la maniglia per riordinarli, `⋯` per attivarlo o eliminarlo. **Nuovo** crea un profilo vuoto, ne importa uno da file o parte dalla libreria dei profili di fabbrica.
+3. Al centro il pad com'è fatto. Clicca un tasto o la manopola: a destra scegli il tipo di azione (scorciatoia, testo, sequenza, media, mouse, profilo) e le sue opzioni. I tasti hanno tre momenti: **Tocco**, **Lunga** e **Con manopola** (tieni premuta la manopola e premi il tasto); la manopola ha **Orario** e **Antiorario**.
+4. **Registra** una scorciatoia premendola sulla tastiera del PC. Con "Funziona su Windows, Mac e Linux" il profilo si adatta al sistema scelto nelle Impostazioni.
+5. Una barra in basso compare quando ci sono modifiche: **Salva sul pad** (`⌘S` / `Ctrl+S`) o **Annulla**. Se provi a cambiare profilo con modifiche non salvate, la pagina chiede cosa fare.
+6. `⌘K` / `Ctrl+K` apre la **ricerca comandi**: cambia profilo, crea, salva, esporta, impostazioni, tema.
+7. **Test dal vivo**: il pad non scrive nulla sul PC e i tasti premuti si illuminano nella pagina.
 
-Altre funzioni: importa/esporta un profilo, **Libreria** dei profili predefiniti, **Backup completo** (profili + impostazioni), impostazioni (OS, layout, luminosità, tempi, rotazione, Home), informazioni sul firmware e **riavvio in modalità aggiornamento**.
+Il **pulsante della manopola** non si configura: un click passa al profilo successivo, una pressione lunga al precedente (vedi SPEC.md §3.1). Dal menu "Collegato": Impostazioni (sistema operativo e layout), Backup e ripristino, Firmware.
+
+## Scelte di interfaccia
+
+Librerie, dalla lista indicata: **shadcn/ui** (componenti copiati in `src/components/ui/`, costruiti su **Radix**), **Sonner** (notifiche), **cmdk** (ricerca comandi), **Vaul** (pannello a scorrimento da basso sui telefoni), **NumberFlow** (contatori animati). Escluse perché non servono: Base UI (doppione di Radix) e le raccolte di effetti (Magic UI, Aceternity, RareUI, Beautiful UI, 21st.dev), troppo scenografiche per uno strumento di lavoro. In più `@dnd-kit` per il riordino accessibile con mouse, tocco e tastiera.
 
 ## Com'è fatta
 
@@ -29,8 +34,11 @@ Altre funzioni: importa/esporta un profilo, **Libreria** dei profili predefiniti
 |---|---|
 | `src/model/` | tipi, nomi dei tasti e registratore di combinazioni (`keys.ts`), validazione con `schema/profile.schema.json` (`validate.ts`), funzioni sui profili (`profile.ts`) |
 | `src/protocol/` | client del protocollo (`client.ts`), trasporto WebSerial (`transport.ts`), pad simulato (`mockPad.ts`) |
-| `src/store.ts` | stato e azioni dell'applicazione |
-| `src/ui/` | componenti dell'interfaccia |
+| `src/store.ts` | stato e azioni dell'applicazione (`useSyncExternalStore`) |
+| `src/components/ui/` | componenti di base in stile shadcn |
+| `src/components/app/` | schermate e pannelli dell'applicazione |
+| `src/lib/` | utilità (classi CSS, tema, descrizione delle azioni) |
+| `src/test/` | test dell'interfaccia (jsdom + Testing Library) |
 | `public/sw.js` | cache per l'uso offline dopo la prima visita |
 
 **Fonti di verità condivise**: lo schema `schema/profile.schema.json` e i profili in `profiles/` sono importati direttamente dal repository. Se cambi lo schema, `npm test` fallisce se i profili predefiniti non lo rispettano più. Il protocollo (`PROTO` in `src/model/types.ts`) deve avere lo stesso valore di `kProto` in `firmware/src/version.h`.

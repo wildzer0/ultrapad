@@ -159,23 +159,25 @@ Per ognuno, il Pico deve ricomparire come unità **RPI-RP2** senza toccare il ta
 
 ## 12. Web app
 
-Dalla cartella `webapp/`: `npm install && npm run dev`, poi apri `http://localhost:5173` con **Chrome, Edge o Opera**.
+Apri https://wildzer0.github.io/ultrapad/ (oppure `cd webapp && npm install && npm run dev` e `http://localhost:5173`) con **Chrome, Edge o Opera**.
 
-- [ ] **Collega pad** mostra il pad nell'elenco della finestra del browser (filtro VID 1209 / PID 0001) e, dopo averlo scelto, la barra diventa "collegato · fw 0.1.0".
-- [ ] La lista a sinistra mostra i 5 profili, con quello attivo segnato.
+- [ ] **Collega il pad** mostra il pad nell'elenco della finestra del browser (filtro VID 1209 / PID 0001); dopo averlo scelto l'intestazione dice "Collegato".
+- [ ] La lista a sinistra mostra i profili del pad, con quello attivo segnato.
 - [ ] Il profilo mostra 9 tasti con le etichette e le azioni giuste.
-- [ ] **Test dal vivo** attivo: premendo un tasto sul pad, nella pagina si illumina il tasto corrispondente (e si seleziona), la manopola si anima, e **nulla arriva al PC**. Disattivando il test, il pad torna a inviare tasti.
-- [ ] **Registra** una combinazione (es. Ctrl+Shift+P): compare come `PRIMARY+SHIFT+P` con "Usa PRIMARY" attivo.
-- [ ] Modifica un'etichetta e un'azione, **Salva sul pad**: il display e il comportamento cambiano subito, e dopo aver scollegato e ricollegato il pad la modifica c'è ancora.
-- [ ] **Nuovo profilo** → salva → compare sul pad nel selettore (premi + ruota la manopola).
-- [ ] Trascina un profilo per riordinarlo: l'ordine nel selettore del pad cambia.
-- [ ] **Attiva** cambia il profilo in uso (anche sul display).
-- [ ] Le impostazioni (luminosità, rotazione, Home, OS, layout) si applicano subito al pad.
-- [ ] Un profilo con una combinazione errata non si salva e il messaggio indica il campo.
-- [ ] Importa un file `profiles/media.json` modificato e salvalo; poi "Backup completo", **Ripristina i profili predefiniti** dalla scheda Firmware e reimporta il backup: profili e ordine tornano come prima.
-- [ ] Tira fuori il cavo USB con la pagina aperta: compare "Pad scollegato" e l'interfaccia si disattiva senza errori.
-- [ ] Scheda Firmware → **Riavvia in modalità aggiornamento**: compare l'unità RPI-RP2 (poi riscrivi `macropad.uf2`).
-- [ ] Ricarica la pagina senza rete (dopo averla aperta una volta in produzione con `npm run build && npm run preview`): si apre comunque.
+- [ ] **Test dal vivo** acceso: premendo un tasto sul pad, nella pagina si illumina quello giusto (e si seleziona), la manopola si anima girandola, e **nulla arriva al PC**. Spegnendo il test, il pad torna a inviare tasti.
+- [ ] **Registra** una scorciatoia (es. Ctrl+Shift+P): compare come tasti "Ctrl/⌘ + Shift + P".
+- [ ] Modifica un nome e un'azione, **Salva sul pad** (o `⌘S`): il comportamento cambia subito e, scollegando e ricollegando il pad, la modifica c'è ancora.
+- [ ] **Nuovo → Profilo vuoto** → salva → compare nell'elenco e, con il click sulla manopola, si raggiunge ruotando tra i profili.
+- [ ] Trascina un profilo per riordinarlo: l'ordine dei profili sul pad cambia (click sulla manopola).
+- [ ] **Rendi attivo** cambia il profilo in uso.
+- [ ] Impostazioni (sistema operativo e layout) si applicano subito.
+- [ ] Una scorciatoia non valida non si salva e il messaggio dice dove.
+- [ ] Cambia profilo con modifiche non salvate: la pagina chiede se salvare, scartare o restare.
+- [ ] Importa `profiles/media.json` modificato e salvalo; poi **Backup e ripristino**: scarica il backup, ripristina i profili di fabbrica e rimetti il backup: profili e ordine tornano come prima.
+- [ ] `⌘K` / `Ctrl+K` apre la ricerca comandi e cambia profilo.
+- [ ] Tira fuori il cavo USB con la pagina aperta: compare "Pad scollegato" e si torna alla schermata iniziale senza errori.
+- [ ] Firmware → **Riavvia per aggiornare**: compare l'unità RPI-RP2 (poi riscrivi `macropad.uf2`).
+- [ ] Su telefono o finestra stretta (< 1024 px): profili come chip, il pannello delle azioni sale dal basso toccando un tasto.
 
 ## 13. Esito
 
