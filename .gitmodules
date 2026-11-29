@@ -1,0 +1,6 @@
+[submodule "firmware/external/littlefs"]
+	path = firmware/external/littlefs
+	url = https://github.com/littlefs-project/littlefs
+[submodule "firmware/external/lvgl"]
+	path = firmware/external/lvgl
+	url = https://github.com/lvgl/lvgl

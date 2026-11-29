@@ -9,10 +9,20 @@ add_compile_options(-Wall -Wextra -Werror)
 
 enable_testing()
 
-# Add one test executable per test_*.cpp file. To add a test: create
-# test_<name>.cpp and list <name> here.
-foreach(name debounce encoder)
-  add_executable(test_${name} test_${name}.cpp)
-  target_include_directories(test_${name} PRIVATE ../src .)
+set(SRC ${CMAKE_CURRENT_SOURCE_DIR}/../src)
+set(REPO ${CMAKE_CURRENT_SOURCE_DIR}/../..)
+
+# add_unit_test(<name> [sources...])
+#   builds test_<name>.cpp together with the given sources from firmware/src.
+function(add_unit_test name)
+  add_executable(test_${name} test_${name}.cpp ${ARGN})
+  target_include_directories(test_${name} PRIVATE ${SRC} ${SRC}/../external .)
+  target_compile_definitions(test_${name} PRIVATE REPO_DIR="${REPO}")
   add_test(NAME ${name} COMMAND test_${name})
-endforeach()
+endfunction()
+
+add_unit_test(debounce)
+add_unit_test(encoder)
+add_unit_test(hid_keys ${SRC}/actions/hid_keys.cpp)
+add_unit_test(profile_parser
+  ${SRC}/storage/profile_parser.cpp ${SRC}/storage/json_view.cpp ${SRC}/actions/hid_keys.cpp)

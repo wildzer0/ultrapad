@@ -1,0 +1,68 @@
+/**
+ * @file profile.h
+ * @brief In-memory profile (SPEC.md 5.2) with fixed capacities.
+ *
+ * WHERE TO TOUCH: capacities (labels, steps, text pool) are constants below;
+ * keep them in sync with schema/profile.schema.json.
+ */
+#pragma once
+
+#include <cstddef>
+#include <cstdint>
+
+#include "actions/action.h"
+#include "config.h"
+
+namespace limits {
+constexpr size_t kIdMax = 23;
+constexpr size_t kNameMax = 16;
+constexpr size_t kLabelMax = 10;
+constexpr size_t kMaxSteps = 24;     ///< total Seq steps in one profile
+constexpr size_t kPoolSize = 512;    ///< text and profile-id strings
+constexpr size_t kMaxProfiles = 16;
+constexpr size_t kMaxProfileBytes = 4096;
+constexpr size_t kMaxSeqLen = 12;    ///< steps in a single Seq
+constexpr size_t kMaxTextLen = 120;  ///< characters in a single Text action
+}  // namespace limits
+
+/** Names of the built-in icons; the index is stored in Profile::icon. */
+constexpr const char* kIconNames[] = {
+    "keyboard", "bug", "play", "pause", "step-over", "step-into", "step-out", "stop",
+    "breakpoint", "media", "window", "code", "home", "settings", "edit", "copy",
+    "star", "volume", "terminal",
+};
+constexpr uint8_t kIconCount = sizeof(kIconNames) / sizeof(kIconNames[0]);
+
+struct KeyBinding {
+  char label[limits::kLabelMax + 1] = {};
+  Action tap, hold, fn;
+};
+
+struct EncoderBinding {
+  char label[limits::kLabelMax + 1] = {};
+  Action cw, ccw, click;
+};
+
+struct Profile {
+  char id[limits::kIdMax + 1] = {};
+  char name[limits::kNameMax + 1] = {};
+  uint8_t icon = 0;        ///< index into kIconNames
+  uint32_t color = 0x4C8DFF;  ///< 0xRRGGBB
+  KeyBinding keys[cfg::kKeyCount];
+  EncoderBinding encoder;
+  Action steps[limits::kMaxSteps];
+  uint8_t nsteps = 0;
+  char pool[limits::kPoolSize] = {};
+  uint16_t pool_used = 0;
+};
+
+/** Short description used for lists and the selector (no actions). */
+struct ProfileMeta {
+  char id[limits::kIdMax + 1] = {};
+  char name[limits::kNameMax + 1] = {};
+  uint8_t icon = 0;
+  uint32_t color = 0;
+};
+
+/** @return index of `name` in kIconNames, or -1. */
+int icon_from_name(const char* name, size_t len);
