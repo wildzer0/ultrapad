@@ -1,0 +1,90 @@
+{
+  "id": "windows",
+  "name": "Windows",
+  "icon": "window",
+  "color": "#36A2EB",
+  "keys": [
+    {
+      "label": "Alt Tab",
+      "tap": {
+        "type": "keys",
+        "keys": "ALT+TAB"
+      }
+    },
+    {
+      "label": "Desktop",
+      "tap": {
+        "type": "keys",
+        "keys": "GUI+D"
+      }
+    },
+    {
+      "label": "Capture",
+      "tap": {
+        "type": "keys",
+        "keys": "GUI+SHIFT+S"
+      }
+    },
+    {
+      "label": "Desk <",
+      "tap": {
+        "type": "keys",
+        "keys": "CTRL+GUI+LEFT"
+      }
+    },
+    {
+      "label": "Task View",
+      "tap": {
+        "type": "keys",
+        "keys": "GUI+TAB"
+      }
+    },
+    {
+      "label": "Desk >",
+      "tap": {
+        "type": "keys",
+        "keys": "CTRL+GUI+RIGHT"
+      }
+    },
+    {
+      "label": "Close",
+      "tap": {
+        "type": "keys",
+        "keys": "ALT+F4"
+      }
+    },
+    {
+      "label": "Lock",
+      "tap": {
+        "type": "keys",
+        "keys": "GUI+L"
+      }
+    },
+    {
+      "label": "Maximize",
+      "tap": {
+        "type": "keys",
+        "keys": "GUI+UP"
+      },
+      "fn": {
+        "type": "profile",
+        "target": "next"
+      }
+    }
+  ],
+  "encoder": {
+    "label": "Windows",
+    "cw": {
+      "type": "keys",
+      "keys": "CTRL+GUI+RIGHT"
+    },
+    "ccw": {
+      "type": "keys",
+      "keys": "CTRL+GUI+LEFT"
+    },
+    "click": {
+      "type": "keys",
+      "keys": "GUI+TAB"
+    }
+  }
+}

@@ -1,0 +1,86 @@
+{
+  "id": "eclipse-debug",
+  "name": "Eclipse Debug",
+  "icon": "bug",
+  "color": "#7B61C9",
+  "keys": [
+    {
+      "label": "Resume",
+      "tap": {
+        "type": "keys",
+        "keys": "F8"
+      }
+    },
+    {
+      "label": "Over",
+      "tap": {
+        "type": "keys",
+        "keys": "F6"
+      }
+    },
+    {
+      "label": "Into",
+      "tap": {
+        "type": "keys",
+        "keys": "F5"
+      }
+    },
+    {
+      "label": "Return",
+      "tap": {
+        "type": "keys",
+        "keys": "F7"
+      }
+    },
+    {
+      "label": "Terminate",
+      "tap": {
+        "type": "keys",
+        "keys": "PRIMARY+F2"
+      }
+    },
+    {
+      "label": "Toggle BP",
+      "tap": {
+        "type": "keys",
+        "keys": "PRIMARY+SHIFT+B"
+      }
+    },
+    {
+      "label": "Debug Last",
+      "tap": {
+        "type": "keys",
+        "keys": "F11"
+      }
+    },
+    {
+      "label": "Run Last",
+      "tap": {
+        "type": "keys",
+        "keys": "PRIMARY+F11"
+      }
+    },
+    {
+      "label": "Skip BPs",
+      "fn": {
+        "type": "profile",
+        "target": "next"
+      }
+    }
+  ],
+  "encoder": {
+    "label": "Step",
+    "cw": {
+      "type": "keys",
+      "keys": "F6"
+    },
+    "ccw": {
+      "type": "keys",
+      "keys": "F7"
+    },
+    "click": {
+      "type": "keys",
+      "keys": "F5"
+    }
+  }
+}

@@ -1,0 +1,86 @@
+{
+  "id": "media",
+  "name": "Media",
+  "icon": "media",
+  "color": "#2EB67D",
+  "keys": [
+    {
+      "label": "Prev",
+      "tap": {
+        "type": "media",
+        "code": "PREV"
+      }
+    },
+    {
+      "label": "Play",
+      "tap": {
+        "type": "media",
+        "code": "PLAY_PAUSE"
+      }
+    },
+    {
+      "label": "Next",
+      "tap": {
+        "type": "media",
+        "code": "NEXT"
+      }
+    },
+    {
+      "label": "Vol -",
+      "tap": {
+        "type": "media",
+        "code": "VOL_DOWN"
+      }
+    },
+    {
+      "label": "Mute",
+      "tap": {
+        "type": "media",
+        "code": "MUTE"
+      }
+    },
+    {
+      "label": "Vol +",
+      "tap": {
+        "type": "media",
+        "code": "VOL_UP"
+      }
+    },
+    {
+      "label": "Bright -",
+      "tap": {
+        "type": "media",
+        "code": "BRIGHT_DOWN"
+      }
+    },
+    {
+      "label": "Bright +",
+      "tap": {
+        "type": "media",
+        "code": "BRIGHT_UP"
+      }
+    },
+    {
+      "label": "Profile",
+      "tap": {
+        "type": "profile",
+        "target": "next"
+      }
+    }
+  ],
+  "encoder": {
+    "label": "Volume",
+    "cw": {
+      "type": "media",
+      "code": "VOL_UP"
+    },
+    "ccw": {
+      "type": "media",
+      "code": "VOL_DOWN"
+    },
+    "click": {
+      "type": "media",
+      "code": "MUTE"
+    }
+  }
+}

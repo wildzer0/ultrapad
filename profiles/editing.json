@@ -1,0 +1,86 @@
+{
+  "id": "editing",
+  "name": "Editing",
+  "icon": "edit",
+  "color": "#F2A93B",
+  "keys": [
+    {
+      "label": "Copy",
+      "tap": {
+        "type": "keys",
+        "keys": "PRIMARY+C"
+      }
+    },
+    {
+      "label": "Paste",
+      "tap": {
+        "type": "keys",
+        "keys": "PRIMARY+V"
+      }
+    },
+    {
+      "label": "Undo",
+      "tap": {
+        "type": "keys",
+        "keys": "PRIMARY+Z"
+      }
+    },
+    {
+      "label": "Redo",
+      "tap": {
+        "type": "keys",
+        "keys": "PRIMARY+SHIFT+Z"
+      }
+    },
+    {
+      "label": "Find",
+      "tap": {
+        "type": "keys",
+        "keys": "PRIMARY+F"
+      }
+    },
+    {
+      "label": "Save",
+      "tap": {
+        "type": "keys",
+        "keys": "PRIMARY+S"
+      }
+    },
+    {
+      "label": "Comment",
+      "tap": {
+        "type": "keys",
+        "keys": "PRIMARY+SLASH"
+      }
+    },
+    {
+      "label": "Multi",
+      "tap": {
+        "type": "keys",
+        "keys": "PRIMARY+ALT+DOWN"
+      }
+    },
+    {
+      "label": "Profile",
+      "tap": {
+        "type": "profile",
+        "target": "next"
+      }
+    }
+  ],
+  "encoder": {
+    "label": "Scroll",
+    "cw": {
+      "type": "mouse",
+      "scroll": -1
+    },
+    "ccw": {
+      "type": "mouse",
+      "scroll": 1
+    },
+    "click": {
+      "type": "keys",
+      "keys": "ENTER"
+    }
+  }
+}

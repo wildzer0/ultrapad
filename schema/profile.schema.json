@@ -1,0 +1,301 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://macropad.local/schema/profile.schema.json",
+  "title": "Macropad profile",
+  "description": "Single source of truth for the profile format (SPEC.md 5). Used by the firmware parser (firmware/src/storage/profile_parser.cpp) and by the web app. Change both when you change this file.",
+  "type": "object",
+  "required": [
+    "id",
+    "name",
+    "keys"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9_-]{1,23}$"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 16
+    },
+    "icon": {
+      "type": "string",
+      "enum": [
+        "keyboard",
+        "bug",
+        "play",
+        "pause",
+        "step-over",
+        "step-into",
+        "step-out",
+        "stop",
+        "breakpoint",
+        "media",
+        "window",
+        "code",
+        "home",
+        "settings",
+        "edit",
+        "copy",
+        "star",
+        "volume",
+        "terminal"
+      ]
+    },
+    "color": {
+      "type": "string",
+      "pattern": "^#[0-9a-fA-F]{6}$"
+    },
+    "keys": {
+      "type": "array",
+      "minItems": 9,
+      "maxItems": 9,
+      "items": {
+        "$ref": "#/definitions/key"
+      }
+    },
+    "encoder": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "label": {
+          "type": "string",
+          "maxLength": 10
+        },
+        "cw": {
+          "$ref": "#/definitions/action"
+        },
+        "ccw": {
+          "$ref": "#/definitions/action"
+        },
+        "click": {
+          "$ref": "#/definitions/action"
+        }
+      }
+    }
+  },
+  "definitions": {
+    "key": {
+      "type": "object",
+      "required": [
+        "label"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "label": {
+          "type": "string",
+          "maxLength": 10
+        },
+        "tap": {
+          "$ref": "#/definitions/action"
+        },
+        "hold": {
+          "$ref": "#/definitions/action"
+        },
+        "fn": {
+          "$ref": "#/definitions/action"
+        }
+      }
+    },
+    "keyCombo": {
+      "type": "string",
+      "description": "Tokens joined by '+': modifiers CTRL SHIFT ALT GUI PRIMARY, then 1..4 keys (A-Z, 0-9, F1-F24, ENTER, ESC, TAB, SPACE, GRAVE, UP...).",
+      "pattern": "^[A-Za-z0-9_]+(\\+[A-Za-z0-9_]+)*$",
+      "maxLength": 63
+    },
+    "action": {
+      "oneOf": [
+        {
+          "$ref": "#/definitions/simpleAction"
+        },
+        {
+          "type": "object",
+          "required": [
+            "type",
+            "steps"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "seq"
+            },
+            "steps": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 12,
+              "items": {
+                "$ref": "#/definitions/step"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "step": {
+      "oneOf": [
+        {
+          "$ref": "#/definitions/simpleAction"
+        },
+        {
+          "type": "object",
+          "required": [
+            "type",
+            "ms"
+          ],
+          "properties": {
+            "type": {
+              "const": "delay"
+            },
+            "ms": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 5000
+            }
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "simpleAction": {
+      "description": "Any action except seq (seq cannot be nested).",
+      "oneOf": [
+        {
+          "type": "object",
+          "required": [
+            "type"
+          ],
+          "properties": {
+            "type": {
+              "const": "none"
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": [
+            "type",
+            "keys"
+          ],
+          "properties": {
+            "type": {
+              "const": "keys"
+            },
+            "keys": {
+              "$ref": "#/definitions/keyCombo"
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": [
+            "type",
+            "text"
+          ],
+          "properties": {
+            "type": {
+              "const": "text"
+            },
+            "text": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": [
+            "type",
+            "code"
+          ],
+          "properties": {
+            "type": {
+              "const": "media"
+            },
+            "code": {
+              "enum": [
+                "VOL_UP",
+                "VOL_DOWN",
+                "MUTE",
+                "PLAY_PAUSE",
+                "NEXT",
+                "PREV",
+                "BRIGHT_UP",
+                "BRIGHT_DOWN"
+              ]
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": [
+            "type"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "mouse"
+            },
+            "scroll": {
+              "type": "integer",
+              "minimum": -127,
+              "maximum": 127
+            },
+            "hscroll": {
+              "type": "integer",
+              "minimum": -127,
+              "maximum": 127
+            },
+            "click": {
+              "enum": [
+                "left",
+                "right",
+                "middle"
+              ]
+            }
+          },
+          "oneOf": [
+            {
+              "required": [
+                "scroll"
+              ]
+            },
+            {
+              "required": [
+                "hscroll"
+              ]
+            },
+            {
+              "required": [
+                "click"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "object",
+          "required": [
+            "type",
+            "target"
+          ],
+          "properties": {
+            "type": {
+              "const": "profile"
+            },
+            "target": {
+              "type": "string",
+              "pattern": "^(next|prev|[a-z0-9_-]{1,23})$"
+            }
+          },
+          "additionalProperties": false
+        }
+      ]
+    }
+  }
+}

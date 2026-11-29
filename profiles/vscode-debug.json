@@ -1,0 +1,94 @@
+{
+  "id": "vscode-debug",
+  "name": "VS Debug",
+  "icon": "bug",
+  "color": "#E5534B",
+  "keys": [
+    {
+      "label": "Continue",
+      "tap": {
+        "type": "keys",
+        "keys": "F5"
+      }
+    },
+    {
+      "label": "Over",
+      "tap": {
+        "type": "keys",
+        "keys": "F10"
+      }
+    },
+    {
+      "label": "Into",
+      "tap": {
+        "type": "keys",
+        "keys": "F11"
+      }
+    },
+    {
+      "label": "Out",
+      "tap": {
+        "type": "keys",
+        "keys": "SHIFT+F11"
+      }
+    },
+    {
+      "label": "Stop",
+      "tap": {
+        "type": "keys",
+        "keys": "SHIFT+F5"
+      },
+      "hold": {
+        "type": "keys",
+        "keys": "PRIMARY+SHIFT+F5"
+      }
+    },
+    {
+      "label": "BP",
+      "tap": {
+        "type": "keys",
+        "keys": "F9"
+      }
+    },
+    {
+      "label": "Palette",
+      "tap": {
+        "type": "keys",
+        "keys": "PRIMARY+SHIFT+P"
+      }
+    },
+    {
+      "label": "Debug",
+      "tap": {
+        "type": "keys",
+        "keys": "PRIMARY+SHIFT+D"
+      }
+    },
+    {
+      "label": "Term",
+      "tap": {
+        "type": "keys",
+        "keys": "CTRL+GRAVE"
+      },
+      "fn": {
+        "type": "profile",
+        "target": "next"
+      }
+    }
+  ],
+  "encoder": {
+    "label": "Step",
+    "cw": {
+      "type": "keys",
+      "keys": "F10"
+    },
+    "ccw": {
+      "type": "keys",
+      "keys": "SHIFT+F11"
+    },
+    "click": {
+      "type": "keys",
+      "keys": "F11"
+    }
+  }
+}
