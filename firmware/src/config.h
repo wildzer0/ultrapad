@@ -51,14 +51,14 @@ constexpr bool kLcdHasBacklightPin = false;
  * SPI clock of the display. The GC9A01 accepts 40+ MHz, but hand-soldered flying wires do not:
  * corrupted pixels (coloured vertical lines) show up. Start low; raise it step by step.
  */
-constexpr uint32_t kLcdSpiHz = 10 * 1000 * 1000;
+constexpr uint32_t kLcdSpiHz = 4 * 1000 * 1000;
 
 /**
  * Diagnostic: when true the LCD core skips LVGL and just draws a fixed test pattern (four
  * colour bands red/green/blue/white, a white border, a white square in the top-left corner).
  * Use it to tell a wiring/init problem from a UI problem. Keep false for normal use.
  */
-constexpr bool kLcdSelfTest = false;
+constexpr bool kLcdSelfTest = true;
 
 /** On-board LED used as a heartbeat (25 on the original Pico). */
 #ifdef PICO_DEFAULT_LED_PIN

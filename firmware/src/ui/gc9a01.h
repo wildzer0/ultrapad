@@ -25,7 +25,7 @@ void set_rotation(uint16_t degrees);
 /** Backlight brightness in percent (0 = off). */
 void set_backlight(uint8_t percent);
 
-/** Draws the diagnostic pattern (see cfg::kLcdSelfTest) and returns. Core 1 only. */
+/** Draws the diagnostic pattern (see cfg::kLcdSelfTest) and never returns. Core 1 only. */
 void self_test();
 
 /** Callback invoked (from the DMA interrupt) when a flush has finished. */

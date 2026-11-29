@@ -197,6 +197,14 @@ void self_test() {
     flush(0, y, kWidth - 1, y, row, nullptr);
     while (g_busy) tight_loop_contents();
   }
+  // Then cycle the scan direction every 3 s (corner marker jumps to a new corner). A defect
+  // that follows the picture is a firmware/RAM problem; one that stays on the same physical
+  // spot of the glass is a panel/flex problem.
+  constexpr uint8_t kOrient[4] = {0x48, 0x08, 0x88, 0xC8};
+  for (int i = 0;; i = (i + 1) % 4) {
+    cmd(0x36, {kOrient[i]});
+    sleep_ms(3000);
+  }
 }
 
 void flush(int x1, int y1, int x2, int y2, const uint16_t* px, FlushDone done) {
