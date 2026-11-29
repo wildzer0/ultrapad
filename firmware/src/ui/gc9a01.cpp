@@ -23,9 +23,10 @@ namespace gc9a01 {
 namespace {
 
 spi_inst_t* const kSpi = spi1;
-constexpr uint32_t kSpiHz = 40 * 1000 * 1000;
-constexpr uint8_t kMadctl0 = 0x08;    // normal, BGR order
-constexpr uint8_t kMadctl180 = 0xC8;  // mirrored X and Y = 180 degrees
+// MADCTL bits: 0x80 MY, 0x40 MX, 0x08 BGR. Verified on the real panel: 0x08 came out mirrored
+// horizontally, so rotation 0 sets MX; 180 degrees is MY instead.
+constexpr uint8_t kMadctl0 = 0x48;
+constexpr uint8_t kMadctl180 = 0x88;
 
 int g_dma = -1;
 FlushDone g_done = nullptr;
@@ -79,7 +80,7 @@ void init() {
   gpio_init(cfg::kLcdPinRst);
   gpio_set_dir(cfg::kLcdPinRst, GPIO_OUT);
 
-  spi_init(kSpi, kSpiHz);
+  spi_init(kSpi, cfg::kLcdSpiHz);
   gpio_set_function(cfg::kLcdPinSck, GPIO_FUNC_SPI);
   gpio_set_function(cfg::kLcdPinMosi, GPIO_FUNC_SPI);
 

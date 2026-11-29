@@ -47,6 +47,12 @@ constexpr uint8_t kLcdPinBacklight = 13;  ///< PWM brightness (only if kLcdHasBa
  */
 constexpr bool kLcdHasBacklightPin = false;
 
+/**
+ * SPI clock of the display. The GC9A01 accepts 40+ MHz, but hand-soldered flying wires do not:
+ * corrupted pixels (coloured vertical lines) show up. Start low; raise it step by step.
+ */
+constexpr uint32_t kLcdSpiHz = 10 * 1000 * 1000;
+
 /** On-board LED used as a heartbeat (25 on the original Pico). */
 #ifdef PICO_DEFAULT_LED_PIN
 constexpr uint8_t kHeartbeatLedPin = PICO_DEFAULT_LED_PIN;
@@ -62,7 +68,7 @@ constexpr uint8_t kHeartbeatLedPin = 25;
 constexpr int8_t kEncoderStepsPerDetent = 4;
 
 /** Set to true if turning clockwise is reported as counter-clockwise. */
-constexpr bool kEncoderInvert = false;
+constexpr bool kEncoderInvert = true;  // verified: this wiring reported clockwise as -1
 
 // ---------------------------------------------------------------------------
 // Timing (milliseconds)

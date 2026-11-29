@@ -66,7 +66,7 @@ Il core 1 non tocca mai input, USB né flash. Tutto lo stato dell'interfaccia (q
 | cambiare i profili predefiniti | file in `profiles/*.json` (vengono incorporati in compilazione) |
 | cambiare VID/PID o il nome USB | `hid/usb_descriptors.c` |
 | cambiare le risorse di LVGL (memoria, font) | `ui/lv_conf.h` |
-| correggere i colori o l'orientamento del display | `ui/gc9a01.cpp` (`kMadctl0`, comando `0x21`, `kSpiHz`) |
+| correggere i colori o l'orientamento del display | `ui/gc9a01.cpp` (`kMadctl0`, comando `0x21`, `kLcdSpiHz` in `config.h`) |
 
 ## Profili e formato
 
