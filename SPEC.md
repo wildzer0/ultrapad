@@ -200,7 +200,8 @@ Etichette: massimo 10 caratteri (8 nella griglia della mappa). Icone: set fisso 
 - **Pico SDK 2.x** (C/C++17), CMake, TinyUSB (incluso nell'SDK)
 - **LVGL 9** per l'interfaccia, con driver GC9A01 via SPI + DMA e buffer parziali (1/10 dello schermo, doppio buffer)
 - **littlefs** in un'area dedicata della flash (es. 512 KB)
-- Parser JSON leggero (es. cJSON o ArduinoJson in C++)
+- Parser JSON: **jsmn** (tokenizer in un header, senza allocazioni dinamiche) con un piccolo livello di accesso e un serializzatore minimo scritti nel progetto
+- **Nessuna dipendenza da Arduino**: né il core né `Arduino.h`. C++17 senza eccezioni né RTTI (`-fno-exceptions -fno-rtti`)
 - Target: `rp2040` (Pico); il build per `rp2350` (Pico 2) deve funzionare senza modifiche al codice
 
 ### 6.2 USB composito
@@ -227,9 +228,20 @@ firmware/
 - Nessuna allocazione dinamica nel percorso caldo degli input.
 - Latenza dalla pressione all'invio del report: < 10 ms.
 
+**Due core (decisione 2026-11-29)**
+- **Core 0 (pad)**: TinyUSB, scansione di tasti ed encoder, gesti, azioni, report HID, protocollo CDC, littlefs. Niente LVGL.
+- **Core 1 (LCD)**: LVGL, driver GC9A01 (SPI1 + DMA), retroilluminazione, attenuazione e spegnimento.
+- Comunicazione solo con code SPSC a dimensione fissa (eventi UI da core 0 a core 1, scelte dei menu in senso inverso) e uno snapshot del profilo attivo copiato al cambio profilo. Il core 1 non tocca né littlefs né l'USB.
+- Le scritture in flash passano da `flash_safe_execute`, che sospende il core 1; il codice dell'ISR USB e del percorso HID sta in RAM.
+
 ### 6.4 Aggiornamento del firmware
-- Metodo normale: comando `bootloader` dalla web app, che riavvia il Pico in modalità BOOTSEL (`reset_usb_boot`); poi si trascina il file `.uf2`.
-- Emergenza: si apre il case (4 viti M3, la piastra con il display si toglie) e si preme il pulsante BOOTSEL del Pico, montato a faccia in su. Nessun foro sul fondo (decisione 2026-11-29).
+Dopo il primo flash il tasto BOOTSEL non serve più. Si entra in modalità UF2 (`reset_usb_boot`) in tre modi:
+1. comando `bootloader` dalla web app (§7);
+2. apertura della porta seriale a **1200 baud** (compatibile con gli strumenti standard);
+3. **encoder premuto all'accensione**, controllato prima di ogni altra inizializzazione (serve se UI o protocollo sono difettosi).
+
+Poi si trascina il file `.uf2` sull'unità `RPI-RP2`. L'aggiornamento diretto dalla web app (WebUSB/PICOBOOT) è rimandato a dopo la Fase 5.
+- Limite: se il firmware si blocca prima di `main()`, il bootloader software non è raggiungibile e serve BOOTSEL: si apre il case (4 viti M3, la piastra con il display si toglie) e lo si preme, a Pico a faccia in su. Nessun foro sul fondo (decisione 2026-11-29). Un filo dal pad TP6 a un foro o a un pulsante sarà valutato a case chiuso.
 
 ---
 

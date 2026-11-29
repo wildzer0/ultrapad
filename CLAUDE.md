@@ -44,12 +44,10 @@ cd webapp && npm run build && npm test       # build e test
 
 ## Stato
 Ordine cambiato dall'utente (2026-11-28): si parte dalla Fase 6 (case), prima del firmware.
-- [ ] Fase 6 — Case  ← in corso
-  - [ ] 6a Piastra di prova (`case/TestPlate`): script scritto, in attesa di stampa e misure dell'utente
-  - [ ] 6b Case completo (TopPlate, Base, Lid, CableDoor): script scritto (`case/Macropad`), non ancora eseguito in Fusion; avviato su richiesta dell'utente senza ulteriori piastre di prova
-    - decisioni raccolte: viti M3 dirette nella plastica (niente inserti), magneti 4×2 (più di 8), apertura USB generosa, modulo KY-040 fissato con i suoi 2 fori, davanti 14 mm
-- [ ] Fase 0 — Prototipo su breadboard
-- [ ] Fase 1 — HID di base
+- [x] Fase 6 — Case: chiusa dall'utente (2026-11-29). Stampato e montato, ritocchi manuali in Fusion a cura dell'utente. Cablaggio fatto a mano secondo `hardware/wiring.md` (fili saldati direttamente nei fori del Pico, niente header).
+- [ ] Fase 0 — Prototipo: hardware cablato, manca il firmware di prova  ← in corso
+- [ ] Fase 1 — HID di base  ← in corso (insieme alla 0)
+  - decisioni (2026-11-29): firmware C/C++17 senza Arduino, jsmn per il JSON; core 0 = pad, core 1 = LCD; bootloader software (comando, 1200 baud, encoder premuto all'avvio); Pico SDK in `~/pico-sdk` (2.1.1)
 - [ ] Fase 2 — Profili e memoria
 - [ ] Fase 3 — Interfaccia del display
 - [ ] Fase 4 — Protocollo seriale
