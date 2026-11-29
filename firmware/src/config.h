@@ -48,6 +48,13 @@ constexpr uint8_t kLcdPinBacklight = 13;  ///< PWM brightness (only if kLcdHasBa
 constexpr bool kLcdHasBacklightPin = false;
 
 /**
+ * Set to false to run without the display (broken or unplugged module): core 1 is not started,
+ * no LCD pin is touched, everything else (keys, encoder, profiles, web app) works as usual.
+ * Note: with the module still powered, its backlight stays lit; unplug VCC to turn it off.
+ */
+constexpr bool kLcdEnabled = true;
+
+/**
  * SPI clock of the display. The GC9A01 accepts 40+ MHz, but hand-soldered flying wires do not:
  * corrupted pixels (coloured vertical lines) show up. Start low; raise it step by step.
  */

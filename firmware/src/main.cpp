@@ -50,7 +50,7 @@ int main() {
   cdc.begin();
 
   // 3) LCD core.
-  multicore_launch_core1(core1_entry);
+  if (cfg::kLcdEnabled) multicore_launch_core1(core1_entry);  // no display: core 1 stays idle
 
   gpio_init(cfg::kHeartbeatLedPin);
   gpio_set_dir(cfg::kHeartbeatLedPin, GPIO_OUT);
