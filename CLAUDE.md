@@ -21,6 +21,8 @@ docs/       guide di montaggio e d'uso
 cmake -S firmware -B build -DPICO_BOARD=pico && cmake --build build -j
 # Test unitari della logica pura, eseguiti sul PC
 cmake -S firmware/test -B build-test && cmake --build build-test && ctest --test-dir build-test
+# Client Python e simulatore (senza scheda)
+python3 tools/macropad.py --sim build-test/sim_serial list
 # Web app
 cd webapp && npm install && npm run dev      # sviluppo
 cd webapp && npm run build && npm test       # build e test
@@ -45,11 +47,12 @@ cd webapp && npm run build && npm test       # build e test
 ## Stato
 Ordine cambiato dall'utente (2026-11-28): si parte dalla Fase 6 (case), prima del firmware.
 - [x] Fase 6 — Case: chiusa dall'utente (2026-11-29). Stampato e montato, ritocchi manuali in Fusion a cura dell'utente. Cablaggio fatto a mano secondo `hardware/wiring.md` (fili saldati direttamente nei fori del Pico, niente header).
-- [ ] Fase 0 — Prototipo: hardware cablato, manca il firmware di prova  ← in corso
-- [ ] Fase 1 — HID di base  ← in corso (insieme alla 0)
+- [ ] Fase 0 — Prototipo: il firmware completo sostituisce quello di prova; manca la verifica su scheda (`docs/test-hardware.md`)
+- [ ] Fase 1 — HID di base: scritta (USB composito, gesti, azioni, macro, layout) e testata sul PC; **da provare su scheda**
   - decisioni (2026-11-29): firmware C/C++17 senza Arduino, jsmn per il JSON; core 0 = pad, core 1 = LCD; bootloader software (comando, 1200 baud, encoder premuto all'avvio); Pico SDK in `~/pico-sdk` (2.1.1)
-- [ ] Fase 2 — Profili e memoria
-- [ ] Fase 3 — Interfaccia del display
-- [ ] Fase 4 — Protocollo seriale
+  - l'utente ha chiesto di proseguire con lo sviluppo senza scheda (2026-11-29): le Fasi 2, 3 e 4 sono state scritte di seguito e restano **non verificate sull'hardware**
+- [ ] Fase 2 — Profili e memoria: scritta (littlefs, parser, 5 profili predefiniti, `PRIMARY`, layout us/it-win/it-mac parziale), testata sul PC
+- [ ] Fase 3 — Interfaccia del display: scritta (GC9A01 + LVGL, 6 schermate), **mai eseguita**; la sequenza di init del display è la parte più incerta
+- [ ] Fase 4 — Protocollo seriale: scritta e testata con `tools/macropad.py` contro il simulatore; da provare su scheda
 - [ ] Fase 5 — Web app
 - [ ] Fase 7 — Rifinitura
