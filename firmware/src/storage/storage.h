@@ -28,4 +28,9 @@ class Storage {
   virtual int list(const char* dir, char (*names)[32], int max) = 0;
   /** Approximate free space in bytes. */
   virtual uint32_t free_bytes() = 0;
+  /**
+   * Diagnostic code of the last failed write (0 = none). Only used to make error messages
+   * useful; the format is up to the implementation (see FlashFs).
+   */
+  virtual int last_error() const { return 0; }
 };

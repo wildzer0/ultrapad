@@ -122,7 +122,7 @@ bool ProfileStore::put(const char* json, size_t len, ParseError* err) {
   if (!fs_.write(path, json, len)) {
     if (err) {
       err->path[0] = '\0';
-      std::snprintf(err->msg, sizeof(err->msg), "storage full or write error");
+      std::snprintf(err->msg, sizeof(err->msg), "storage write error (code %d)", fs_.last_error());
     }
     return false;
   }

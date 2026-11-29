@@ -20,6 +20,9 @@ constexpr uint32_t kBlock = FLASH_SECTOR_SIZE;  // 4096
 
 lfs_t g_lfs;
 bool g_mounted = false;
+int g_flash_stage = 0;  // 5/6 when the last flash_safe_execute failed, with its rc below
+int g_flash_rc = 0;
+int g_last_error = 0;
 
 // Static buffers: littlefs never calls malloc (LFS_NO_MALLOC).
 uint8_t g_read_buf[256];
@@ -48,11 +51,21 @@ int cb_read(const lfs_config*, lfs_block_t block, lfs_off_t off, void* buf, lfs_
 }
 int cb_prog(const lfs_config*, lfs_block_t block, lfs_off_t off, const void* buf, lfs_size_t size) {
   FlashOp op{kFsOffset + block * kBlock + off, static_cast<const uint8_t*>(buf), size};
-  return flash_safe_execute(do_program, &op, 1000) == PICO_OK ? 0 : LFS_ERR_IO;
+  const int rc = flash_safe_execute(do_program, &op, 1000);
+  if (rc != PICO_OK) {
+    g_flash_stage = 5;
+    g_flash_rc = rc;
+  }
+  return rc == PICO_OK ? 0 : LFS_ERR_IO;
 }
 int cb_erase(const lfs_config*, lfs_block_t block) {
   FlashOp op{kFsOffset + block * kBlock, nullptr, kBlock};
-  return flash_safe_execute(do_erase, &op, 1000) == PICO_OK ? 0 : LFS_ERR_IO;
+  const int rc = flash_safe_execute(do_erase, &op, 1000);
+  if (rc != PICO_OK) {
+    g_flash_stage = 6;
+    g_flash_rc = rc;
+  }
+  return rc == PICO_OK ? 0 : LFS_ERR_IO;
 }
 int cb_sync(const lfs_config*) { return 0; }
 
@@ -105,14 +118,44 @@ int FlashFs::read(const char* path, char* buf, size_t cap) {
   return n < 0 ? -1 : static_cast<int>(n);
 }
 
+int FlashFs::last_error() const { return g_last_error; }
+
+/** Record why a write failed: a flash-level failure wins over the littlefs code it caused. */
+static int fail(int stage, int code) {
+  if (g_flash_stage) {
+    stage = g_flash_stage;
+    code = g_flash_rc;
+  }
+  g_last_error = stage * 1000 + (code < 0 ? -code : code);
+  return g_last_error;
+}
+
 bool FlashFs::write(const char* path, const char* data, size_t len) {
-  if (!g_mounted) return false;
+  g_flash_stage = 0;
+  g_flash_rc = 0;
+  g_last_error = 0;
+  if (!g_mounted) {
+    fail(1, 0);
+    return false;
+  }
   lfs_file_t f;
   lfs_file_config c = file_cfg();
-  if (lfs_file_opencfg(&g_lfs, &f, path, LFS_O_WRONLY | LFS_O_CREAT | LFS_O_TRUNC, &c) < 0) return false;
+  const int orc = lfs_file_opencfg(&g_lfs, &f, path, LFS_O_WRONLY | LFS_O_CREAT | LFS_O_TRUNC, &c);
+  if (orc < 0) {
+    fail(2, orc);
+    return false;
+  }
   const lfs_ssize_t n = lfs_file_write(&g_lfs, &f, data, len);
   const int rc = lfs_file_close(&g_lfs, &f);
-  return n == static_cast<lfs_ssize_t>(len) && rc == 0;
+  if (n != static_cast<lfs_ssize_t>(len)) {
+    fail(3, static_cast<int>(n));
+    return false;
+  }
+  if (rc != 0) {
+    fail(4, rc);
+    return false;
+  }
+  return true;
 }
 
 bool FlashFs::remove(const char* path) { return g_mounted && lfs_remove(&g_lfs, path) == 0; }

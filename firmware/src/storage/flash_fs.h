@@ -28,4 +28,10 @@ class FlashFs : public Storage {
   bool exists(const char* path) override;
   int list(const char* dir, char (*names)[32], int max) override;
   uint32_t free_bytes() override;
+  /**
+   * Last write failure as stage*1000 + |code|. Stages: 1 not mounted, 2 open, 3 write,
+   * 4 close (littlefs error codes), 5 flash program, 6 flash erase (Pico SDK error codes,
+   * e.g. 5006 = PICO_ERROR_NOT_PERMITTED... see pico/error.h).
+   */
+  int last_error() const override;
 };
