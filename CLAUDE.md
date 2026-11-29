@@ -54,5 +54,5 @@ Ordine cambiato dall'utente (2026-11-28): si parte dalla Fase 6 (case), prima de
 - [ ] Fase 2 — Profili e memoria: scritta (littlefs, parser, 5 profili predefiniti, `PRIMARY`, layout us/it-win/it-mac parziale), testata sul PC
 - [ ] Fase 3 — Interfaccia del display: scritta (GC9A01 + LVGL, 6 schermate), **mai eseguita**; la sequenza di init del display è la parte più incerta
 - [ ] Fase 4 — Protocollo seriale: scritta e testata con `tools/macropad.py` contro il simulatore; da provare su scheda
-- [ ] Fase 5 — Web app
+- [ ] Fase 5 — Web app: scritta (`webapp/`: editor 3×3, registratore di combinazioni, anteprima del display, test dal vivo, impostazioni, backup, aggiornamento firmware, demo); testata con vitest (logica, protocollo con pad simulato, UI in jsdom); **mai provata con un browser e un pad veri** (WebSerial)
 - [ ] Fase 7 — Rifinitura

@@ -146,7 +146,27 @@ Per ognuno, il Pico deve ricomparire come unità **RPI-RP2** senza toccare il ta
 - [ ] Lascia il pad collegato 1 ora con il display acceso: nessun riavvio spontaneo, il LED continua a lampeggiare.
 - [ ] (Facoltativo) Latenza: tasto → carattere sul PC deve sembrare istantanea (< 10 ms nominali).
 
-## 12. Esito
+## 12. Web app
+
+Dalla cartella `webapp/`: `npm install && npm run dev`, poi apri `http://localhost:5173` con **Chrome, Edge o Opera**.
+
+- [ ] **Collega pad** mostra il pad nell'elenco della finestra del browser (filtro VID 1209 / PID 0001) e, dopo averlo scelto, la barra diventa "collegato · fw 0.1.0".
+- [ ] La lista a sinistra mostra i 5 profili, con quello attivo segnato.
+- [ ] Il profilo mostra 9 tasti con le etichette e le azioni giuste.
+- [ ] **Test dal vivo** attivo: premendo un tasto sul pad, nella pagina si illumina il tasto corrispondente (e si seleziona), la manopola si anima, e **nulla arriva al PC**. Disattivando il test, il pad torna a inviare tasti.
+- [ ] **Registra** una combinazione (es. Ctrl+Shift+P): compare come `PRIMARY+SHIFT+P` con "Usa PRIMARY" attivo.
+- [ ] Modifica un'etichetta e un'azione, **Salva sul pad**: il display e il comportamento cambiano subito, e dopo aver scollegato e ricollegato il pad la modifica c'è ancora.
+- [ ] **Nuovo profilo** → salva → compare sul pad nel selettore (premi + ruota la manopola).
+- [ ] Trascina un profilo per riordinarlo: l'ordine nel selettore del pad cambia.
+- [ ] **Attiva** cambia il profilo in uso (anche sul display).
+- [ ] Le impostazioni (luminosità, rotazione, Home, OS, layout) si applicano subito al pad.
+- [ ] Un profilo con una combinazione errata non si salva e il messaggio indica il campo.
+- [ ] Importa un file `profiles/media.json` modificato e salvalo; poi "Backup completo", **Ripristina i profili predefiniti** dalla scheda Firmware e reimporta il backup: profili e ordine tornano come prima.
+- [ ] Tira fuori il cavo USB con la pagina aperta: compare "Pad scollegato" e l'interfaccia si disattiva senza errori.
+- [ ] Scheda Firmware → **Riavvia in modalità aggiornamento**: compare l'unità RPI-RP2 (poi riscrivi `macropad.uf2`).
+- [ ] Ricarica la pagina senza rete (dopo averla aperta una volta in produzione con `npm run build && npm run preview`): si apre comunque.
+
+## 13. Esito
 
 | Sezione | Esito | Note |
 |---|---|---|
@@ -161,6 +181,7 @@ Per ognuno, il Pico deve ricomparire come unità **RPI-RP2** senza toccare il ta
 | 9 Seriale e client | | |
 | 10 Bootloader | | |
 | 11 Robustezza | | |
+| 12 Web app | | |
 
 ## Punti noti non verificati (dove è più probabile trovare problemi)
 

@@ -302,7 +302,8 @@ Il protocollo è versionato (`proto: 1`). Ogni modifica va fatta insieme su firm
   - impostazioni: sistema operativo, layout, luminosità, tempi;
   - **import ed export** di singoli profili e di backup completi (JSON); libreria dei profili predefiniti;
   - validazione con lo stesso `profile.schema.json` del firmware prima dell'invio;
-  - aggiornamento firmware guidato (comando `bootloader` + istruzioni).
+  - aggiornamento firmware guidato (comando `bootloader` + istruzioni);
+  - **implementata** in `webapp/` (Preact, Vite): vedi `webapp/README.md`. Modalità demo con un pad simulato nel browser (`MockPad`), interfaccia in italiano, cache per l'uso offline (`public/sw.js`).
 - Funziona offline una volta caricata (PWA facoltativa).
 
 ---
