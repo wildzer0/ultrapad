@@ -61,16 +61,19 @@ add_executable(macropad
   src/hid/usb_hid_sink.cpp
   src/hid/cdc_link.cpp
   src/ui/lcd_core.cpp
+  src/ui/gc9a01.cpp
+  src/ui/icons.cpp
+  src/ui/screens.cpp
   ${DEFAULTS_CPP}
 )
 
 target_include_directories(macropad PRIVATE src src/hid external)
-target_compile_options(macropad PRIVATE -Wall -Wextra
+target_compile_options(macropad PRIVATE -Wall -Wextra -Wno-format-truncation
   $<$<COMPILE_LANGUAGE:CXX>:-fno-exceptions -fno-rtti>)
 
 target_link_libraries(macropad PRIVATE
   pico_stdlib pico_multicore pico_flash pico_bootrom pico_unique_id
-  hardware_gpio hardware_flash hardware_sync
+  hardware_gpio hardware_flash hardware_sync hardware_spi hardware_dma hardware_pwm hardware_irq
   tinyusb_device
   littlefs lvgl)
 

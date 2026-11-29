@@ -1,0 +1,37 @@
+/**
+ * @file screens.h
+ * @brief Draws a UiSnapshot with LVGL (LCD core only).
+ *
+ * WHERE TO TOUCH (the "how do I change the look" cheat sheet):
+ *  - Colours / fonts / sizes of every screen      -> the constants at the top of screens.cpp
+ *  - Layout of a screen                            -> build_<screen>() in screens.cpp
+ *  - A new screen                                  -> Screen enum (app/ui_snapshot.h),
+ *                                                     a build_ function here, a case in Ui::render
+ *  - Which glyph an icon uses                      -> icons.cpp
+ * The UI is "immediate": whenever the snapshot changes, the active screen is rebuilt
+ * from it. There is no state in LVGL objects to keep in sync.
+ */
+#pragma once
+
+#include "app/ui_snapshot.h"
+
+class Ui {
+ public:
+  /** Create the root object. Call after lv_init() and display creation. */
+  void init();
+
+  /**
+   * Draw `s` if it differs from what is on screen. Call every ~30 ms.
+   * @param now_ms  monotonic time, used to expire the toast
+   */
+  void update(const UiSnapshot& s, uint32_t now_ms);
+
+ private:
+  void render(const UiSnapshot& s);
+  UiSnapshot shown_;
+  bool have_shown_ = false;
+  uint32_t toast_until_ = 0;
+  bool toast_visible_ = false;
+  uint32_t last_toast_seq_ = 0;
+  struct _lv_obj_t* root_ = nullptr;
+};

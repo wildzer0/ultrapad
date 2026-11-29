@@ -1,18 +1,82 @@
 /**
  * @file lcd_core.cpp
- * @brief Placeholder LCD core (replaced by the LVGL implementation below in this commit series).
+ * @brief Core 1: display driver + LVGL + screens. See lcd_core.h.
+ *
+ * Memory: LVGL uses its own 64 KB pool (LV_MEM_SIZE in lv_conf.h) and two partial
+ * draw buffers of 24 lines each (1/10 of the screen, SPEC.md 6.1), in RAM.
  */
 #include "ui/lcd_core.h"
 
 #include "app/app.h"
+#include "lvgl.h"
 #include "pico/multicore.h"
 #include "pico/stdlib.h"
+#include "ui/gc9a01.h"
+#include "ui/screens.h"
+
+namespace {
+
+constexpr int kBufLines = 24;
+alignas(4) uint16_t g_buf1[gc9a01::kWidth * kBufLines];
+alignas(4) uint16_t g_buf2[gc9a01::kWidth * kBufLines];
+lv_display_t* g_disp = nullptr;
+
+uint32_t tick_ms() { return to_ms_since_boot(get_absolute_time()); }
+
+void flush_done() { lv_display_flush_ready(g_disp); }  // called from the DMA interrupt
+
+void flush_cb(lv_display_t* disp, const lv_area_t* area, uint8_t* px_map) {
+  (void)disp;
+  gc9a01::flush(area->x1, area->y1, area->x2, area->y2, reinterpret_cast<const uint16_t*>(px_map),
+                flush_done);
+}
+
+uint8_t backlight_for(const UiSnapshot& s) {
+  switch (s.power) {
+    case Power::Active: return s.brightness;
+    case Power::Dim: return static_cast<uint8_t>(s.brightness > 30 ? s.brightness / 6 : 4);
+    default: return 0;
+  }
+}
+
+}  // namespace
 
 void lcd_core_run(App* app) {
   multicore_lockout_victim_init();  // lets core 0 pause this core during flash writes
-  UiSnapshot s;
+
+  gc9a01::init();
+  lv_init();
+  lv_tick_set_cb(tick_ms);
+  g_disp = lv_display_create(gc9a01::kWidth, gc9a01::kHeight);
+  lv_display_set_color_format(g_disp, LV_COLOR_FORMAT_RGB565);
+  lv_display_set_buffers(g_disp, g_buf1, g_buf2, sizeof(g_buf1), LV_DISPLAY_RENDER_MODE_PARTIAL);
+  lv_display_set_flush_cb(g_disp, flush_cb);
+
+  static Ui ui;
+  ui.init();
+
+  static UiSnapshot snap;
+  uint16_t rotation = 0xFFFF;
+  uint8_t backlight = 0xFF;
+  bool first = true;
   for (;;) {
-    app->read_snapshot(&s);
-    sleep_ms(30);
+    app->read_snapshot(&snap);
+    if (snap.rotation != rotation) {
+      rotation = snap.rotation;
+      gc9a01::set_rotation(rotation);
+      lv_obj_invalidate(lv_screen_active());
+    }
+    ui.update(snap, tick_ms());
+    lv_timer_handler();
+    if (first) {  // switch the backlight on only after the first frame is drawn
+      lv_timer_handler();
+      first = false;
+    }
+    const uint8_t bl = backlight_for(snap);
+    if (bl != backlight) {
+      backlight = bl;
+      gc9a01::set_backlight(bl);
+    }
+    sleep_ms(10);
   }
 }
