@@ -26,3 +26,4 @@ add_unit_test(encoder)
 add_unit_test(hid_keys ${SRC}/actions/hid_keys.cpp)
 add_unit_test(profile_parser
   ${SRC}/storage/profile_parser.cpp ${SRC}/storage/json_view.cpp ${SRC}/actions/hid_keys.cpp)
+add_unit_test(gesture ${SRC}/input/gesture.cpp)

@@ -65,5 +65,8 @@ constexpr uint32_t kScanPeriodMs = 1;          ///< input scan period
 constexpr uint32_t kDebounceMs = 5;            ///< a level must be stable this long
 constexpr uint32_t kBootSettleMs = 5;          ///< wait after enabling pull-ups at boot
 constexpr uint32_t kHeartbeatPeriodMs = 500;   ///< LED toggle period
+constexpr uint32_t kEncoderLongPressMs = 600;  ///< encoder held this long (no rotation) = menu
+constexpr uint32_t kKeyHoldMs = 400;           ///< key held this long = `hold` action (if defined)
+constexpr uint32_t kTapPulseMs = 20;           ///< minimum press length of a quick tap
 
 }  // namespace cfg
