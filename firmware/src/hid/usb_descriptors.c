@@ -43,6 +43,7 @@ static const tusb_desc_device_t desc_device = {
 
 const uint8_t* tud_descriptor_device_cb(void) { return (const uint8_t*)&desc_device; }
 
+// HID report descriptor: three top-level collections, selected by report ID. Add a report type here AND in usb_hid_sink.cpp.
 static const uint8_t desc_hid_report[] = {
     TUD_HID_REPORT_DESC_KEYBOARD(HID_REPORT_ID(REPORT_ID_KEYBOARD)),
     TUD_HID_REPORT_DESC_CONSUMER(HID_REPORT_ID(REPORT_ID_CONSUMER)),

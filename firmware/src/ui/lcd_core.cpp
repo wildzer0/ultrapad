@@ -16,6 +16,7 @@
 
 namespace {
 
+// Two partial draw buffers (LVGL renders a strip, DMA sends it while the next one is drawn).
 constexpr int kBufLines = 24;
 alignas(4) uint16_t g_buf1[gc9a01::kWidth * kBufLines];
 alignas(4) uint16_t g_buf2[gc9a01::kWidth * kBufLines];
@@ -23,14 +24,17 @@ lv_display_t* g_disp = nullptr;
 
 uint32_t tick_ms() { return to_ms_since_boot(get_absolute_time()); }
 
+// Runs in the DMA interrupt when a strip has been fully sent: tells LVGL the buffer is free again.
 void flush_done() { lv_display_flush_ready(g_disp); }  // called from the DMA interrupt
 
+// LVGL hands over a rendered strip; the driver starts the DMA and returns at once.
 void flush_cb(lv_display_t* disp, const lv_area_t* area, uint8_t* px_map) {
   (void)disp;
   gc9a01::flush(area->x1, area->y1, area->x2, area->y2, reinterpret_cast<const uint16_t*>(px_map),
                 flush_done);
 }
 
+// Backlight level wanted for the power state (without a BL pin only 0 / non-0 matters: see cfg::kLcdHasBacklightPin).
 uint8_t backlight_for(const UiSnapshot& s) {
   switch (s.power) {
     case Power::Active: return s.brightness;
@@ -41,6 +45,9 @@ uint8_t backlight_for(const UiSnapshot& s) {
 
 }  // namespace
 
+// Core 1 entry (after core1_entry in main.cpp made it a flash-lockout victim): init the panel and LVGL,
+// then loop forever: read the snapshot published by core 0, update the UI, run LVGL timers.
+// This core never touches input, USB or flash.
 void lcd_core_run(App* app) {
   // (multicore_lockout_victim_init() was already called by core1_entry() in main.cpp.)
   if (!cfg::kLcdEnabled) {

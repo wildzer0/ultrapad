@@ -37,6 +37,7 @@ volatile bool g_busy = false;
 inline void cs(bool level) { gpio_put(cfg::kLcdPinCs, level); }
 inline void dc(bool level) { gpio_put(cfg::kLcdPinDc, level); }
 
+// Command byte: DC low. SPI is switched to 8-bit frames for commands and parameters.
 void write_cmd(uint8_t c) {
   spi_set_format(kSpi, 8, SPI_CPOL_0, SPI_CPHA_0, SPI_MSB_FIRST);
   cs(false);
@@ -45,6 +46,7 @@ void write_cmd(uint8_t c) {
   cs(true);
 }
 
+// Parameter / small data bytes: DC high.
 void write_data(const uint8_t* d, size_t n) {
   if (n == 0) return;
   cs(false);
@@ -59,6 +61,7 @@ void cmd(uint8_t c, std::initializer_list<uint8_t> data = {}) {
   if (data.size()) write_data(data.begin(), data.size());
 }
 
+// DMA finished: wait until the SPI FIFO really emptied, release CS, restore 8-bit frames, free the bus.
 void dma_irq_handler() {
   dma_channel_acknowledge_irq0(g_dma);
   while (spi_is_busy(kSpi)) {
@@ -69,6 +72,7 @@ void dma_irq_handler() {
   if (g_done) g_done();
 }
 
+// Column / row address window (CASET / RASET) that the next pixel data fills.
 void set_window(int x1, int y1, int x2, int y2) {
   cmd(0x2A, {static_cast<uint8_t>(x1 >> 8), static_cast<uint8_t>(x1), static_cast<uint8_t>(x2 >> 8), static_cast<uint8_t>(x2)});
   cmd(0x2B, {static_cast<uint8_t>(y1 >> 8), static_cast<uint8_t>(y1), static_cast<uint8_t>(y2 >> 8), static_cast<uint8_t>(y2)});
@@ -76,6 +80,9 @@ void set_window(int x1, int y1, int x2, int y2) {
 
 }  // namespace
 
+// Pins, SPI, backlight (if any), hardware reset, the vendor init sequence below, then DMA setup.
+// The init sequence matches Adafruit_GC9A01A (minus the undocumented 0x70 line, which causes
+// artefacts). If colours look wrong tweak kMadctl0 / the 0x21 inversion before anything else.
 void init() {
   gpio_init(cfg::kLcdPinCs);
   gpio_set_dir(cfg::kLcdPinCs, GPIO_OUT);
@@ -164,6 +171,7 @@ void init() {
   irq_set_enabled(DMA_IRQ_0, true);
 }
 
+// MADCTL: scan direction. NOTE it only changes how data is WRITTEN: after a change the screen must be redrawn.
 void set_rotation(uint16_t degrees) { cmd(0x36, {degrees == 180 ? kMadctl180 : kMadctl0}); }
 
 void set_backlight(uint8_t percent) {
@@ -213,6 +221,8 @@ void self_test() {
   }
 }
 
+// Send an RGB565 strip by DMA in 16-bit SPI frames (so no byte swapping is needed). Returns at once;
+// `done` is called from the DMA interrupt. Commands wait for g_busy so they never interleave.
 void flush(int x1, int y1, int x2, int y2, const uint16_t* px, FlushDone done) {
   g_done = done;
   set_window(x1, y1, x2, y2);

@@ -67,6 +67,7 @@ int main() {
   gpio_set_dir(cfg::kHeartbeatLedPin, GPIO_OUT);
 
   // 4) Main loop.
+  // One debouncer per key plus one for the encoder button; `*_prev` remember the last reported state so only changes reach App.
   Debouncer keys[cfg::kKeyCount] = {
       Debouncer(cfg::kDebounceMs), Debouncer(cfg::kDebounceMs), Debouncer(cfg::kDebounceMs),
       Debouncer(cfg::kDebounceMs), Debouncer(cfg::kDebounceMs), Debouncer(cfg::kDebounceMs),
@@ -82,10 +83,12 @@ int main() {
   int shown_profile = -1;  // forces a blink at power-up
 
   for (;;) {
+    // Every iteration: USB stack, then inputs -> App, then reports out. Nothing here may block or take long: the loop runs at several kHz and the key latency depends on it.
     tud_task();
     const uint32_t now = now_ms();
 
     // The encoder is sampled on every iteration (fast), keys and button once per scan period.
+    // Encoder lines are polled on every loop (not once per ms) so fast turns do not skip transitions.
     const uint8_t ab = hw_input::encoder_ab();
     const int8_t step = enc.update((ab & 2) != 0, (ab & 1) != 0);
     if (step != 0) app.on_encoder_rotate(step, now);
@@ -108,6 +111,7 @@ int main() {
       app.tick(now);
     }
 
+    // Output side: queued HID reports and the CDC (web app) line.
     hid.pump();
     cdc.task(now);
 

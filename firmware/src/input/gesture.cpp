@@ -4,6 +4,7 @@
  */
 #include "input/gesture.h"
 
+// Output queue (small ring buffer): App pops the gestures after every input. At human speed it never fills.
 void GestureEngine::push(const GestureEvent& e) {
   const uint8_t next = static_cast<uint8_t>((head_ + 1) % kQueueSize);
   if (next == tail_) return;  // queue full: drop (cannot happen at human speeds)
@@ -18,6 +19,7 @@ bool GestureEngine::pop(GestureEvent* out) {
   return true;
 }
 
+// True while some key is being held (the encoder button then cannot start a click/menu).
 bool GestureEngine::any_key_active() const {
   for (uint8_t i = 0; i < cfg::kKeyCount; ++i) {
     if (key_[i] != KeyState::Idle) return true;
@@ -25,6 +27,9 @@ bool GestureEngine::any_key_active() const {
   return false;
 }
 
+// Time-driven transitions. Called by every entry point and by App::tick, so they happen on time
+// even without input:  key held >= key_hold_ms -> `hold` action;  tap pulse over -> release;
+// encoder held >= long_press_ms (no rotation, no key) -> MenuOpen.
 void GestureEngine::tick(uint32_t now_ms) {
   for (uint8_t i = 0; i < cfg::kKeyCount; ++i) {
     if (key_[i] == KeyState::PendingHold && now_ms - key_t_[i] >= timing_.key_hold_ms) {
@@ -52,6 +57,10 @@ void GestureEngine::tick(uint32_t now_ms) {
   }
 }
 
+// A key goes down or up. Press: ignored while choosing a profile; with the encoder held it is the
+// Fn layer (and cancels the encoder's click); with a `hold` action it waits to see tap or hold;
+// otherwise the tap fires at once. Release: end of whichever press it was; a quick release of a
+// key that has a hold action fires the tap now and releases it after tap_pulse_ms.
 void GestureEngine::key_event(uint8_t i, bool down, uint32_t now_ms) {
   if (i >= cfg::kKeyCount) return;
   tick(now_ms);
@@ -107,6 +116,8 @@ void GestureEngine::key_event(uint8_t i, bool down, uint32_t now_ms) {
   }
 }
 
+// One detent of rotation. Alone it is the profile action; while the button is held (and nothing
+// else happened) it opens the selector; further steps move it. Ignored in Fn mode / after cancel.
 void GestureEngine::encoder_rotate(int8_t dir, uint32_t now_ms) {
   tick(now_ms);
   GestureEvent e;
@@ -133,6 +144,9 @@ void GestureEngine::encoder_rotate(int8_t dir, uint32_t now_ms) {
   }
 }
 
+// The encoder button. Press starts Pressed (or Cancelled if a key is held). Release decides:
+// Pressed -> click, Selector -> confirm the chosen profile, anything else -> nothing.
+// Rules in SPEC.md 3.1; every branch is covered by test_gesture.cpp.
 void GestureEngine::encoder_button(bool down, uint32_t now_ms) {
   tick(now_ms);
   GestureEvent e;

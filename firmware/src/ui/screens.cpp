@@ -31,6 +31,7 @@ const lv_font_t* font_large() { return &lv_font_montserrat_28; }
 const lv_font_t* font_icon() { return &lv_font_montserrat_40; }
 // -----------------------------------------------------------------------------------------
 
+// Short helpers (C, make_label, make_box, make_ring) keep the screen builders below readable.
 lv_color_t C(uint32_t rgb) { return lv_color_hex(rgb); }
 
 lv_obj_t* make_label(lv_obj_t* parent, const char* text, const lv_font_t* font, uint32_t color,
@@ -91,6 +92,8 @@ void status_dots(lv_obj_t* parent, const UiSnapshot& s) {
 
 // ---- Screens ---------------------------------------------------------------------------------
 
+// Each build_* function draws one screen from the snapshot. To ADD a screen: a Screen enum value
+// (ui_snapshot.h), a build_ function here, a case in Ui::render(), and App::go()/dispatch for it.
 void build_home(lv_obj_t* root, const UiSnapshot& s, bool toast) {
   make_ring(root, s.color);
   status_dots(root, s);
@@ -193,6 +196,7 @@ void Ui::init() {
   lv_obj_remove_flag(root_, LV_OBJ_FLAG_SCROLLABLE);
 }
 
+// The UI is rebuilt from scratch on every change (cheap at this size); nothing keeps state between frames.
 void Ui::render(const UiSnapshot& s) {
   lv_obj_clean(root_);
   switch (s.screen) {
@@ -205,6 +209,7 @@ void Ui::render(const UiSnapshot& s) {
   }
 }
 
+// Decide whether anything visible changed; only then re-render, so an idle pad uses no CPU for drawing.
 void Ui::update(const UiSnapshot& s, uint32_t now_ms) {
   // A new toast starts its 700 ms timer; it is only drawn on the Home screen.
   if (s.toast_seq != last_toast_seq_) {
