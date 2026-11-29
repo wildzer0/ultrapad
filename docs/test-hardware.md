@@ -60,6 +60,11 @@ Apri un editor di testo con la tastiera a vista o un "key tester" (es. https://k
 - [ ] ENC premuto + un altro tasto con `fn` vuoto: non succede niente, e rilasciando la manopola non parte un click.
 - [ ] Tenere un tasto premuto e poi premere la manopola: il click non parte.
 
+### Senza display: scegliere il profilo con l'encoder
+- [ ] **Premi e tieni l'encoder, poi ruota**: a ogni scatto il LED verde lampeggia N volte (N = numero del profilo evidenziato). Rilascia sul numero voluto: il profilo diventa attivo e non parte nessun click.
+- [ ] **Pressione lunga senza ruotare**: non succede nulla (nessun menu nascosto) e i tasti continuano a funzionare.
+- [ ] Dopo un cambio di profilo, un tasto con azione diversa tra i due profili esegue la nuova azione.
+
 ## 5. Display
 
 Se il display resta nero o mostra rumore, prova in quest'ordine e dimmi cosa vedi:

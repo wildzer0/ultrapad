@@ -53,6 +53,7 @@ int main() {
   fs.mount();  // formats on first boot; if unusable the app still runs with defaults in RAM-less mode
   static UsbHidSink hid;
   static App app(fs, hid);
+  app.set_display_present(cfg::kLcdEnabled);
   app.init(now_ms());
   __dmb();  // App fully built before core 1 can see the pointer
   g_app_for_core1 = &app;
@@ -110,8 +111,10 @@ int main() {
     cdc.task(now);
 
     if (cfg::kProfileBlinkEnabled) {  // N blinks = profile N (no display needed)
-      if (app.active_index() != shown_profile) {
-        shown_profile = app.active_index();
+      // While the selector is open the LED shows the HIGHLIGHTED profile, so it works blind.
+      const int target = app.selector_open() ? app.selector_index() : app.active_index();
+      if (target != shown_profile) {
+        shown_profile = target;
         profile_led.start(static_cast<uint8_t>(shown_profile + 1), now);
       }
       gpio_put(cfg::kHeartbeatLedPin, profile_led.update(now));

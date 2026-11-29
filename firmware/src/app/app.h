@@ -74,6 +74,16 @@ class App : public ExecHost, public ProtocolHost {
   const Profile& active_profile() const { return active_; }
   /** Position of the active profile in the profile list (0-based). Core 0 only. */
   int active_index() const { return active_index_; }
+  /** True while the profile selector (encoder pressed + rotate) is open. Core 0 only. */
+  bool selector_open() const { return snap_.screen == Screen::Selector; }
+  /** Profile currently highlighted in the selector (0-based). Core 0 only. */
+  int selector_index() const { return snap_.sel_index; }
+  /**
+   * Tell the app whether a display is fitted (default true). Without one the menu screens are
+   * invisible, so a long press must not open them (you would be stuck in a hidden menu); the
+   * profile selector keeps working and is shown by the LED instead.
+   */
+  void set_display_present(bool present) { display_present_ = present; }
   Screen screen() const { return snap_.screen; }
   bool busy() const { return exec_.busy(); }
 
@@ -106,6 +116,7 @@ class App : public ExecHost, public ProtocolHost {
   ProfileStore store_;
   Profile active_;
   int active_index_ = 0;
+  bool display_present_ = true;
 
   GestureEngine gestures_;
   Executor exec_;

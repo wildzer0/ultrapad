@@ -94,6 +94,7 @@ Regole per evitare ambiguità (macchina a stati, da coprire con test unitari):
 - Se durante la pressione si preme un tasto, il click e la pressione lunga vengono annullati e si esegue l'azione Fn del tasto.
 - Il click si esegue al rilascio: niente doppio click, per non introdurre ritardi.
 - Le soglie (600 ms, debounce) sono costanti configurabili in `config.h`.
+- **Senza display** (`kLcdEnabled = false`): la pressione lunga non apre il menu (sarebbe invisibile); il selettore profili funziona e il LED della scheda lampeggia N volte per il profilo evidenziato (profilo N), anche durante la selezione. In alternativa si può assegnare a due tasti la funzione Fn `profile` (precedente/successivo).
 
 ### 3.2 Tasti
 - **Tocco**: esegue `tap`.

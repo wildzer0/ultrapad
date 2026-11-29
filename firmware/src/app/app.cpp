@@ -216,6 +216,7 @@ void App::dispatch_home(const GestureEvent& e, uint32_t now_ms) {
       break;
     }
     case GestureEvent::Type::MenuOpen:
+      if (!display_present_) break;  // nobody could see the menu
       snap_.menu_index = 0;
       go(Screen::Menu);
       break;

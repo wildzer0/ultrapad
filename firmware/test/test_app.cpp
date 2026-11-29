@@ -138,6 +138,22 @@ static void selector_changes_profile_on_release() {
   CHECK_EQ(s.sink.presses(), 0u);
 }
 
+static void no_display_long_press_opens_no_menu() {
+  Sim s;
+  s.app.set_display_present(false);
+  s.long_press();
+  CHECK(s.snap().screen == Screen::Home);  // no hidden menu
+  // ...but the profile selector still works and exposes its state for the LED
+  s.app.on_encoder_button(true, s.t);
+  s.adv(20);
+  s.rotate(+1);
+  CHECK(s.app.selector_open());
+  CHECK(s.app.selector_index() != s.app.active_index());
+  s.app.on_encoder_button(false, s.t);
+  s.adv(20);
+  CHECK(!s.app.selector_open());
+}
+
 static void menu_test_screen_sends_nothing() {
   Sim s;
   s.long_press();
@@ -295,6 +311,7 @@ int main() {
   encoder_rotation_and_click_send_pulses();
   fn_layer_switches_profile();
   selector_changes_profile_on_release();
+  no_display_long_press_opens_no_menu();
   menu_test_screen_sends_nothing();
   map_screen_and_fn_layer();
   settings_edit_changes_os_and_primary();
