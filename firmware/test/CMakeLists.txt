@@ -45,3 +45,9 @@ add_unit_test(protocol
   ${SRC}/protocol/protocol.cpp ${SRC}/protocol/events.cpp
   ${SRC}/storage/profile_store.cpp ${SRC}/storage/settings.cpp ${SRC}/storage/profile_parser.cpp
   ${SRC}/storage/json_view.cpp ${SRC}/actions/hid_keys.cpp ${DEFAULTS_CPP})
+add_unit_test(app
+  ${SRC}/app/app.cpp ${SRC}/input/gesture.cpp
+  ${SRC}/actions/executor.cpp ${SRC}/actions/layout.cpp ${SRC}/actions/hid_keys.cpp ${SRC}/actions/describe.cpp
+  ${SRC}/protocol/protocol.cpp ${SRC}/protocol/events.cpp
+  ${SRC}/storage/profile_store.cpp ${SRC}/storage/settings.cpp ${SRC}/storage/profile_parser.cpp
+  ${SRC}/storage/json_view.cpp ${DEFAULTS_CPP})

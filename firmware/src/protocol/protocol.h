@@ -31,6 +31,8 @@ class ProtocolHost {
   virtual void request_bootloader() = 0;
   /** Settings were changed through the protocol (apply and persist them). */
   virtual void settings_changed() = 0;
+  /** Profiles were added, replaced, deleted, reordered or reset through the protocol. */
+  virtual void profiles_changed() = 0;
   /** Id of the currently active profile. */
   virtual const char* active_profile_id() = 0;
 };

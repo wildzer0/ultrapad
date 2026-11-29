@@ -12,6 +12,7 @@ struct Host : ProtocolHost {
   bool remote_test = false;
   bool bootloader = false;
   int settings_calls = 0;
+  int profiles_calls = 0;
   bool activate_profile(const char* id, size_t len) override {
     active.assign(id, len);
     return true;
@@ -19,6 +20,7 @@ struct Host : ProtocolHost {
   void set_remote_test(bool on) override { remote_test = on; }
   void request_bootloader() override { bootloader = true; }
   void settings_changed() override { ++settings_calls; }
+  void profiles_changed() override { ++profiles_calls; }
   const char* active_profile_id() override { return active.c_str(); }
 };
 
@@ -69,6 +71,7 @@ static void put_valid_and_invalid() {
   const std::string ok = r.ask(R"({"id":5,"cmd":"put","profile":)" + profile_json("mine") + "}");
   CHECK(has(ok, R"("ok":true)"));
   CHECK(r.store.index_of("mine", 4) >= 0);
+  CHECK_EQ(r.host.profiles_calls, 1);
   CHECK(r.fs.exists("/settings.json"));  // order persisted
 
   const std::string bad = r.ask(R"({"id":6,"cmd":"put","profile":{"id":"x","name":"X","keys":[]}})");

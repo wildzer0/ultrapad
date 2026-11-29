@@ -1,0 +1,135 @@
+/**
+ * @file app.h
+ * @brief Application core running on core 0: input -> gestures -> actions / UI state.
+ *
+ * App ties together everything that has no hardware dependency:
+ *   GestureEngine (input/), Executor (actions/), ProfileStore + Settings (storage/),
+ *   Protocol (protocol/) and the UI state machine (menus, selector, test, settings).
+ * The hardware layer (main.cpp, hid/, ui/) only feeds it inputs and time, forwards
+ * its HID reports to USB, and renders its UiSnapshot. Unit tests drive it directly
+ * (test/test_app.cpp), so the whole behaviour is verified without a board.
+ *
+ * Threading: every method except read_snapshot() is core 0 only.
+ *
+ * WHERE TO TOUCH:
+ *  - a new screen         -> Screen (ui_snapshot.h), App::dispatch_* and refresh_snapshot (app.cpp),
+ *                            then ui/screens.cpp for the drawing
+ *  - a new setting row    -> App::settings_row_text / settings_edit (app.cpp)
+ *  - behaviour of gestures-> input/gesture.cpp (not here)
+ */
+#pragma once
+
+#include <atomic>
+#include <cstdint>
+
+#include "actions/executor.h"
+#include "app/ui_snapshot.h"
+#include "input/gesture.h"
+#include "protocol/events.h"
+#include "protocol/protocol.h"
+#include "storage/profile_store.h"
+#include "storage/settings.h"
+
+class App : public ExecHost, public ProtocolHost {
+ public:
+  App(Storage& fs, HidSink& hid);
+
+  /** Load settings and profiles, activate the saved profile. Call once at boot. */
+  void init(uint32_t now_ms);
+
+  // --- inputs (already debounced) --------------------------------------------------------
+  void on_key(uint8_t index, bool down, uint32_t now_ms);
+  void on_encoder_rotate(int8_t dir, uint32_t now_ms);
+  void on_encoder_button(bool down, uint32_t now_ms);
+  /** Call every scan: timeouts, macros, power state, deferred saves. */
+  void tick(uint32_t now_ms);
+
+  // --- environment -------------------------------------------------------------------------
+  void set_usb_suspended(bool suspended) { usb_suspended_ = suspended; }
+  void set_host_connected(bool connected);
+
+  // --- outputs -------------------------------------------------------------------------------
+  /** Pop one pending protocol event (key/encoder/profile). */
+  bool pop_event(HostEvent* out);
+  /** True once the web app asked for the bootloader (the main loop reboots after flushing). */
+  bool bootloader_requested() const { return bootloader_requested_; }
+  Protocol& protocol() { return protocol_; }
+
+  /** Copy a consistent UI snapshot. Safe to call from core 1. */
+  void read_snapshot(UiSnapshot* out) const;
+
+  // --- ExecHost ----------------------------------------------------------------------------
+  void switch_profile(ProfileTarget target, const char* id, size_t len) override;
+
+  // --- ProtocolHost ------------------------------------------------------------------------
+  bool activate_profile(const char* id, size_t len) override;
+  void set_remote_test(bool on) override;
+  void request_bootloader() override { bootloader_requested_ = true; }
+  void settings_changed() override;
+  void profiles_changed() override;
+  const char* active_profile_id() override { return active_.id; }
+
+  // --- testing / inspection ------------------------------------------------------------------
+  const Settings& settings() const { return settings_; }
+  const Profile& active_profile() const { return active_; }
+  Screen screen() const { return snap_.screen; }
+  bool busy() const { return exec_.busy(); }
+
+ private:
+  void pump(uint32_t now_ms);
+  void dispatch(const GestureEvent& e, uint32_t now_ms);
+  void dispatch_home(const GestureEvent& e, uint32_t now_ms);
+  void dispatch_menu(const GestureEvent& e);
+  void dispatch_settings(const GestureEvent& e);
+  void dispatch_test(const GestureEvent& e);
+  void dispatch_map(const GestureEvent& e);
+
+  const Action& key_action(uint8_t key, KeySlot slot) const;
+  const Action& enc_action(EncSlot slot) const;
+
+  bool activate_index(uint8_t index);
+  void apply_pending_switch();
+  void apply_settings();
+  void show_toast(const char* text);
+  void push_event(const HostEvent& e);
+  void go(Screen s);
+  void settings_row_text(uint8_t row, char* out, size_t cap) const;
+  void settings_edit(uint8_t row, int8_t dir);
+  void update_power(uint32_t now_ms);
+  void refresh_snapshot();
+  void publish();
+
+  Storage& fs_;
+  Settings settings_;
+  ProfileStore store_;
+  Profile active_;
+  int active_index_ = 0;
+
+  GestureEngine gestures_;
+  Executor exec_;
+  Protocol protocol_;
+
+  bool remote_test_ = false;
+  bool usb_suspended_ = false;
+  bool connected_ = false;
+  bool enc_down_ = false;
+  bool bootloader_requested_ = false;
+  bool confirm_update_ = false;
+  uint32_t last_input_ms_ = 0;
+  uint32_t settings_dirty_since_ = 0;
+
+  // Deferred profile switch (applied when no macro is running).
+  bool pending_reload_ = false;
+  bool pending_switch_ = false;
+  ProfileTarget pending_target_ = ProfileTarget::Next;
+  char pending_id_[limits::kIdMax + 1] = {};
+
+  // Protocol events (ring buffer)
+  HostEvent events_[16];
+  uint8_t ev_head_ = 0, ev_tail_ = 0;
+
+  // UI snapshot: `snap_` is edited by core 0; `shadow_` is the published copy.
+  UiSnapshot snap_;
+  UiSnapshot shadow_;
+  std::atomic<uint32_t> seq_{0};
+};

@@ -126,6 +126,7 @@ size_t Protocol::handle_line(const char* line, size_t len, char* out, size_t cap
       ParseError e;
       if (store_.put(v.raw(pt), v.raw_len(pt), &e)) {
         settings_save(fs_, &settings_);
+        host_.profiles_changed();
         ok_open(w, id);
         w.raw("}");
       } else {
@@ -145,6 +146,7 @@ size_t Protocol::handle_line(const char* line, size_t len, char* out, size_t cap
       error(w, id, true, "failed", "cannot delete the last profile");
     } else {
       settings_save(fs_, &settings_);
+      host_.profiles_changed();
       ok_open(w, id);
       w.raw("}");
     }
@@ -170,6 +172,7 @@ size_t Protocol::handle_line(const char* line, size_t len, char* out, size_t cap
       error(w, id, true, "failed", "ids must list every profile exactly once");
     } else {
       settings_save(fs_, &settings_);
+      host_.profiles_changed();
       ok_open(w, id);
       w.raw("}");
     }
@@ -229,6 +232,7 @@ size_t Protocol::handle_line(const char* line, size_t len, char* out, size_t cap
   } else if (!std::strcmp(cmd, "factory_reset")) {
     if (store_.factory_reset()) {
       settings_save(fs_, &settings_);
+      host_.profiles_changed();
       host_.settings_changed();
       ok_open(w, id);
       w.raw("}");
