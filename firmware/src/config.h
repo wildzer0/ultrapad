@@ -48,8 +48,8 @@ constexpr uint8_t kLcdPinBacklight = 13;  ///< PWM brightness (only if kLcdHasBa
 constexpr bool kLcdHasBacklightPin = false;
 
 /**
- * Set to false to run without the display (broken or unplugged module): core 1 is not started,
- * no LCD pin is touched, everything else (keys, encoder, profiles, web app) works as usual.
+ * Set to false to run without the display (broken or unplugged module): core 1 only idles (it
+ * must still run: flash writes need it), no LCD pin is touched, everything else (keys, encoder, profiles, web app) works as usual.
  * Note: with the module still powered, its backlight stays lit; unplug VCC to turn it off.
  */
 constexpr bool kLcdEnabled = false;  // module defective, replacement ordered: set true when it arrives
