@@ -68,5 +68,6 @@ constexpr uint32_t kHeartbeatPeriodMs = 500;   ///< LED toggle period
 constexpr uint32_t kEncoderLongPressMs = 600;  ///< encoder held this long (no rotation) = menu
 constexpr uint32_t kKeyHoldMs = 400;           ///< key held this long = `hold` action (if defined)
 constexpr uint32_t kTapPulseMs = 20;           ///< minimum press length of a quick tap
+constexpr uint32_t kTypeIntervalMs = 6;        ///< delay between key press/release when typing text
 
 }  // namespace cfg
