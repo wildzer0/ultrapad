@@ -183,10 +183,10 @@ void set_backlight(uint8_t percent) {
   pwm_set_gpio_level(cfg::kLcdPinBacklight, level > 999 ? 999 : level);
 }
 
-void self_test() {
+/** Draws the diagnostic pattern into display RAM using the current MADCTL scan direction. */
+static void draw_test_pattern() {
   static uint16_t row[kWidth];
   constexpr uint16_t kBands[4] = {0xF800, 0x07E0, 0x001F, 0xFFFF};  // R, G, B, white (RGB565)
-  set_backlight(100);  // sends "display on"
   for (int y = 0; y < kHeight; ++y) {
     for (int x = 0; x < kWidth; ++x) {
       uint16_t c = kBands[y * 4 / kHeight];
@@ -197,12 +197,18 @@ void self_test() {
     flush(0, y, kWidth - 1, y, row, nullptr);
     while (g_busy) tight_loop_contents();
   }
-  // Then cycle the scan direction every 3 s (corner marker jumps to a new corner). A defect
-  // that follows the picture is a firmware/RAM problem; one that stays on the same physical
-  // spot of the glass is a panel/flex problem.
+}
+
+void self_test() {
+  set_backlight(100);  // sends "display on"
+  // Cycle the scan direction every 3 s and redraw (MADCTL only changes how RAM is WRITTEN, so
+  // the picture must be redrawn): the corner marker jumps to another corner. A defect that
+  // follows the picture is a firmware/RAM problem; one that stays on the same physical spot of
+  // the glass is a panel/flex problem.
   constexpr uint8_t kOrient[4] = {0x48, 0x08, 0x88, 0xC8};
   for (int i = 0;; i = (i + 1) % 4) {
     cmd(0x36, {kOrient[i]});
+    draw_test_pattern();
     sleep_ms(3000);
   }
 }
