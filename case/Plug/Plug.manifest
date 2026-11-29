@@ -1,0 +1,10 @@
+{
+  "autodeskProduct": "Fusion",
+  "type": "script",
+  "author": "",
+  "description": {
+    "": "Macropad display plug: press-fit cap with an engraved logo that closes the display window"
+  },
+  "supportedOS": "windows|mac",
+  "editEnabled": true
+}

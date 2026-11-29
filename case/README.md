@@ -13,6 +13,9 @@ case/
   Macropad/             case completo: TopPlate, Base, Lid, CableDoor (fase 6b)
     Macropad.py
     Macropad.manifest
+  Plug/                 tappo a incastro per la finestra del display (se il display manca)
+    Plug.py
+    Plug.manifest
 ```
 
 Fusion richiede che la cartella, il file `.py` e il file `.manifest` abbiano lo **stesso nome**.
@@ -113,3 +116,15 @@ Si lancia come gli altri script: cartella `case/Macropad`, script **Macropad**. 
 - **CableDoor**: piatto, sul lato esterno.
 
 **Per la prima stampa** consiglio **TopPlate e Base** prima di tutto (si montano tasti, display, encoder e Pico). Il coperchio dopo, quando sai che la base è giusta.
+
+## Tappo per la finestra del display (Plug)
+
+Chiude la finestra rotonda quando il display non è montato, con un logo inciso. Si lancia come gli altri script (cartella `case/Plug`) e crea un solo corpo, **DisplayPlug**.
+
+- **Come si monta:** da **sotto**, dove andrebbe il vetro del display, a piastra capovolta. La **testa** riempie la finestra a filo del piano; la **flangia** sta nella tasca del vetro e, essendo più larga della finestra, non può uscire dall'alto.
+- **Come tiene:** tre piccole **nervature** sul bordo della flangia toccano la parete della tasca (0,1 mm di interferenza) e tengono per attrito. Sono solo sul lato **+Y**: sul lato opposto la tasca ha gli incavi per l'FPC e i pin, dove le nervature non toccherebbero nulla. Monta il tappo con le nervature verso il **retro** del case, cioè dal lato opposto all'FPC. Se vuoi che non si tolga più, basta una goccia di colla.
+- **Misure:** i valori predefiniti vengono da `Macropad.py` (finestra 33,4 mm, tasca 36 mm × 2,2 mm, pelle 0,6 mm). Hai ritoccato il case a mano in Fusion? Misura finestra e tasca e correggi `plug_window_d`, `plug_pocket_d`, `plug_pocket_h`, `plug_frame_t` in cima allo script. Per allargare o stringere l'incastro cambia `plug_tol` (0,15 mm per lato, prova 0,1 o 0,2 secondo la stampante).
+- **Logo:** di serie è il testo `LOGO_TEXT` ("ULTRAPAD"), inciso 0,25 mm. Per un logo tuo imposta `LOGO_SVG` con il percorso completo di un file `.svg`. Se l'incisione fallisce lo script lo segnala e il tappo resta valido: il logo si può incidere a mano in Fusion.
+- **Stampa:** sulla faccia della flangia, logo verso l'alto, senza supporti, PLA o PETG. In un materiale chiaro o traslucido farà da diffusore se in futuro aggiungi un LED RGB dietro (la testa è sottile, circa 0,55 mm).
+
+> Lo script non è stato eseguito: in questo ambiente non c'è Fusion. Se compare un errore, mandami il messaggio completo con il nome del passo.
