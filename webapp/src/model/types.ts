@@ -1,0 +1,83 @@
+/**
+ * Types of the profile format (schema/profile.schema.json, SPEC.md section 5).
+ * Keep in sync with the schema and with firmware/src/storage/profile_parser.cpp.
+ */
+
+export type MediaCode =
+  | 'VOL_UP' | 'VOL_DOWN' | 'MUTE' | 'PLAY_PAUSE' | 'NEXT' | 'PREV' | 'BRIGHT_UP' | 'BRIGHT_DOWN';
+
+export type SimpleAction =
+  | { type: 'none' }
+  | { type: 'keys'; keys: string }
+  | { type: 'text'; text: string }
+  | { type: 'media'; code: MediaCode }
+  | { type: 'mouse'; scroll?: number; hscroll?: number; click?: 'left' | 'right' | 'middle' }
+  | { type: 'profile'; target: string };
+
+export type Step = SimpleAction | { type: 'delay'; ms: number };
+
+export type Action = SimpleAction | { type: 'seq'; steps: Step[] };
+
+export interface KeyBinding {
+  label: string;
+  tap?: Action;
+  hold?: Action;
+  fn?: Action;
+}
+
+export interface EncoderBinding {
+  label?: string;
+  cw?: Action;
+  ccw?: Action;
+  click?: Action;
+}
+
+export interface Profile {
+  id: string;
+  name: string;
+  icon?: string;
+  color?: string;
+  keys: KeyBinding[];
+  encoder?: EncoderBinding;
+}
+
+export interface ProfileMeta {
+  id: string;
+  name: string;
+  icon: string;
+  color: string;
+}
+
+export type HostOs = 'win' | 'mac' | 'linux';
+export type HostLayout = 'us' | 'it-win' | 'it-mac';
+
+export interface Settings {
+  os: HostOs;
+  layout: HostLayout;
+  brightness: number;
+  dim_s: number;
+  off_s: number;
+  rotation: 0 | 180;
+  home: 'icon' | 'name' | 'icon-large';
+  active?: string;
+  order?: string[];
+}
+
+export interface DeviceInfo {
+  name: string;
+  fw: string;
+  proto: number;
+  profiles: number;
+  max_profiles: number;
+  free: number;
+  icons: string[];
+}
+
+export type PadEvent =
+  | { evt: 'key'; k: number; state: 'down' | 'up' }
+  | { evt: 'enc'; dir: 1 | -1 }
+  | { evt: 'enc_btn'; state: 'down' | 'up' }
+  | { evt: 'profile'; id: string };
+
+/** Protocol version this web app speaks (firmware/src/version.h kProto). */
+export const PROTO = 1;

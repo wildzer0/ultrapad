@@ -1,0 +1,108 @@
+/**
+ * Helpers to create, copy and describe profiles. No UI, no I/O.
+ */
+import type { Action, KeyBinding, Profile } from './types';
+
+export const KEY_COUNT = 9;
+export const MAX_PROFILES = 16;
+export const MAX_ID_LENGTH = 23;
+
+/** Icon names understood by the firmware (kIconNames in firmware/src/storage/profile.h). */
+export const ICONS = [
+  'keyboard', 'bug', 'play', 'pause', 'step-over', 'step-into', 'step-out', 'stop',
+  'breakpoint', 'media', 'window', 'code', 'home', 'settings', 'edit', 'copy',
+  'star', 'volume', 'terminal',
+] as const;
+
+/** Approximate glyphs for the on-screen preview (the pad draws LVGL symbols instead). */
+export const ICON_GLYPHS: Record<string, string> = {
+  keyboard: '⌨', bug: '🐞', play: '▶', pause: '⏸', 'step-over': '⤼', 'step-into': '⤓',
+  'step-out': '⤒', stop: '⏹', breakpoint: '●', media: '♫', window: '▣', code: '</>',
+  home: '⌂', settings: '⚙', edit: '✎', copy: '⧉', star: '★', volume: '🔊', terminal: '>_',
+};
+
+export const DEFAULT_COLOR = '#4C8DFF';
+
+export function emptyKeys(): KeyBinding[] {
+  return Array.from({ length: KEY_COUNT }, (_, i) => ({ label: `K${i + 1}` }));
+}
+
+export function newProfile(id: string, name: string): Profile {
+  return {
+    id,
+    name,
+    icon: 'keyboard',
+    color: DEFAULT_COLOR,
+    keys: emptyKeys(),
+    encoder: { label: '' },
+  };
+}
+
+export function cloneProfile(p: Profile): Profile {
+  return JSON.parse(JSON.stringify(p)) as Profile;
+}
+
+/** "My Profile 2" -> "my-profile-2" (valid id: a-z 0-9 - _, max 23). */
+export function slugify(name: string): string {
+  const s = name
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .replace(/[^a-z0-9_-]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, MAX_ID_LENGTH)
+    .replace(/-+$/g, '');
+  return s || 'profile';
+}
+
+/** An id not present in `taken`, derived from `base` ("name", "name-2", "name-3"...). */
+export function uniqueId(base: string, taken: Iterable<string>): string {
+  const used = new Set(taken);
+  let id = slugify(base);
+  for (let n = 2; used.has(id); n++) {
+    const suffix = `-${n}`;
+    id = slugify(base).slice(0, MAX_ID_LENGTH - suffix.length) + suffix;
+  }
+  return id;
+}
+
+/** Short human description of an action, for buttons and labels. */
+export function describeAction(a: Action | undefined): string {
+  if (!a || a.type === 'none') return '—';
+  switch (a.type) {
+    case 'keys': return a.keys;
+    case 'text': return `testo “${a.text.length > 14 ? a.text.slice(0, 13) + '…' : a.text}”`;
+    case 'seq': return `sequenza (${a.steps.length})`;
+    case 'media': return a.code;
+    case 'mouse':
+      if (a.click) return `click ${a.click}`;
+      if (a.scroll !== undefined) return `scroll ${a.scroll}`;
+      return `scroll orizz. ${a.hscroll ?? 0}`;
+    case 'profile': return a.target === 'next' ? 'profilo successivo' : a.target === 'prev' ? 'profilo precedente' : `profilo ${a.target}`;
+  }
+}
+
+/** Remove empty optional fields so the JSON sent to the pad is minimal and valid. */
+export function normalizeProfile(p: Profile): Profile {
+  const out = cloneProfile(p);
+  const clean = (a: Action | undefined): Action | undefined => (a && a.type !== 'none' ? a : undefined);
+  out.keys = out.keys.map((k) => {
+    const nk: KeyBinding = { label: k.label };
+    const tap = clean(k.tap), hold = clean(k.hold), fn = clean(k.fn);
+    if (tap) nk.tap = tap;
+    if (hold) nk.hold = hold;
+    if (fn) nk.fn = fn;
+    return nk;
+  });
+  if (out.encoder) {
+    const e = out.encoder;
+    const ne: NonNullable<Profile['encoder']> = {};
+    if (e.label) ne.label = e.label;
+    const cw = clean(e.cw), ccw = clean(e.ccw), click = clean(e.click);
+    if (cw) ne.cw = cw;
+    if (ccw) ne.ccw = ccw;
+    if (click) ne.click = click;
+    out.encoder = ne;
+  }
+  return out;
+}

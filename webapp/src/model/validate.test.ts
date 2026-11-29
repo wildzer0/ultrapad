@@ -1,0 +1,69 @@
+import { describe, expect, it } from 'vitest';
+
+import { DEFAULT_PROFILES } from '../protocol/mockPad';
+import { newProfile, normalizeProfile, slugify, uniqueId } from './profile';
+import type { Profile } from './types';
+import { validateProfile } from './validate';
+
+describe('shipped profiles', () => {
+  it('there are at least 5', () => {
+    expect(DEFAULT_PROFILES.length).toBeGreaterThanOrEqual(5);
+  });
+  for (const p of DEFAULT_PROFILES) {
+    it(`${p.id} is valid`, () => {
+      expect(validateProfile(p)).toEqual([]);
+    });
+  }
+});
+
+describe('validateProfile', () => {
+  const base = (): Profile => newProfile('t', 'T');
+
+  it('accepts a fresh profile after normalisation', () => {
+    expect(validateProfile(normalizeProfile(base()))).toEqual([]);
+  });
+  it('rejects a bad id', () => {
+    const p = base();
+    p.id = 'Bad Id';
+    expect(validateProfile(p).some((i) => i.path === 'id')).toBe(true);
+  });
+  it('rejects 8 keys', () => {
+    const p = base();
+    p.keys.pop();
+    expect(validateProfile(p).length).toBeGreaterThan(0);
+  });
+  it('rejects an unknown key name with its path', () => {
+    const p = base();
+    p.keys[3].tap = { type: 'keys', keys: 'CTRL+NOPE' };
+    const issues = validateProfile(p);
+    expect(issues[0].path).toBe('keys[3].tap.keys');
+  });
+  it('rejects too much text', () => {
+    const p = base();
+    for (let i = 0; i < 9; i++) p.keys[i].tap = { type: 'text', text: 'a'.repeat(100) };
+    expect(validateProfile(p).some((i) => i.message.includes('troppo testo'))).toBe(true);
+  });
+  it('rejects nested sequences', () => {
+    const p = base();
+    p.keys[0].tap = { type: 'seq', steps: [{ type: 'seq', steps: [{ type: 'none' }] } as never] };
+    expect(validateProfile(p).length).toBeGreaterThan(0);
+  });
+  it('accepts a sequence with delay and text', () => {
+    const p = base();
+    p.keys[0].tap = { type: 'seq', steps: [{ type: 'keys', keys: 'CTRL+A' }, { type: 'delay', ms: 100 }, { type: 'text', text: 'hi' }] };
+    expect(validateProfile(p)).toEqual([]);
+  });
+});
+
+describe('ids', () => {
+  it('slugifies', () => {
+    expect(slugify('Il mio Profilo!')).toBe('il-mio-profilo');
+    expect(slugify('Città')).toBe('citta');
+    expect(slugify('***')).toBe('profile');
+    expect(slugify('x'.repeat(40)).length).toBeLessThanOrEqual(23);
+  });
+  it('makes ids unique', () => {
+    expect(uniqueId('media', ['media', 'media-2'])).toBe('media-3');
+    expect(uniqueId('new', [])).toBe('new');
+  });
+});
