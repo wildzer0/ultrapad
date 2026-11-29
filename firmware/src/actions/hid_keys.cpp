@@ -5,6 +5,7 @@
  */
 #include "actions/hid_keys.h"
 
+#include <cstdio>
 #include <cstring>
 
 namespace hidkeys {
@@ -123,6 +124,30 @@ bool parse_combo(const char* s, size_t len, KeyCombo* out) {
   if (r.nkeys == 0) return false;  // modifiers alone are not an action
   *out = r;
   return true;
+}
+
+void key_name(uint8_t usage, char* buf, size_t cap) {
+  if (cap == 0) return;
+  const char* out = nullptr;
+  char tmp[8];
+  if (usage >= 0x04 && usage <= 0x1D) { tmp[0] = static_cast<char>('A' + (usage - 0x04)); tmp[1] = 0; out = tmp; }
+  else if (usage >= 0x1E && usage <= 0x26) { tmp[0] = static_cast<char>('1' + (usage - 0x1E)); tmp[1] = 0; out = tmp; }
+  else if (usage == 0x27) { tmp[0] = '0'; tmp[1] = 0; out = tmp; }
+  else if (usage >= 0x3A && usage <= 0x45) { std::snprintf(tmp, sizeof(tmp), "F%d", usage - 0x3A + 1); out = tmp; }
+  else if (usage >= 0x68 && usage <= 0x73) { std::snprintf(tmp, sizeof(tmp), "F%d", usage - 0x68 + 13); out = tmp; }
+  else {
+    for (const Named& k : kNamedKeys) {
+      if (k.usage == usage) { out = k.name; break; }  // first entry wins (canonical name)
+    }
+  }
+  std::snprintf(buf, cap, "%s", out ? out : "?");
+}
+
+const char* media_name(uint16_t usage) {
+  for (const Media& m : kMediaCodes) {
+    if (m.usage == usage) return m.name;
+  }
+  return "?";
 }
 
 uint8_t resolve_mods(uint8_t mods, HostOs os) {

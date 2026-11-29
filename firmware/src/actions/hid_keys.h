@@ -53,6 +53,15 @@ bool lookup_media(const char* name, size_t len, uint16_t* usage);
  */
 bool parse_combo(const char* s, size_t len, KeyCombo* out);
 
+/**
+ * Reverse lookup: name of a usage for display (e.g. 0x3E -> "F5").
+ * @param buf  receives a NUL-terminated name ("?" if unknown)
+ */
+void key_name(uint8_t usage, char* buf, size_t cap);
+
+/** Reverse lookup of a consumer usage ("VOL_UP"...), "?" if unknown. */
+const char* media_name(uint16_t usage);
+
 /** Replace the PRIMARY placeholder with CTRL (win/linux) or GUI (mac). */
 uint8_t resolve_mods(uint8_t mods, HostOs os);
 

@@ -41,3 +41,7 @@ add_unit_test(executor
 add_unit_test(profile_store
   ${SRC}/storage/profile_store.cpp ${SRC}/storage/settings.cpp ${SRC}/storage/profile_parser.cpp
   ${SRC}/storage/json_view.cpp ${SRC}/actions/hid_keys.cpp ${DEFAULTS_CPP})
+add_unit_test(protocol
+  ${SRC}/protocol/protocol.cpp ${SRC}/protocol/events.cpp
+  ${SRC}/storage/profile_store.cpp ${SRC}/storage/settings.cpp ${SRC}/storage/profile_parser.cpp
+  ${SRC}/storage/json_view.cpp ${SRC}/actions/hid_keys.cpp ${DEFAULTS_CPP})
