@@ -67,6 +67,9 @@ constexpr uint32_t kLcdSpiHz = 4 * 1000 * 1000;
  */
 constexpr bool kLcdSelfTest = false;
 
+/** Blink the on-board LED to show the firmware is alive. Off by default (it is distracting). */
+constexpr bool kHeartbeatEnabled = false;
+
 /** On-board LED used as a heartbeat (25 on the original Pico). */
 #ifdef PICO_DEFAULT_LED_PIN
 constexpr uint8_t kHeartbeatLedPin = PICO_DEFAULT_LED_PIN;

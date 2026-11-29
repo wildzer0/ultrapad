@@ -98,7 +98,7 @@ int main() {
     hid.pump();
     cdc.task(now);
 
-    if (now - last_blink >= cfg::kHeartbeatPeriodMs) {  // heartbeat: firmware is alive
+    if (cfg::kHeartbeatEnabled && now - last_blink >= cfg::kHeartbeatPeriodMs) {  // heartbeat: firmware is alive
       last_blink = now;
       led = !led;
       gpio_put(cfg::kHeartbeatLedPin, led);
