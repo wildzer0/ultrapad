@@ -1,0 +1,172 @@
+# Test da fare sulla scheda
+
+Tutto il firmware è stato scritto e provato **solo sul PC** (test unitari, simulatore del protocollo e compilazione). Nessuna riga è stata eseguita sul Pico. Questa lista contiene tutto ciò che va verificato con l'hardware, nell'ordine in cui conviene farlo. Segna le caselle e annota cosa osservi: se qualcosa non torna, mandami la riga della prova e il comportamento visto.
+
+Convenzioni: **K1…K9** sono i tasti da sinistra a destra, dall'alto in basso; **ENC** è la manopola; "premi e tieni" = più di 600 ms.
+
+---
+
+## 0. Preparazione
+
+- [ ] Hai `cmake`, `arm-none-eabi-gcc`, Python 3 e il Pico SDK (`PICO_SDK_PATH=~/pico-sdk`).
+- [ ] Sottomoduli scaricati: `git submodule update --init` (littlefs e LVGL).
+- [ ] Build: `cmake -S firmware -B build -DPICO_BOARD=pico && cmake --build build -j`. Il file è `build/macropad.uf2`. La build stampa anche `firmware image: … bytes` (deve restare sotto il limite).
+- [ ] Test sul PC: `cmake -S firmware/test -B build-test && cmake --build build-test && ctest --test-dir build-test` → tutti passati.
+- [ ] **Primo flash (unica volta con BOOTSEL)**: tieni premuto BOOTSEL, collega l'USB, copia `macropad.uf2` sull'unità `RPI-RP2`. Il Pico si riavvia da solo.
+
+## 1. Avvio
+
+- [ ] Il LED del Pico lampeggia ogni 0,5 s (il firmware gira).
+- [ ] Il display si accende entro 2 s e mostra la **Home** (anello colorato, icona, nome del profilo). Se resta nero, vai alla sezione 5.
+- [ ] Il computer vede un dispositivo "Macropad" (macOS: *Informazioni su questo Mac → Rapporto di sistema → USB*; Windows: Gestione dispositivi → tastiera HID + porta COM).
+- [ ] Al primo avvio il profilo attivo è uno dei predefiniti (ordine per id: Eclipse Debug, Editing, Media, VS Debug, Windows; il primo è quello attivo). Il profilo scelto dopo il primo avvio viene ricordato.
+
+## 2. Tasti
+
+Apri un editor di testo con la tastiera a vista o un "key tester" (es. https://keyboard-test.space). Attiva il profilo **VS Debug** (vedi sezione 4 per cambiarlo).
+
+| Tasto | Atteso nel PC | OK |
+|---|---|---|
+| K1 | F5 | [ ] |
+| K2 | F10 | [ ] |
+| K3 | F11 | [ ] |
+| K4 | Shift+F11 | [ ] |
+| K5 (tap) | Shift+F5 | [ ] |
+| K5 (tieni > 0,4 s) | Ctrl+Shift+F5 (Win/Linux) o Cmd+Shift+F5 (Mac, vedi sezione 6) | [ ] |
+| K6 | F9 | [ ] |
+| K7 | Ctrl/Cmd+Shift+P | [ ] |
+| K8 | Ctrl/Cmd+Shift+D | [ ] |
+| K9 | Ctrl+` | [ ] |
+
+- [ ] Ogni tasto corrisponde alla posizione fisica giusta (riga per riga). **Se due tasti sono scambiati**: segnalamelo, non risaldare (si corregge in `config.h`).
+- [ ] Il tasto resta premuto sul PC finché lo tieni (tieni K1 e osserva l'auto-ripetizione di F5).
+- [ ] Due tasti insieme (K1 + K2) vengono visti entrambi.
+- [ ] Nessun doppio rimbalzo: un tocco = un solo evento, anche sui tasti più usurati.
+- [ ] Sul display compare per ~0,7 s l'etichetta del tasto (es. "Continue") sotto l'icona.
+
+## 3. Encoder (manopola)
+
+- [ ] Ruota in senso **orario**: nel profilo VS Debug deve produrre **F10**. Se produce Shift+F11 il verso è invertito → `kEncoderInvert = true` in `firmware/src/config.h`.
+- [ ] **Uno scatto = un evento.** Se ne arriva uno ogni due scatti o due per scatto → cambia `kEncoderStepsPerDetent` (4 ↔ 2).
+- [ ] Ruotando velocemente non si perdono scatti evidenti (conta 20 scatti: devono arrivare 20 eventi, ±1).
+- [ ] Click della manopola (rilascio rapido): F11, e solo al rilascio.
+
+## 4. Gesti dell'encoder
+
+- [ ] **Premi + ruota**: si apre il selettore profili (anello di icone, quella scelta ingrandita al centro con il nome). Ruotando cambia la selezione; **al rilascio** il profilo diventa attivo e si torna alla Home.
+- [ ] Il selettore **non** invia tasti al PC.
+- [ ] **Pressione lunga** (> 0,6 s, senza ruotare): si apre il **Menu**.
+- [ ] **ENC premuto + K9** (profilo VS Debug): passa al profilo successivo, senza inviare nulla. È il livello Fn.
+- [ ] ENC premuto + un altro tasto con `fn` vuoto: non succede niente, e rilasciando la manopola non parte un click.
+- [ ] Tenere un tasto premuto e poi premere la manopola: il click non parte.
+
+## 5. Display
+
+Se il display resta nero o mostra rumore, prova in quest'ordine e dimmi cosa vedi:
+
+1. [ ] Retroilluminazione accesa? (se no: controlla il filo BL su GP13).
+2. [ ] Immagine presente ma **colori invertiti** (nero ↔ bianco): togli o aggiungi il comando `cmd(0x21)` in `firmware/src/ui/gc9a01.cpp`.
+3. [ ] **Rosso e blu scambiati**: cambia `kMadctl0` da `0x08` a `0x00` (e `kMadctl180` da `0xC8` a `0xC0`).
+4. [ ] Immagine **specchiata o ruotata**: Impostazioni → Rotate (0/180) o i valori MADCTL.
+5. [ ] Schermo bianco con righe: abbassa `kSpiHz` (es. 20 MHz).
+
+Poi verifica:
+
+- [ ] La Home è centrata nel cerchio, nulla è tagliato dal bordo.
+- [ ] Il nome lungo (> 10 caratteri, es. "Eclipse Debug") si legge intero.
+- [ ] Le icone sono leggibili. Nota: "bug", "star" e "terminal" usano simboli segnaposto (occhio, campana, cartella), perché LVGL non ha il simbolo vero.
+- [ ] Menu → **Map**: griglia 3×3 con le etichette. Tenendo premuta la manopola compare il livello Fn (celle arancioni). Il click esce; la pressione lunga **non** esce (è voluto: serve per vedere il livello Fn).
+- [ ] Menu → **Test**: premendo un tasto o ruotando compare es. "K3 Into" / "F11" e **non** arriva niente al PC (verifica nell'editor). Pressione lunga: torna al menu.
+- [ ] Menu → **Settings**: si scorrono le righe, il click entra in modifica (compaiono `< >`), si ruota per cambiare, click per uscire.
+- [ ] **Luminosità**: 5% → 100% cambia visibilmente.
+- [ ] **Attenuazione**: dopo 30 s (valore predefinito) lo schermo si abbassa, dopo 120 s si spegne. Qualsiasi tasto lo riaccende **e l'azione parte comunque**.
+- [ ] **Rotazione 180°** nelle impostazioni: l'immagine si ribalta.
+- [ ] Il display si spegne quando il PC va in sospensione (e si riaccende al risveglio).
+- [ ] Durante l'uso normale non c'è sfarfallio né righe a metà (prova a premere tasti mentre il display ridisegna).
+
+## 6. Impostazioni, sistema operativo e layout
+
+- [ ] Settings → **OS = mac**: K7 (PRIMARY+Shift+P) invia **Cmd**+Shift+P invece di Ctrl. Con **win**/**linux** invia Ctrl.
+- [ ] Spegni e riaccendi il pad (scollega USB): il sistema operativo, la luminosità e il profilo attivo sono **ricordati** (il salvataggio avviene 2 s dopo l'ultima modifica).
+- [ ] Con il profilo **Windows**: Alt+Tab, Win+D, Win+Shift+S ecc. funzionano su Windows (su Mac hanno altri effetti: è previsto).
+- [ ] macOS: F5/F10/F11 possono essere intercettati dal sistema → Impostazioni di Sistema → Tastiera → Abbreviazioni.
+
+## 7. Testo (azioni `text`) e layout
+
+Crea un profilo di prova con il client (sezione 9) con un tasto che scrive questo testo, per ciascun layout:
+
+```
+Hello, World! 0123456789 @ # [ ] { } \ | ~ ` " ' ? / - _ = + * % & $ ( ) < > ; : ^ è é à ò ù ì
+```
+
+- [ ] `layout = us` su un PC con tastiera **US**: tutti i caratteri ASCII escono giusti.
+- [ ] `layout = it-win` su un PC Windows con tastiera **italiana**: tutto corretto, compresi `@ # [ ] { } \ | ~ è é à ò ù ì €`.
+- [ ] `it-mac` su un Mac con tastiera italiana: **i simboli che richiedono Option** (`@ # [ ] { } \ | ~ ` €`) sono volutamente **non implementati** (saltati) finché non li verifichi. Annotami quali combinazioni Option servono sul tuo Mac e li aggiungo.
+- [ ] Il testo lungo (120 caratteri) arriva intero, senza caratteri persi o doppi.
+- [ ] Mentre il testo si scrive il pad risponde ancora (non si blocca) e un secondo tocco sullo stesso tasto viene ignorato fino alla fine.
+
+## 8. Mouse, media e azioni speciali
+
+- [ ] Profilo **Media**: Play/Pausa, Prev, Next, Mute, Vol+/Vol− funzionano; l'encoder regola il volume, il click fa mute.
+- [ ] Luminosità schermo del PC (Bright ±): funziona su Windows; su macOS può non reagire (limite del sistema).
+- [ ] Profilo **Editing**: ruotare l'encoder scorre la pagina (rotella del mouse). Verifica il verso: orario = giù.
+- [ ] **Remote wake-up**: metti il PC in sospensione, premi un tasto: il PC si risveglia (se il BIOS/OS lo consente).
+
+## 9. Seriale e client Python
+
+Sul PC: `pip install pyserial`, poi dalla radice del repository.
+
+- [ ] `python3 tools/macropad.py info` → mostra `fw`, `proto: 1`, spazio libero.
+- [ ] `python3 tools/macropad.py list` → 5 profili, quello attivo con `*`.
+- [ ] `python3 tools/macropad.py get media` → JSON del profilo.
+- [ ] `python3 tools/macropad.py put profiles/media.json` → `ok`; un file errato (es. con 3 tasti) dà un errore con il **percorso del campo** (`keys`).
+- [ ] `python3 tools/macropad.py settings os=mac brightness=60` → il display cambia luminosità subito.
+- [ ] `python3 tools/macropad.py activate editing` → il profilo cambia sul display.
+- [ ] `python3 tools/macropad.py watch --no-hid` → premendo tasti e ruotando compaiono gli eventi e **nulla** arriva al PC.
+- [ ] `python3 tools/macropad.py export backup/` poi `factory-reset` poi `import backup/` ripristina i profili e l'ordine.
+- [ ] Un profilo grande (≈ 4 KB, con molti `text`) viene accettato; uno più grande viene rifiutato con un messaggio chiaro.
+- [ ] Salvare 16 profili: il 17° viene rifiutato. Cancellare l'ultimo profilo rimasto viene rifiutato.
+
+## 10. Aggiornamento del firmware senza BOOTSEL
+
+Per ognuno, il Pico deve ricomparire come unità **RPI-RP2** senza toccare il tasto BOOTSEL:
+
+- [ ] `python3 tools/macropad.py bootloader`
+- [ ] **ENC tenuto premuto** mentre colleghi l'USB (tienilo finché compare l'unità).
+- [ ] Menu → Settings → **Update FW** (due click: il primo chiede "Sure? click").
+- [ ] Apertura a 1200 baud. Su macOS: `stty -f /dev/cu.usbmodemXXXX 1200` (trova il nome con `ls /dev/cu.usbmodem*`).
+- [ ] Dopo ognuno, riscrivi `macropad.uf2` e verifica che profili e impostazioni siano **ancora presenti** (la flash dei dati non viene toccata).
+
+## 11. Robustezza
+
+- [ ] Scollega l'USB **subito dopo** aver cambiato impostazione (entro 2 s): al riavvio il pad parte comunque (al massimo perde l'ultima modifica).
+- [ ] Salva un profilo mentre scrivi testo con un tasto: nessun blocco, nessun carattere strano.
+- [ ] Il display non si congela per più di ~0,3 s durante un salvataggio.
+- [ ] Tieni premuta la manopola all'accensione **dopo** aver caricato un firmware difettoso (se ti capita): entra comunque in modalità UF2.
+- [ ] Lascia il pad collegato 1 ora con il display acceso: nessun riavvio spontaneo, il LED continua a lampeggiare.
+- [ ] (Facoltativo) Latenza: tasto → carattere sul PC deve sembrare istantanea (< 10 ms nominali).
+
+## 12. Esito
+
+| Sezione | Esito | Note |
+|---|---|---|
+| 1 Avvio | | |
+| 2 Tasti | | |
+| 3 Encoder | | |
+| 4 Gesti | | |
+| 5 Display | | |
+| 6 Impostazioni | | |
+| 7 Testo e layout | | |
+| 8 Mouse e media | | |
+| 9 Seriale e client | | |
+| 10 Bootloader | | |
+| 11 Robustezza | | |
+
+## Punti noti non verificati (dove è più probabile trovare problemi)
+
+1. **Sequenza di inizializzazione del GC9A01**: è quella comune dei moduli da 1,28", ma non provata su questo esemplare (sezione 5).
+2. **Layout `it-mac`**: simboli con Option non implementati; il backtick (`` ` ``) e la tilde su `it-win` (AltGr+`'` e AltGr+`ì`) vanno verificati.
+3. **Icone**: "bug", "star", "terminal" sono segnaposto.
+4. **Scritture in flash con il core LCD attivo** (`flash_safe_execute`): possibile un breve congelamento del display; da osservare.
+5. **Campionamento dell'encoder** a ogni giro del ciclo principale, senza condensatori: se perde scatti o ne aggiunge, aggiungi i due condensatori da 10 nF (CLK e DT verso GND).
+6. **Spazio in RAM**: la build occupa circa 160 KB di 264 KB; nessun problema atteso.
