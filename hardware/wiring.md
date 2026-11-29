@@ -13,15 +13,15 @@ Ogni switch ha un pin verso il suo GPIO e l'altro verso il **bus GND**.
 
 | Tasto | Posizione | GPIO | Pin fisico Pico |
 |-------|-----------|------|-----------------|
-| K1 | riga 1, col 1 | GP0 | 1 |
+| K1 | riga 1, col 1 | GP2 | 4 |
 | K2 | riga 1, col 2 | GP1 | 2 |
-| K3 | riga 1, col 3 | GP2 | 4 |
-| K4 | riga 2, col 1 | GP3 | 5 |
+| K3 | riga 1, col 3 | GP0 | 1 |
+| K4 | riga 2, col 1 | GP5 | 7 |
 | K5 | riga 2, col 2 | GP4 | 6 |
-| K6 | riga 2, col 3 | GP5 | 7 |
-| K7 | riga 3, col 1 | GP6 | 9 |
+| K6 | riga 2, col 3 | GP3 | 5 |
+| K7 | riga 3, col 1 | GP14 | 19 |
 | K8 | riga 3, col 2 | GP7 | 10 |
-| K9 | riga 3, col 3 | GP14 | 19 |
+| K9 | riga 3, col 3 | GP6 | 9 |
 
 ### Bus GND dei tasti
 Collega a catena un pin di ogni switch (sempre lo stesso lato, per ordine) con un filo nudo o un filo sottile, poi porta **un solo filo** a un GND del Pico (consigliato pin 3 o 8).
@@ -71,14 +71,14 @@ I nomi dei pin sulla serigrafia possono variare da un modulo all'altro: segui il
 
 ```
 Lato sinistro del Pico (pin 1–20)      Lato destro (pin 21–40)
- 1 GP0  K1     11 GP8  LCD DC           26 GP20 Enc A
+ 1 GP0  K3     11 GP8  LCD DC           26 GP20 Enc A
  2 GP1  K2     12 GP9  LCD CS           27 GP21 Enc B
  3 GND  bus    14 GP10 LCD SCK          28 GND  Enc
- 4 GP2  K3     15 GP11 LCD MOSI         29 GP22 Enc SW
- 5 GP3  K4     16 GP12 LCD RST         33 GND  LCD
+ 4 GP2  K1     15 GP11 LCD MOSI         29 GP22 Enc SW
+ 5 GP3  K6     16 GP12 LCD RST         33 GND  LCD
  6 GP4  K5     17 GP13 LCD BL          36 3V3  LCD + Enc
- 7 GP5  K6     19 GP14 K9
- 9 GP6  K7
+ 7 GP5  K4     19 GP14 K7
+ 9 GP6  K9
 10 GP7  K8
 ```
 

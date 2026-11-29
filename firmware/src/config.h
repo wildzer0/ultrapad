@@ -25,7 +25,7 @@ namespace cfg {
 constexpr uint8_t kKeyCount = 9;
 
 /** GPIO of each key, in order K1..K9 (row by row, top-left to bottom-right). */
-constexpr uint8_t kKeyPins[kKeyCount] = {0, 1, 2, 3, 4, 5, 6, 7, 14};
+constexpr uint8_t kKeyPins[kKeyCount] = {2, 1, 0, 5, 4, 3, 14, 7, 6};
 
 // Rotary encoder (KY-040 module, EC11). Switches pull the GPIO to GND.
 constexpr uint8_t kEncoderPinA = 20;   ///< CLK

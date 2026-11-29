@@ -45,15 +45,15 @@ Ogni tasto ha il suo GPIO, senza matrice e senza diodi. Tasti e pulsante dell'en
 
 | Funzione | GPIO | Note |
 |---|---|---|
-| K1 (riga 1, col 1) | GP0 | |
+| K1 (riga 1, col 1) | GP2 | |
 | K2 | GP1 | |
-| K3 | GP2 | |
-| K4 | GP3 | |
+| K3 | GP0 | |
+| K4 | GP5 | |
 | K5 | GP4 | |
-| K6 | GP5 | |
-| K7 | GP6 | |
+| K6 | GP3 | |
+| K7 | GP14 | |
 | K8 | GP7 | |
-| K9 (riga 3, col 3) | GP14 | |
+| K9 (riga 3, col 3) | GP6 | |
 | LCD DC | GP8 | |
 | LCD CS | GP9 | SPI1 CSn |
 | LCD SCK | GP10 | SPI1 SCK |
