@@ -1,0 +1,64 @@
+# Builds the firmware when a version tag (v*) is pushed, runs the host tests
+# first, and attaches macropad.uf2 to a GitHub release.
+name: Firmware
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch: # manual run: builds and uploads the UF2 as a workflow artifact only
+
+permissions:
+  contents: write # needed to create the release
+
+env:
+  PICO_SDK_VERSION: '2.1.1'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive # LVGL and littlefs
+
+      - name: Install the toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake gcc-arm-none-eabi libnewlib-arm-none-eabi \
+            libstdc++-arm-none-eabi-newlib build-essential
+
+      - name: Fetch the Pico SDK
+        run: |
+          git clone --depth 1 --branch "$PICO_SDK_VERSION" --recurse-submodules --shallow-submodules \
+            https://github.com/raspberrypi/pico-sdk.git "$HOME/pico-sdk"
+          echo "PICO_SDK_PATH=$HOME/pico-sdk" >> "$GITHUB_ENV"
+
+      - name: Host tests (pure logic)
+        run: |
+          cmake -S firmware/test -B build-test
+          cmake --build build-test -j
+          ctest --test-dir build-test --output-on-failure
+
+      - name: Build the firmware
+        run: |
+          cmake -S firmware -B build -DPICO_BOARD=pico -DCMAKE_BUILD_TYPE=Release
+          cmake --build build -j
+
+      - name: Name the files after the tag
+        run: |
+          mkdir dist
+          VERSION="${GITHUB_REF_NAME:-dev}"
+          cp build/macropad.uf2 "dist/macropad-${VERSION}.uf2"
+          cp build/macropad.elf "dist/macropad-${VERSION}.elf"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: firmware
+          path: dist/*
+
+      - name: Publish the release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*
+          generate_release_notes: true
