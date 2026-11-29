@@ -13,7 +13,7 @@ case/
   Macropad/             case completo: TopPlate, Base, Lid, CableDoor (fase 6b)
     Macropad.py
     Macropad.manifest
-  Plug/                 tappo a incastro per la finestra del display (se il display manca)
+  Plug/                 tappo bianco/nero in rilievo per la finestra del display (se il display manca)
     Plug.py
     Plug.manifest
 ```
@@ -119,12 +119,19 @@ Si lancia come gli altri script: cartella `case/Macropad`, script **Macropad**. 
 
 ## Tappo per la finestra del display (Plug)
 
-Chiude la finestra rotonda quando il display non è montato, con un logo inciso. Si lancia come gli altri script (cartella `case/Plug`) e crea un solo corpo, **DisplayPlug**.
+Tappo bianco con disegno nero a intarsio, per stampante multicolore. Si **preme da fuori**, nella finestra rotonda del display, e resta **in rilievo** di 1,2 mm sul piano. Si lancia come gli altri script (cartella `case/Plug`).
 
-- **Come si monta:** da **sotto**, dove andrebbe il vetro del display, a piastra capovolta. La **testa** riempie la finestra a filo del piano; la **flangia** sta nella tasca del vetro e, essendo più larga della finestra, non può uscire dall'alto.
-- **Come tiene:** tre piccole **nervature** sul bordo della flangia toccano la parete della tasca (0,1 mm di interferenza) e tengono per attrito. Sono solo sul lato **+Y**: sul lato opposto la tasca ha gli incavi per l'FPC e i pin, dove le nervature non toccherebbero nulla. Monta il tappo con le nervature verso il **retro** del case, cioè dal lato opposto all'FPC. Se vuoi che non si tolga più, basta una goccia di colla.
-- **Misure:** i valori predefiniti vengono da `Macropad.py` (finestra 33,4 mm, tasca 36 mm × 2,2 mm, pelle 0,6 mm). Hai ritoccato il case a mano in Fusion? Misura finestra e tasca e correggi `plug_window_d`, `plug_pocket_d`, `plug_pocket_h`, `plug_frame_t` in cima allo script. Per allargare o stringere l'incastro cambia `plug_tol` (0,15 mm per lato, prova 0,1 o 0,2 secondo la stampante).
-- **Logo:** di serie è il testo `LOGO_TEXT` ("ULTRAPAD"), inciso 0,25 mm. Per un logo tuo imposta `LOGO_SVG` con il percorso completo di un file `.svg`. Se l'incisione fallisce lo script lo segnala e il tappo resta valido: il logo si può incidere a mano in Fusion.
-- **Stampa:** sulla faccia della flangia, logo verso l'alto, senza supporti, PLA o PETG. In un materiale chiaro o traslucido farà da diffusore se in futuro aggiungi un LED RGB dietro (la testa è sottile, circa 0,55 mm).
+**Disegno.** Calotta rotonda con il bordo superiore arrotondato, un anello nero sottile vicino al bordo e al centro una griglia 3×3 di tasti con angoli arrotondati (il macropad stesso), dove il tasto centrale è un punto tondo (la manopola). Sotto, il testo `LOGO_TEXT` ("ULTRAPAD", cambialo in cima allo script). Sotto il bordo c'è una piccola tacca per sollevare il tappo con un'unghia.
 
-> Lo script non è stato eseguito: in questo ambiente non c'è Fusion. Se compare un errore, mandami il messaggio completo con il nome del passo.
+**Corpi.** Lo script crea **1 corpo bianco** (`Plug_White`) e più corpi **neri** (`Plug_Black_1…`) che riempiono esattamente gli incavi del bianco, a filo.
+
+**Come tiene.** Il gambo riempie la finestra e ha 6 piccole nervature a pressione (0,12 mm di interferenza). La parete della finestra è però spessa solo 0,6 mm, quindi l'attrito è modesto: per un fissaggio sicuro metti un anello di biadesivo sottile sotto il bordo, oppure una goccia di colla. Non ho previsto ganci a scatto: servirebbero dita flessibili lunghe, e qui non c'è spazio.
+
+**Stampa**
+1. In Fusion seleziona tutti i corpi → **Save as Mesh** → formato **3MF**, così bianco e neri restano oggetti separati.
+2. Nello slicer assegna il filamento bianco al corpo bianco e il nero ai corpi neri.
+3. Stampa con la **faccia del disegno verso il basso** (nello slicer "appoggia su faccia" sulla faccia con il disegno): superficie liscia e nitida, nessun supporto, il gambo punta in alto.
+
+**Misure.** I valori predefiniti vengono da `Macropad.py` (finestra 33,4 mm, pelle 0,6 mm). Hai ritoccato il case a mano? Misura la finestra e la pelle e correggi `plug_window_d` e `plug_frame_t`. Per stringere o allentare il gambo cambia `plug_tol` (0,15 mm per lato; prova 0,1 o 0,2). Il diametro della calotta (`plug_rim`) deve restare entro lo spazio libero attorno alla finestra: controllalo sul case.
+
+> Lo script non è stato eseguito: in questo ambiente non c'è Fusion. Ogni elemento del disegno è in un blocco a sé: se uno fallisce lo script lo segnala e prosegue. Se compare un errore, mandami il messaggio completo con il nome del passo.

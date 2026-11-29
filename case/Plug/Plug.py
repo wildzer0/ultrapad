@@ -1,78 +1,89 @@
 # -*- coding: utf-8 -*-
 """
-Plug - Fusion 360 script (Macropad): a press-fit cap for the display window.
+Plug - Fusion 360 script (Macropad): a two-colour cap for the display window.
 
-Use it while the display is missing (or later, with a translucent filament, as a light
-diffuser). It is inserted FROM BELOW, exactly where the display glass goes:
+A white cap with a black inlaid design, pressed in FROM OUTSIDE (from the top of the plate)
+and standing slightly proud of the surface. Made for a multi-colour printer: the script
+creates one WHITE body and several BLACK bodies that fill recesses in it exactly.
 
-        top of the plate (what you see)
-   ───────────────┐            ┌───────────────   <- plate
-          frame   │  ┌──────┐  │   (0.6 mm thick skin around the window)
-                  │  │ HEAD │  │   <- head fills the window, flush with the top face, logo here
-              ┌───┘  └──────┘  └───┐
-              │      FLANGE        │              <- flange sits in the glass pocket, press fit
-              └────────────────────┘
-        (inserted from below, the plate is upside down while you do it)
+        black inlay (flush with the top)
+          ┌─────────────────────────┐   <- cap, stands `plug_raise` above the plate
+ ─────────┘                         └─────────  top face of the plate
+           │  stem (in the window) │
+           └───────────┬───────────┘             <- the stem passes through the thin frame
+
+Design
+  * Round cap, soft rounded top edge, a thin black ring near the rim and in the middle a
+    3x3 grid of rounded keys (the macropad itself) whose centre key is a round dot (the knob),
+    with the name under it. The text is LOGO_TEXT.
+  * A small notch under the rim lets you lift the cap with a fingernail or a pick.
 
 How it holds
-  * The head cannot go through the window (the flange is wider): the frame stops it.
-  * Three small ribs on the flange rim touch the glass pocket wall (0.1 mm interference):
-    friction keeps the plug in. They are on the +Y half only: the lower half of the pocket
-    has wider reliefs for the display FPC and pins, where ribs would not touch anything.
-    Fit the plug with the ribs towards the BACK of the case (the side opposite to the FPC).
-  * A drop of glue or a piece of tape on the flange makes it permanent if you want.
+  * The stem fills the window; 6 tiny crush ribs on the stem touch the window wall
+    (`plug_rib_over` of interference) and hold it by friction. The window wall is only about
+    0.6 mm thick, so the friction is modest: for a permanent fit put a ring of thin
+    double-sided tape (or a drop of glue) under the rim. Nothing snaps: a snap hook needs a
+    long flexible finger, and there is no room for one in this window.
+
+Printing (multi-colour)
+  * Save as mesh (3MF, all bodies selected): the white body and the black bodies stay
+    separate objects; assign the white and the black filament to them in the slicer.
+  * Print with the LOGO FACE DOWN on the plate (in the slicer: "place on face" on the face
+    with the design): smooth, crisp top, no supports, the stem points up.
 
 Conventions
   * User parameters are in mm. Fusion's API works in cm internally, so values read back
     from a parameter (.value) are in cm.
+  * z = 0 is the top face of the case plate: the cap goes from 0 up to `plug_raise`, the
+    stem from 0 down to -`plug_stem_h`.
   * Edit PARAMS (or Modify > Change Parameters) and run again: every run creates a NEW
-    document. The defaults come from case/Macropad/Macropad.py (display_* parameters);
-    if you changed the case by hand in Fusion, measure the window and the glass pocket
-    and update plug_window_d, plug_pocket_d, plug_pocket_h and plug_frame_t.
-  * z = 0 is the flange bottom. Print it flat on that face, logo face up, no supports.
-
-Logo
-  * Default: the text LOGO_TEXT engraved in the head.
-  * Own logo: set LOGO_SVG to the full path of an SVG file. It is imported into the head
-    sketch and engraved instead of the text.
+    document. Defaults come from case/Macropad/Macropad.py (display_* parameters); if you
+    changed the case by hand in Fusion, measure the window and the frame and update
+    plug_window_d and plug_frame_t.
 """
 
 import math
-import os
 import traceback
 
 import adsk.core
 import adsk.fusion
 
-LOGO_TEXT = "ULTRAPAD"   # engraved text (ignored when LOGO_SVG is set)
-LOGO_SVG = ""            # optional: full path of an .svg file to engrave instead
+LOGO_TEXT = "ULTRAPAD"   # engraved under the key grid; "" for no text
 
 # (name, expression, comment)
 PARAMS = [
     # --- measured on the case (same values as Macropad.py)
     ("plug_window_d", "33.4 mm", "Visible window diameter in the plate (display_window_d)"),
-    ("plug_pocket_d", "36 mm", "Glass pocket diameter (display_glass_pocket_d)"),
-    ("plug_pocket_h", "2.2 mm", "Glass pocket height (display_glass_pocket_h)"),
-    ("plug_frame_t", "0.6 mm", "Skin of plate between the window and the pocket"),
+    ("plug_frame_t", "0.6 mm", "Plate skin around the window (the stem goes through it)"),
 
-    # --- fit
+    # --- shape
+    ("plug_rim", "1.8 mm", "Cap overhang beyond the window on each side"),
+    ("plug_cap_d", "plug_window_d + 2 * plug_rim", "Cap diameter"),
+    ("plug_raise", "1.2 mm", "How much the cap stands above the plate"),
+    ("plug_fillet", "0.6 mm", "Rounding of the top edge"),
+
+    # --- fit (stem in the window)
     ("plug_tol", "0.15 mm", "Clearance per side (0.1 snug, 0.2 loose; depends on the printer)"),
-    ("plug_head_d", "plug_window_d - 2 * plug_tol", "Head diameter"),
-    ("plug_head_h", "plug_frame_t - 0.05 mm", "Head height (just below flush)"),
-    ("plug_flange_d", "plug_pocket_d - 2 * plug_tol", "Flange diameter"),
-    ("plug_flange_h", "plug_pocket_h - 0.2 mm", "Flange height"),
-    ("plug_total_h", "plug_flange_h + plug_head_h", "Total height"),
+    ("plug_stem_d", "plug_window_d - 2 * plug_tol", "Stem diameter"),
+    ("plug_stem_h", "plug_frame_t + 0.5 mm", "Stem length below the plate top face"),
+    ("plug_rib_d", "1.0 mm", "Crush rib diameter"),
+    ("plug_rib_over", "0.12 mm", "Rib interference with the window wall"),
 
-    # --- press-fit ribs on the flange rim
-    ("plug_rib_d", "1.6 mm", "Rib diameter"),
-    ("plug_rib_over", "0.1 mm", "Rib interference with the pocket wall"),
+    # --- fingernail notch under the rim
+    ("plug_notch_d", "3 mm", "Notch diameter (centered on the rim edge)"),
+    ("plug_notch_h", "0.5 mm", "Notch height under the rim"),
 
-    # --- logo
-    ("plug_logo_h", "4 mm", "Text height"),
-    ("plug_logo_depth", "0.25 mm", "Engraving depth (the head is only about 0.55 mm thick)"),
+    # --- black inlay
+    ("plug_inlay", "0.6 mm", "Inlay depth (the white keeps plug_raise - plug_inlay)"),
+    ("plug_ring_gap", "1.0 mm", "Rim edge -> accent ring"),
+    ("plug_ring_w", "0.8 mm", "Accent ring width"),
+    ("plug_key", "2.6 mm", "Key size of the 3x3 grid"),
+    ("plug_key_gap", "0.9 mm", "Gap between keys"),
+    ("plug_key_r", "0.5 mm", "Key corner radius"),
+    ("plug_grid_y", "3.4 mm", "Grid center above the cap center"),
+    ("plug_text_h", "3 mm", "Text height"),
+    ("plug_text_y", "-6 mm", "Text center (negative = below the center)"),
 ]
-
-RIB_ANGLES_DEG = (30.0, 90.0, 150.0)  # +Y half only, see the docstring
 
 MM = 0.1  # 1 mm in Fusion internal units (cm)
 _step = ["init"]
@@ -144,6 +155,29 @@ def add_circle(sk, cx, cy, d_param, design):
     return circle
 
 
+def add_polygon(sk, corners):
+    """Closed polygon from a list of (x, y) points in cm (chained lines)."""
+    lines = sk.sketchCurves.sketchLines
+    prev = lines.addByTwoPoints(pt(*corners[0]), pt(*corners[1]))
+    first = prev
+    for c in corners[2:]:
+        prev = lines.addByTwoPoints(prev.endSketchPoint, pt(*c))
+    lines.addByTwoPoints(prev.endSketchPoint, first.startSketchPoint)
+
+
+def rounded_square(cx, cy, size, radius, steps=5):
+    """Corners (cm) of a square with rounded corners, as a polyline."""
+    h = size / 2.0
+    pts = []
+    # corner centers, counter-clockwise from the top-right, with the start angle of each arc
+    for (sx, sy, a0) in ((1, 1, 0), (-1, 1, 90), (-1, -1, 180), (1, -1, 270)):
+        ccx, ccy = cx + sx * (h - radius), cy + sy * (h - radius)
+        for i in range(steps + 1):
+            a = math.radians(a0 + 90.0 * i / steps)
+            pts.append((ccx + radius * math.cos(a), ccy + radius * math.sin(a)))
+    return pts
+
+
 def all_profiles(sk):
     """Every closed profile of a sketch, as an ObjectCollection."""
     col = adsk.core.ObjectCollection.create()
@@ -160,69 +194,152 @@ def extrude(comp, profiles, op, dist_expr, name):
            "join": adsk.fusion.FeatureOperations.JoinFeatureOperation,
            "cut": adsk.fusion.FeatureOperations.CutFeatureOperation}
     inp = comp.features.extrudeFeatures.createInput(profiles, ops[op])
-    if dist_expr is None:
-        inp.setAllExtent(adsk.fusion.ExtentDirections.PositiveExtentDirection)
-    else:
-        inp.setDistanceExtent(False, vi(dist_expr))
+    inp.setDistanceExtent(False, vi(dist_expr))
     feat = comp.features.extrudeFeatures.add(inp)
     feat.name = name
     return feat
 
 
-def build_body(design, comp):
-    """Flange with press-fit ribs, then the head on top of it."""
+def build_white(design, comp):
+    """Cap, stem with crush ribs, fingernail notch and the rounded top edge."""
     p = lambda n: prm(design, n)
     xy = comp.xYConstructionPlane
 
-    step("flange and ribs")
-    sk = new_sketch(comp, xy, "Sketch_Flange")
-    add_circle(sk, 0.0, 0.0, "plug_flange_d", design)
-    # Rib centers: outer edge of the rib reaches (pocket radius + interference).
+    step("cap")
+    sk = new_sketch(comp, xy, "Sketch_Cap")
+    add_circle(sk, 0.0, 0.0, "plug_cap_d", design)
+    extrude(comp, sk.profiles.item(0), "new", "plug_raise", "Extrude_Cap")
+    white = comp.bRepBodies.item(0)
+    white.name = "Plug_White"
+
+    step("stem and ribs")
+    plane = offset_plane(comp, xy, "-plug_stem_h", "Plane_StemBottom")
+    sk = new_sketch(comp, plane, "Sketch_Stem")
+    add_circle(sk, 0.0, 0.0, "plug_stem_d", design)
     rib_r = p("plug_rib_d") / 2.0
-    center_r = p("plug_pocket_d") / 2.0 + p("plug_rib_over") - rib_r
-    for ang in RIB_ANGLES_DEG:
-        cx = center_r * math.cos(math.radians(ang))
-        cy = center_r * math.sin(math.radians(ang))
-        add_circle(sk, cx, cy, "plug_rib_d", design)
-    # Flange + ribs overlap: every sub-profile is extruded, the union is one solid.
-    extrude(comp, all_profiles(sk), "new", "plug_flange_h", "Extrude_Flange")
+    center_r = p("plug_window_d") / 2.0 + p("plug_rib_over") - rib_r
+    for i in range(6):
+        a = math.radians(60.0 * i + 30.0)
+        add_circle(sk, center_r * math.cos(a), center_r * math.sin(a), "plug_rib_d", design)
+    # stem + ribs overlap: every sub-profile is extruded, the union is one solid
+    extrude(comp, all_profiles(sk), "join", "plug_stem_h", "Extrude_Stem")
 
-    step("head")
-    plane = offset_plane(comp, xy, "plug_flange_h", "Plane_HeadBase")
-    sk = new_sketch(comp, plane, "Sketch_Head")
-    add_circle(sk, 0.0, 0.0, "plug_head_d", design)
-    extrude(comp, sk.profiles.item(0), "join", "plug_head_h", "Extrude_Head")
+    step("fingernail notch")
+    sk = new_sketch(comp, xy, "Sketch_Notch")
+    add_circle(sk, 0.0, -p("plug_cap_d") / 2.0, "plug_notch_d", design)
+    # only the circle is in this sketch; the cut removes just the part inside the cap
+    notch = sk.profiles.item(0)
+    extrude(comp, notch, "cut", "plug_notch_h", "Cut_Notch")
+
+    step("top edge fillet")
+    try:
+        cap_r = p("plug_cap_d") / 2.0
+        top_z = p("plug_raise")
+        edges = adsk.core.ObjectCollection.create()
+        for e in white.edges:
+            c = adsk.core.Circle3D.cast(e.geometry)
+            if c is not None and abs(c.radius - cap_r) < 1e-4 and abs(c.center.z - top_z) < 1e-4:
+                edges.add(e)
+        if edges.count == 0:
+            raise RuntimeError("top edge not found")
+        fin = comp.features.filletFeatures.createInput()
+        fin.addConstantRadiusEdgeSet(edges, vi("plug_fillet"), True)
+        comp.features.filletFeatures.add(fin).name = "Fillet_TopEdge"
+    except Exception:
+        WARNINGS.append("top edge not rounded ({})".format(
+            traceback.format_exc().strip().splitlines()[-1]))
+    return white
 
 
-def engrave_logo(design, comp):
-    """Engrave LOGO_SVG (if set) or LOGO_TEXT into the top of the head. Never fatal."""
-    step("logo")
+def inlay_bodies(comp, sk, profiles, name):
+    """Black bodies: the given profiles extruded from the recess floor up to the top face."""
+    inp = comp.features.extrudeFeatures.createInput(
+        profiles, adsk.fusion.FeatureOperations.NewBodyFeatureOperation)
+    inp.setDistanceExtent(False, vi("plug_inlay"))
+    feat = comp.features.extrudeFeatures.add(inp)
+    feat.name = name
+    return [feat.bodies.item(i) for i in range(feat.bodies.count)]
+
+
+def build_inlay(design, comp, white):
+    """Black bodies (ring, key grid, text) and the matching recesses in the white body."""
     p = lambda n: prm(design, n)
     xy = comp.xYConstructionPlane
-    plane = offset_plane(comp, xy, "plug_total_h - plug_logo_depth", "Plane_Logo")
-    sk = new_sketch(comp, plane, "Sketch_Logo")
+    plane = offset_plane(comp, xy, "plug_raise - plug_inlay", "Plane_InlayFloor")
+    black = []
+
+    step("inlay: accent ring")
     try:
-        if LOGO_SVG:
-            if not os.path.isfile(LOGO_SVG):
-                raise RuntimeError("LOGO_SVG not found: " + LOGO_SVG)
-            if not sk.importSVG(LOGO_SVG, 0.0, 0.0, 1.0):
-                raise RuntimeError("SVG import failed")
-            profiles = all_profiles(sk)
-        else:
-            h = p("plug_logo_h")
-            w = p("plug_head_d") * 0.85
-            txt_in = sk.sketchTexts.createInput2(LOGO_TEXT, h)
-            txt_in.setAsMultiLine(
-                pt(-w / 2.0, h / 2.0), pt(w / 2.0, -h / 2.0),
+        sk = new_sketch(comp, plane, "Sketch_InlayRing")
+        r_out = p("plug_cap_d") / 2.0 - p("plug_ring_gap")
+        r_in = r_out - p("plug_ring_w")
+        sk.sketchCurves.sketchCircles.addByCenterRadius(pt(0, 0), r_out)
+        sk.sketchCurves.sketchCircles.addByCenterRadius(pt(0, 0), r_in)
+        ring = None
+        for i in range(sk.profiles.count):  # the annulus is the profile with two loops
+            if sk.profiles.item(i).profileLoops.count == 2:
+                ring = sk.profiles.item(i)
+        if ring is None:
+            raise RuntimeError("annulus profile not found")
+        black += inlay_bodies(comp, sk, ring, "Extrude_InlayRing")
+    except Exception:
+        WARNINGS.append("accent ring skipped ({})".format(
+            traceback.format_exc().strip().splitlines()[-1]))
+
+    step("inlay: key grid")
+    try:
+        sk = new_sketch(comp, plane, "Sketch_InlayGrid")
+        key, gap = p("plug_key"), p("plug_key_gap")
+        pitch = key + gap
+        gy = p("plug_grid_y")
+        for row in (-1, 0, 1):
+            for col in (-1, 0, 1):
+                cx, cy = col * pitch, gy + row * pitch
+                if row == 0 and col == 0:  # the knob: a round dot
+                    sk.sketchCurves.sketchCircles.addByCenterRadius(pt(cx, cy), key / 2.0)
+                else:
+                    add_polygon(sk, rounded_square(cx, cy, key, p("plug_key_r")))
+        black += inlay_bodies(comp, sk, all_profiles(sk), "Extrude_InlayGrid")
+    except Exception:
+        WARNINGS.append("key grid skipped ({})".format(
+            traceback.format_exc().strip().splitlines()[-1]))
+
+    if LOGO_TEXT:
+        step("inlay: text")
+        try:
+            sk = new_sketch(comp, plane, "Sketch_InlayText")
+            h = p("plug_text_h")
+            w = p("plug_cap_d") * 0.6
+            ty = p("plug_text_y")
+            tin = sk.sketchTexts.createInput2(LOGO_TEXT, h)
+            tin.setAsMultiLine(
+                pt(-w / 2.0, ty + h / 2.0), pt(w / 2.0, ty - h / 2.0),
                 adsk.core.HorizontalAlignments.CenterHorizontalAlignment,
                 adsk.core.VerticalAlignments.MiddleVerticalAlignment, 0)
-            txt = sk.sketchTexts.add(txt_in)
-            profiles = txt  # a SketchText can be extruded directly (keeps the counters of A, O...)
-        extrude(comp, profiles, "cut", None, "Cut_Logo")
-    except Exception:
-        WARNINGS.append("logo not engraved ({}). The plug itself is fine: engrave it in Fusion "
-                        "(Sketch > Text on the top face, then Extrude > Cut).".format(
-                            traceback.format_exc().strip().splitlines()[-1]))
+            txt = sk.sketchTexts.add(tin)
+            try:
+                # a SketchText can be extruded directly: it keeps the counters of A, O, P...
+                black += inlay_bodies(comp, sk, txt, "Extrude_InlayText")
+            except Exception:
+                black += inlay_bodies(comp, sk, all_profiles(sk), "Extrude_InlayText")
+        except Exception:
+            WARNINGS.append("text skipped ({}). Add it in Fusion if you want it.".format(
+                traceback.format_exc().strip().splitlines()[-1]))
+
+    step("inlay: recesses in the white body")
+    if not black:
+        WARNINGS.append("no black bodies were created: the cap is plain white")
+        return []
+    tools = adsk.core.ObjectCollection.create()
+    for b in black:
+        tools.add(b)
+    cin = comp.features.combineFeatures.createInput(white, tools)
+    cin.operation = adsk.fusion.FeatureOperations.CutFeatureOperation
+    cin.isKeepToolBodies = True
+    comp.features.combineFeatures.add(cin).name = "Combine_InlayRecesses"
+    for i, b in enumerate(black):
+        b.name = "Plug_Black_{}".format(i + 1)
+    return black
 
 
 def run(context):
@@ -248,22 +365,21 @@ def run(context):
         comp = occ.component
         comp.name = "DisplayPlug"
 
-        build_body(design, comp)
-        engrave_logo(design, comp)
+        white = build_white(design, comp)
+        black = build_inlay(design, comp, white)
 
         step("finish")
-        body = comp.bRepBodies.item(0)
-        body.name = "DisplayPlug"
         try:
             app.activeViewport.fit()
         except Exception:
             pass
-        msg = ("DisplayPlug created.\n"
-               "Head {:.1f} mm, flange {:.1f} mm, total height {:.2f} mm.\n"
-               "Print flat on the flange face, logo up, no supports.\n"
-               "Insert it from below with the ribs towards the back of the case.".format(
-                   prm(design, "plug_head_d") * 10, prm(design, "plug_flange_d") * 10,
-                   prm(design, "plug_total_h") * 10))
+        msg = ("DisplayPlug created: 1 white body + {} black bodies.\n"
+               "Cap {:.1f} mm, stands {:.1f} mm above the plate; stem {:.1f} mm.\n\n"
+               "Export: select all bodies > Save as mesh > 3MF, then give the white and the\n"
+               "black filament to them in the slicer. Print with the logo face down.\n"
+               "For a firm hold put a ring of thin double-sided tape under the rim.".format(
+                   len(black), prm(design, "plug_cap_d") * 10, prm(design, "plug_raise") * 10,
+                   prm(design, "plug_stem_d") * 10))
         if WARNINGS:
             msg += "\n\nWarnings:\n- " + "\n- ".join(WARNINGS)
         ui.messageBox(msg)
