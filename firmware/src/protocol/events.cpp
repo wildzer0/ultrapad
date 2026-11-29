@@ -6,6 +6,8 @@
 
 #include "protocol/json_writer.h"
 
+// One event as a JSON line (see SPEC.md 7: key, enc, enc_btn, profile). Keys are numbered from 1 for
+// people. Returns 0 if it did not fit (the event is then dropped).
 size_t format_event(const HostEvent& e, char* out, size_t cap) {
   JsonWriter w(out, cap);
   switch (e.kind) {

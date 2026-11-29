@@ -11,6 +11,7 @@
 
 namespace {
 
+// Enum <-> text used in settings.json and in the protocol (get_settings / set_settings).
 const char* os_name(hidkeys::HostOs os) {
   return os == hidkeys::HostOs::Mac ? "mac" : os == hidkeys::HostOs::Linux ? "linux" : "win";
 }
@@ -19,6 +20,7 @@ const char* layout_name(Layout l) {
 }
 const char* home_name(uint8_t h) { return h == 1 ? "name" : h == 2 ? "icon-large" : "icon"; }
 
+// Static tokens: settings.json is small (a few hundred bytes).
 jsmntok_t g_tok[128];
 
 bool set_err(char* err, size_t cap, const char* msg) {
@@ -28,6 +30,7 @@ bool set_err(char* err, size_t cap, const char* msg) {
 
 }  // namespace
 
+// Serialise to the same JSON the web app sees. Returns the length or -1 if `cap` is too small.
 int settings_to_json(const Settings& s, char* out, size_t cap) {
   int n = std::snprintf(out, cap,
                         "{\"os\":\"%s\",\"layout\":\"%s\",\"brightness\":%u,\"dim_s\":%u,"
@@ -47,6 +50,10 @@ int settings_to_json(const Settings& s, char* out, size_t cap) {
   return n;
 }
 
+// Merge a JSON object into `s`: only the fields that are present change, so the web app can send
+// {"os":"mac"} alone. Works on a copy and commits at the end, so ANY error leaves `s` untouched.
+// `include_order` is true only when loading from flash: the protocol must not change active/order
+// through set_settings (it has activate / order for that).
 bool settings_apply_json(Settings* s, const char* json, size_t len, bool include_order,
                          char* err, size_t err_cap) {
   jsmn_parser p;
@@ -113,6 +120,7 @@ bool settings_apply_json(Settings* s, const char* json, size_t len, bool include
   return true;
 }
 
+// Load settings.json; a missing or corrupt file just means the defaults.
 void settings_load(Storage& fs, Settings* s) {
   *s = Settings();
   char buf[1024];
@@ -123,6 +131,7 @@ void settings_load(Storage& fs, Settings* s) {
   s->dirty = false;
 }
 
+// Write settings.json (a flash write: callers avoid doing it while a macro is typing).
 bool settings_save(Storage& fs, Settings* s) {
   char buf[1024];
   const int n = settings_to_json(*s, buf, sizeof(buf));

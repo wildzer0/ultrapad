@@ -6,6 +6,8 @@
 
 #include <cstring>
 
+// Linear search of an object's keys (objects here have a handful of fields). `skip()` jumps over a
+// whole value including nested children, because jsmn lays tokens out depth-first.
 int JsonView::find(int obj, const char* key) const {
   if (!is_object(obj)) return -1;
   int j = obj + 1;
@@ -22,6 +24,7 @@ bool JsonView::str_equals(int i, const char* s) const {
   return raw_len(i) == std::strlen(s) && std::memcmp(raw(i), s, raw_len(i)) == 0;
 }
 
+// One hex digit, or -1.
 static int hex(char c) {
   if (c >= '0' && c <= '9') return c - '0';
   if (c >= 'a' && c <= 'f') return c - 'a' + 10;
@@ -29,6 +32,9 @@ static int hex(char c) {
   return -1;
 }
 
+// Copy a JSON string into `dst`, decoding the escapes (\n \t \" \\ \uXXXX -> UTF-8). Returns the length,
+// or -1 if it does not fit / is malformed. Surrogate pairs (emoji) are not supported: the pad only
+// types what a keyboard layout can produce anyway.
 int JsonView::copy_string(int i, char* dst, size_t cap) const {
   if (!is_string(i) || cap == 0) return -1;
   const char* s = raw(i);
@@ -82,6 +88,7 @@ int JsonView::copy_string(int i, char* dst, size_t cap) const {
   return static_cast<int>(o);
 }
 
+// Strict integer: optional '-', digits only, fits in int32. No floats, no exponent.
 bool JsonView::get_int(int i, int32_t* out) const {
   if (!is_primitive(i)) return false;
   const char* s = raw(i);

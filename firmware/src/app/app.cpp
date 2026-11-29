@@ -12,14 +12,17 @@
 
 namespace {
 
+// Scratch profile: a profile is parsed here first and copied over active_ only if it is valid, so a corrupt file never destroys the one in use. (A Profile is ~4 KB: kept static, off the stack.)
 Profile g_loaded;  // scratch for loading a profile without destroying the active one
 
 bool reached(uint32_t now, uint32_t t) { return static_cast<int32_t>(now - t) >= 0; }
 
+// Allowed values (seconds, 0 = never) for the Dim / Off rows of the settings screen; editing steps through them.
 const uint16_t kDimSteps[] = {0, 10, 30, 60, 120, 300};
 const uint16_t kOffSteps[] = {0, 60, 120, 300, 600, 1800};
 
 template <size_t N>
+// Index of the step closest to an arbitrary stored value (settings.json may hold any number).
 size_t nearest_step(const uint16_t (&steps)[N], uint16_t v) {
   size_t best = 0;
   for (size_t i = 1; i < N; ++i) {
@@ -51,6 +54,8 @@ void fn_label(const Action& a, const Profile& p, char* out, size_t cap) {
 
 }  // namespace
 
+// App owns everything that happens on core 0 after the raw inputs: gestures, the executor, profiles,
+// settings and the protocol handler. The members are wired together here (ExecHost = this).
 App::App(Storage& fs, HidSink& hid)
     : fs_(fs), store_(fs_, settings_), exec_(hid, *this), protocol_(store_, settings_, fs_, *this) {}
 
@@ -58,6 +63,8 @@ App::App(Storage& fs, HidSink& hid)
 // Boot
 // ------------------------------------------------------------------------------------------
 
+// Boot: load settings, scan the stored profiles, activate the one saved as active (falling back to
+// the first loadable one if it is corrupt), then publish the first UI snapshot.
 void App::init(uint32_t now_ms) {
   settings_load(fs_, &settings_);
   store_.begin();
@@ -79,6 +86,9 @@ void App::init(uint32_t now_ms) {
 // Inputs
 // ------------------------------------------------------------------------------------------
 
+// The three on_* inputs do the same four things: note the activity time (power saving), queue an
+// event for the web app (only if one is connected), feed the gesture engine, then pump() the
+// resulting gestures and publish a fresh snapshot for core 1.
 void App::on_key(uint8_t index, bool down, uint32_t now_ms) {
   last_input_ms_ = now_ms;
   HostEvent ev;
@@ -117,6 +127,7 @@ void App::on_encoder_button(bool down, uint32_t now_ms) {
   publish();
 }
 
+// Called every main-loop iteration (about 1 ms): timers of the executor and the gesture engine, deferred profile switches, power state, delayed settings save.
 void App::tick(uint32_t now_ms) {
   exec_.tick(now_ms);
   gestures_.tick(now_ms);
@@ -125,6 +136,7 @@ void App::tick(uint32_t now_ms) {
   update_power(now_ms);
 
   // Save settings 2 s after the last change, never while typing a macro.
+  // Settings are written 2 s after the last change (not on every step of the on-screen editor) and never while a macro is typing, because a flash write pauses the other core.
   if (settings_.dirty && !exec_.busy()) {
     if (settings_dirty_since_ == 0) settings_dirty_since_ = now_ms | 1u;
     if (reached(now_ms, settings_dirty_since_ + 2000u)) {
@@ -135,12 +147,14 @@ void App::tick(uint32_t now_ms) {
   publish();
 }
 
+// Called by the CDC layer when the web app opens/closes the port (DTR). Events are only queued while connected.
 void App::set_host_connected(bool connected) {
   connected_ = connected;
   snap_.connected = connected;
   publish();
 }
 
+// Small ring buffer (16) of events for the web app: when full the newest is dropped, never the input path blocked.
 bool App::pop_event(HostEvent* out) {
   if (ev_tail_ == ev_head_) return false;
   *out = events_[ev_tail_];
@@ -160,6 +174,7 @@ void App::push_event(const HostEvent& e) {
 // Gesture dispatch
 // ------------------------------------------------------------------------------------------
 
+// Drain the gesture queue into dispatch(), then apply a profile switch if one was requested.
 void App::pump(uint32_t now_ms) {
   GestureEvent e;
   while (gestures_.pop(&e)) dispatch(e, now_ms);
@@ -176,6 +191,9 @@ const Action& App::enc_action(EncSlot slot) const {
                                                                          : active_.encoder.click;
 }
 
+// Route a gesture according to the current screen. THE place to change what a gesture does.
+// With cfg::kEncoderButtonSelectsProfile the Home screen turns the encoder click / long press into
+// next / previous profile and ignores the selector and the menu (see dispatch_home).
 void App::dispatch(const GestureEvent& e, uint32_t now_ms) {
   // A key release always reaches the executor, whatever the screen: nothing may stay stuck.
   if (e.type == GestureEvent::Type::KeyRelease) exec_.release(e.index);
@@ -273,6 +291,8 @@ void App::dispatch_menu(const GestureEvent& e) {
   }
 }
 
+// Settings screen: rotate = move/change, click = start/stop editing a row, long press = back to the menu.
+// Row 7 ("Update FW") needs two clicks in a row to ask for the bootloader.
 void App::dispatch_settings(const GestureEvent& e) {
   if (e.type == GestureEvent::Type::MenuOpen) {
     snap_.settings_editing = false;
@@ -299,6 +319,7 @@ void App::dispatch_settings(const GestureEvent& e) {
   }
 }
 
+// Test screen: shows what a key/knob WOULD do (nothing is sent to the PC), for checking a profile.
 void App::dispatch_test(const GestureEvent& e) {
   char desc[40];
   switch (e.type) {
@@ -327,6 +348,7 @@ void App::dispatch_test(const GestureEvent& e) {
   }
 }
 
+// Map screen: the 9 labels, switching to the Fn labels while the encoder is held.
 void App::dispatch_map(const GestureEvent& e) {
   // Holding the encoder shows the Fn layer, so a long press must not exit; a click does.
   if (e.type == GestureEvent::Type::EncoderTrigger && e.enc == EncSlot::Click) go(Screen::Menu);
@@ -336,6 +358,8 @@ void App::dispatch_map(const GestureEvent& e) {
 // Profiles and settings
 // ------------------------------------------------------------------------------------------
 
+// Make profile #index the active one: parse it, tell the gesture engine which keys have a `hold`
+// action, remember it in settings, give the executor its context, tell the web app, show a toast.
 bool App::activate_index(uint8_t index) {
   if (index >= store_.count() || !store_.load(index, &g_loaded)) {
     show_toast("Load error");
@@ -360,6 +384,7 @@ bool App::activate_index(uint8_t index) {
   return true;
 }
 
+// Called by the executor for a `profile` action: only records the request (see apply_pending_switch).
 void App::switch_profile(ProfileTarget target, const char* id, size_t len) {
   pending_switch_ = true;
   pending_target_ = target;
@@ -368,6 +393,8 @@ void App::switch_profile(ProfileTarget target, const char* id, size_t len) {
   }
 }
 
+// Apply a requested switch / reload, but only while no macro is running: a macro reads texts and
+// steps straight out of the active profile, which a switch would replace.
 void App::apply_pending_switch() {
   if (exec_.busy()) return;  // a macro is reading the active profile
   if (pending_reload_) {
@@ -386,6 +413,7 @@ void App::apply_pending_switch() {
   if (idx >= 0 && idx != active_index_) activate_index(static_cast<uint8_t>(idx));
 }
 
+// Same, requested by the web app (`activate`): checked first so the reply can be an error.
 bool App::activate_profile(const char* id, size_t len) {
   const int idx = store_.index_of(id, len);
   if (idx < 0) return false;
@@ -396,12 +424,14 @@ bool App::activate_profile(const char* id, size_t len) {
   return true;
 }
 
+// The web app added/changed/deleted/reordered profiles: reload the active one in case it was replaced or removed.
 void App::profiles_changed() {
   pending_reload_ = true;  // the active profile may have been replaced or deleted
   apply_pending_switch();
   publish();
 }
 
+// Test mode of the web app: inputs are reported as events but NOT executed; all keys are released when it starts.
 void App::set_remote_test(bool on) {
   remote_test_ = on;
   if (on) exec_.release_all();
@@ -414,6 +444,7 @@ void App::settings_changed() {
   publish();
 }
 
+// Push the settings that other parts need (executor OS/layout, display values via the snapshot).
 void App::apply_settings() {
   exec_.set_context(&active_, settings_.os, settings_.layout);
   snap_.brightness = settings_.brightness;
@@ -421,6 +452,7 @@ void App::apply_settings() {
   snap_.home_style = settings_.home_style;
 }
 
+// Text of each row of the on-device settings screen.
 void App::settings_row_text(uint8_t row, char* out, size_t cap) const {
   const Settings& s = settings_;
   switch (row) {
@@ -436,6 +468,7 @@ void App::settings_row_text(uint8_t row, char* out, size_t cap) const {
   }
 }
 
+// Change one setting by one step (enum values wrap around, numbers are clamped).
 void App::settings_edit(uint8_t row, int8_t dir) {
   Settings& s = settings_;
   switch (row) {
@@ -460,6 +493,7 @@ void App::settings_edit(uint8_t row, int8_t dir) {
 // Power, toast, snapshot
 // ------------------------------------------------------------------------------------------
 
+// Display power state from idle time and USB suspend: Active -> Dim -> Off.
 void App::update_power(uint32_t now_ms) {
   const uint32_t idle = now_ms - last_input_ms_;
   Power p = Power::Active;
@@ -469,6 +503,7 @@ void App::update_power(uint32_t now_ms) {
   snap_.power = p;
 }
 
+// A toast is shown when toast_seq changes, so the same text twice in a row still re-appears.
 void App::show_toast(const char* text) {
   copy_str(snap_.toast, sizeof(snap_.toast), text);
   ++snap_.toast_seq;
@@ -476,6 +511,7 @@ void App::show_toast(const char* text) {
 
 void App::go(Screen s) { snap_.screen = s; }
 
+// Copy what the UI shows into the snapshot. The map/settings texts are only built while those screens are open.
 void App::refresh_snapshot() {
   snap_.connected = connected_;
   snap_.remote_test = remote_test_;
@@ -495,6 +531,8 @@ void App::refresh_snapshot() {
   }
 }
 
+// Publish the snapshot to core 1 with a seqlock: seq is odd while writing, even when consistent.
+// No locks, so core 0 never waits for the display core.
 void App::publish() {
   refresh_snapshot();
   const uint32_t s = seq_.load(std::memory_order_relaxed);
@@ -505,6 +543,7 @@ void App::publish() {
   seq_.store(s + 2, std::memory_order_release);  // even: consistent
 }
 
+// Core 1: copy the last consistent snapshot, retrying if core 0 was writing meanwhile.
 void App::read_snapshot(UiSnapshot* out) const {
   for (;;) {
     const uint32_t s1 = seq_.load(std::memory_order_acquire);

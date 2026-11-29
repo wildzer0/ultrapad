@@ -8,14 +8,17 @@
 #include <cstring>
 
 namespace {
+// Static scratch buffers (a Profile is ~4 KB, the file buffer another 4 KB): no heap, no big stack frames. Core 0 only.
 Profile g_scratch;                       // parsed profile used for validation and loading
 char g_file[limits::kMaxProfileBytes + 1];  // raw file contents
 }  // namespace
 
+// Profiles are stored one per file: /profiles/<id>.json. The id charset is checked by is_valid_profile_id() so it is safe as a file name.
 void ProfileStore::path_for(const char* id, size_t len, char* out, size_t cap) {
   std::snprintf(out, cap, "/profiles/%.*s.json", static_cast<int>(len), id);
 }
 
+// Write the profiles embedded at build time (profiles/*.json -> defaults.h). Used on first boot and by factory reset.
 bool ProfileStore::install_defaults() {
   bool ok = true;
   for (unsigned i = 0; i < kDefaultProfileCount; ++i) {
@@ -25,6 +28,9 @@ bool ProfileStore::install_defaults() {
   return ok;
 }
 
+// Rebuild the in-RAM list (id, name, icon, colour) from the files. Invalid files are ignored, not deleted.
+// Order: first the order saved in settings (skipping profiles that no longer exist), then any new
+// profile alphabetically by id. The resulting order is written back to the settings.
 void ProfileStore::rebuild() {
   // 1) Read every valid profile file.
   static char names[limits::kMaxProfiles + 4][32];
@@ -77,6 +83,7 @@ void ProfileStore::rebuild() {
   }
 }
 
+// Scan; if there is nothing usable (first boot or wiped flash) install the defaults.
 void ProfileStore::begin() {
   rebuild();
   if (count_ == 0) {
@@ -92,6 +99,7 @@ int ProfileStore::index_of(const char* id, size_t len) const {
   return -1;
 }
 
+// Parse profile #index into `out`. Fails (false) if the file vanished or no longer validates.
 bool ProfileStore::load(uint8_t index, Profile* out) {
   if (index >= count_) return false;
   char path[64];
@@ -101,12 +109,15 @@ bool ProfileStore::load(uint8_t index, Profile* out) {
   return parse_profile(g_file, static_cast<size_t>(len), out, nullptr);
 }
 
+// Raw JSON of a profile, exactly as stored (for the `get` command).
 int ProfileStore::get_raw(const char* id, char* buf, size_t cap) {
   char path[64];
   path_for(id, std::strlen(id), path, sizeof(path));
   return fs_.read(path, buf, cap);
 }
 
+// Validate, then save. Validation comes FIRST: an invalid profile never reaches the flash and the
+// stored one stays untouched. A new id is appended to the end of the order. Limit: kMaxProfiles.
 bool ProfileStore::put(const char* json, size_t len, ParseError* err) {
   if (!parse_profile(json, len, &g_scratch, err)) return false;
   const bool exists = index_of(g_scratch.id, std::strlen(g_scratch.id)) >= 0;
@@ -141,6 +152,7 @@ bool ProfileStore::put(const char* json, size_t len, ParseError* err) {
   return true;
 }
 
+// Delete a profile file. The last remaining profile cannot be deleted: the pad always needs one.
 bool ProfileStore::remove(const char* id, size_t len) {
   const int idx = index_of(id, len);
   if (idx < 0 || count_ <= 1) return false;
@@ -155,6 +167,7 @@ bool ProfileStore::remove(const char* id, size_t len) {
   return true;
 }
 
+// Reorder: `ids` must be a permutation of the existing ids (same count, no unknown, no duplicates).
 bool ProfileStore::set_order(const char (*ids)[limits::kIdMax + 1], uint8_t n) {
   if (n != count_) return false;
   ProfileMeta next[limits::kMaxProfiles];
@@ -174,6 +187,7 @@ bool ProfileStore::set_order(const char (*ids)[limits::kIdMax + 1], uint8_t n) {
   return true;
 }
 
+// Delete every profile, forget the active one, reinstall the defaults. Settings (OS, layout...) are kept.
 bool ProfileStore::factory_reset() {
   static char names[limits::kMaxProfiles + 4][32];
   const int n = fs_.list("/profiles", names, limits::kMaxProfiles + 4);
