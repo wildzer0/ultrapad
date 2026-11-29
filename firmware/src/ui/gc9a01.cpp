@@ -83,12 +83,14 @@ void init() {
   gpio_set_function(cfg::kLcdPinSck, GPIO_FUNC_SPI);
   gpio_set_function(cfg::kLcdPinMosi, GPIO_FUNC_SPI);
 
-  // Backlight PWM (off until the first frame is drawn).
-  gpio_set_function(cfg::kLcdPinBacklight, GPIO_FUNC_PWM);
-  const uint slice = pwm_gpio_to_slice_num(cfg::kLcdPinBacklight);
-  pwm_set_wrap(slice, 999);
-  pwm_set_gpio_level(cfg::kLcdPinBacklight, 0);
-  pwm_set_enabled(slice, true);
+  // Backlight PWM (off until the first frame is drawn). Skipped on modules without a BL pin.
+  if (cfg::kLcdHasBacklightPin) {
+    gpio_set_function(cfg::kLcdPinBacklight, GPIO_FUNC_PWM);
+    const uint slice = pwm_gpio_to_slice_num(cfg::kLcdPinBacklight);
+    pwm_set_wrap(slice, 999);
+    pwm_set_gpio_level(cfg::kLcdPinBacklight, 0);
+    pwm_set_enabled(slice, true);
+  }
 
   // Hardware reset.
   gpio_put(cfg::kLcdPinRst, 1);
@@ -138,7 +140,9 @@ void init() {
   cmd(0x21);   // display inversion on (this panel is "inverted" by default)
   cmd(0x11);   // sleep out
   sleep_ms(120);
-  cmd(0x29);   // display on
+  // Display stays off until the first frame is drawn (set_backlight > 0 switches it on):
+  // without a BL pin the backlight is always lit, so this hides the RAM garbage at power-up.
+  if (cfg::kLcdHasBacklightPin) cmd(0x29);
   sleep_ms(20);
 
   // DMA channel for pixel data.
@@ -157,6 +161,16 @@ void init() {
 void set_rotation(uint16_t degrees) { cmd(0x36, {degrees == 180 ? kMadctl180 : kMadctl0}); }
 
 void set_backlight(uint8_t percent) {
+  if (!cfg::kLcdHasBacklightPin) {
+    // No BL pin: the only "off" is blanking the panel (the glow of the backlight remains).
+    static int8_t on = -1;  // unknown until the first call
+    const int8_t want = percent > 0 ? 1 : 0;
+    if (want != on) {
+      on = want;
+      cmd(want ? 0x29 : 0x28);  // display on / display off
+    }
+    return;
+  }
   if (percent > 100) percent = 100;
   // Quadratic curve: perceived brightness is closer to linear.
   const uint32_t level = static_cast<uint32_t>(percent) * percent * 1000 / 10000;

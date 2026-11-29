@@ -59,7 +59,7 @@ Ogni tasto ha il suo GPIO, senza matrice e senza diodi. Tasti e pulsante dell'en
 | LCD SCK | GP10 | SPI1 SCK |
 | LCD MOSI (DIN) | GP11 | SPI1 TX |
 | LCD RST | GP12 | |
-| LCD BL | GP13 | PWM per la luminosità |
+| LCD BL | GP13 | PWM per la luminosità; **non collegato**: il modulo a 7 pin non ha il pin BL (`kLcdHasBacklightPin = false`) |
 | Encoder A | GP20 | |
 | Encoder B | GP21 | |
 | Encoder SW | GP22 | |

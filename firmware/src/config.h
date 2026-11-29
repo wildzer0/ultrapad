@@ -38,7 +38,14 @@ constexpr uint8_t kLcdPinCs = 9;
 constexpr uint8_t kLcdPinSck = 10;
 constexpr uint8_t kLcdPinMosi = 11;
 constexpr uint8_t kLcdPinRst = 12;
-constexpr uint8_t kLcdPinBacklight = 13;  ///< PWM brightness
+constexpr uint8_t kLcdPinBacklight = 13;  ///< PWM brightness (only if kLcdHasBacklightPin)
+
+/**
+ * Does the display module expose a backlight pin? The 7-pin GC9A01 modules (RST CS DC SDA SCL
+ * GND VCC) do NOT: the backlight is always on, fed from VCC. In that case no PWM is set up,
+ * brightness cannot be changed, and "screen off" blanks the panel (display-off command).
+ */
+constexpr bool kLcdHasBacklightPin = false;
 
 /** On-board LED used as a heartbeat (25 on the original Pico). */
 #ifdef PICO_DEFAULT_LED_PIN

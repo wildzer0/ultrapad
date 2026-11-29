@@ -64,7 +64,7 @@ Apri un editor di testo con la tastiera a vista o un "key tester" (es. https://k
 
 Se il display resta nero o mostra rumore, prova in quest'ordine e dimmi cosa vedi:
 
-1. [ ] Retroilluminazione accesa? (se no: controlla il filo BL su GP13).
+1. [ ] Retroilluminazione accesa? Il tuo modulo non ha il pin BL: la retroilluminazione è sempre accesa da VCC. Se resta tutto nero, controlla VCC/GND. La luminosità non è regolabile e "schermo spento" cancella solo l'immagine.
 2. [ ] Immagine presente ma **colori invertiti** (nero ↔ bianco): togli o aggiungi il comando `cmd(0x21)` in `firmware/src/ui/gc9a01.cpp`.
 3. [ ] **Rosso e blu scambiati**: cambia `kMadctl0` da `0x08` a `0x00` (e `kMadctl180` da `0xC8` a `0xC0`).
 4. [ ] Immagine **specchiata o ruotata**: Impostazioni → Rotate (0/180) o i valori MADCTL.

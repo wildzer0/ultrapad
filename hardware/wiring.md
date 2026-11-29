@@ -54,16 +54,22 @@ Dettagli:
 
 ## 3. Display GC9A01
 
+Il modulo ha **7 pin** (verificato dalle foto): `VCC, GND, SCL, SDA, DC, CS, RST`. **Non esiste il pin BL**:
+la retroilluminazione è sempre accesa e alimentata da VCC, quindi la luminosità non si può regolare.
+`SDA` è il MOSI (DIN) e `SCL` è il clock (SCK).
+
 | Pin del display | Va a | GPIO | Pin fisico Pico |
 |-----------------|------|------|-----------------|
 | VCC | 3V3 | — | 36 |
 | GND | GND | — | 33 o 38 |
-| DIN (MOSI) | SPI1 TX | GP11 | 15 |
-| CLK (SCK) | SPI1 SCK | GP10 | 14 |
+| SDA (MOSI) | SPI1 TX | GP11 | 15 |
+| SCL (SCK) | SPI1 SCK | GP10 | 14 |
 | CS | SPI1 CSn | GP9 | 12 |
 | DC | | GP8 | 11 |
 | RST | | GP12 | 16 |
-| BL | PWM | GP13 | 17 |
+
+GP13 resta libero. La serigrafia sul retro dice che CS e RST si potrebbero lasciare scollegati, ma
+collegali: il firmware usa RST per il reset all'avvio e CS per il bus.
 
 I nomi dei pin sulla serigrafia possono variare da un modulo all'altro: segui il nome, non la posizione.
 
@@ -76,7 +82,7 @@ Lato sinistro del Pico (pin 1–20)      Lato destro (pin 21–40)
  3 GND  bus    14 GP10 LCD SCK          28 GND  Enc
  4 GP2  K1     15 GP11 LCD MOSI         29 GP22 Enc SW
  5 GP3  K6     16 GP12 LCD RST         33 GND  LCD
- 6 GP4  K5     17 GP13 LCD BL          36 3V3  LCD + Enc
+ 6 GP4  K5     17 GP13 (libero)        36 3V3  LCD + Enc
  7 GP5  K4     19 GP14 K7
  9 GP6  K9
 10 GP7  K8
@@ -90,7 +96,7 @@ Pin liberi per usi futuri: GP15–GP19, GP26–GP28.
 - **Niente header**: i fili si saldano direttamente nei fori del Pico (decisione 2026-11-29). Il filo entra dal lato dei componenti e si salda da sotto; le punte sporgono poco e le colonnine da 5,5 mm le tengono lontane dalla base.
 - Un pin alla volta, controllando che lo stagno non faccia ponte con il pin accanto. Prima 3V3 e GND, poi i segnali.
 - Fascio di fili legato a 2–3 cm dal Pico e fissato (nodo, fascetta o goccia di colla a caldo), così la trazione non arriva alle saldature. Lascia lunghezza sufficiente per sollevare la piastra.
-- Etichetta ogni filo (K1…K9, A, B, SW, DC, CS, SCK, MOSI, RST, BL).
+- Etichetta ogni filo (K1…K9, A, B, SW, DC, CS, SCK, MOSI, RST).
 - Non coprire il pulsante BOOTSEL con fili o colla.
 
 ## 6. Prove prima di chiudere il case
