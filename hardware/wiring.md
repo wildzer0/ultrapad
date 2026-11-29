@@ -84,12 +84,14 @@ Lato sinistro del Pico (pin 1–20)      Lato destro (pin 21–40)
 
 Pin liberi per usi futuri: GP15–GP19, GP26–GP28.
 
-## 5. Montaggio consigliato del Pico
+## 5. Montaggio del Pico
 
 - Pico **a faccia in su** (BOOTSEL accessibile), su colonnine da 5,5 mm.
-- Pin header con la parte lunga **rivolta verso l'alto** (plastica sopra, saldatura sotto): così non sporgono sul fondo e non toccano la base.
-- Se l'altezza interna non basta per i connettori Dupont (circa 14 mm solo per il connettore), salda i fili direttamente ai pad, oppure usa header ad angolo retto solo sui pin necessari.
-- Non coprire il pulsante BOOTSEL con fili o header.
+- **Niente header**: i fili si saldano direttamente nei fori del Pico (decisione 2026-11-29). Il filo entra dal lato dei componenti e si salda da sotto; le punte sporgono poco e le colonnine da 5,5 mm le tengono lontane dalla base.
+- Un pin alla volta, controllando che lo stagno non faccia ponte con il pin accanto. Prima 3V3 e GND, poi i segnali.
+- Fascio di fili legato a 2–3 cm dal Pico e fissato (nodo, fascetta o goccia di colla a caldo), così la trazione non arriva alle saldature. Lascia lunghezza sufficiente per sollevare la piastra.
+- Etichetta ogni filo (K1…K9, A, B, SW, DC, CS, SCK, MOSI, RST, BL).
+- Non coprire il pulsante BOOTSEL con fili o colla.
 
 ## 6. Prove prima di chiudere il case
 
