@@ -3,7 +3,7 @@
  * @brief Boot sequence and the core-0 main loop (pad side).
  *
  * Core 0: input scan -> App (gestures, actions, UI state) -> USB HID / CDC.
- * Core 1: LCD (ui/lcd_core.cpp), started after the file system is mounted.
+ * Core 1: LCD (ui/lcd_core.cpp), started first (flash writes need it as a lockout victim), idles until the App exists.
  *
  * WHERE TO TOUCH: this file only wires modules together. Behaviour belongs in
  * app/app.cpp (logic) or in the hardware modules (input/, hid/, storage/, ui/).
@@ -24,11 +24,17 @@
 #include "ui/lcd_core.h"
 
 namespace {
-App* g_app_for_core1 = nullptr;
+App* volatile g_app_for_core1 = nullptr;  // set by core 0 once the App exists; core 1 waits for it
 
 uint32_t now_ms() { return to_ms_since_boot(get_absolute_time()); }
 
-void core1_entry() { lcd_core_run(g_app_for_core1); }
+void core1_entry() {
+  // First thing: become a lockout victim. flash_safe_execute() (every littlefs write, also the
+  // format and default profiles at boot) refuses to run unless the other core is one.
+  multicore_lockout_victim_init();
+  while (g_app_for_core1 == nullptr) tight_loop_contents();  // wait until core 0 has the App
+  lcd_core_run(g_app_for_core1);
+}
 }  // namespace
 
 int main() {
@@ -37,20 +43,22 @@ int main() {
   hw_input::init();
   if (hw_input::bootloader_requested()) reset_usb_boot(0, 0);
 
-  // 2) Storage, application, USB.
+  // 2) Core 1 first (it only idles until the App exists), then storage: the very first flash
+  //    write (format / default profiles) already needs core 1 to be a lockout victim.
+  multicore_launch_core1(core1_entry);
+  while (!multicore_lockout_victim_is_initialized(1)) tight_loop_contents();
+
   static FlashFs fs;
   fs.mount();  // formats on first boot; if unusable the app still runs with defaults in RAM-less mode
   static UsbHidSink hid;
   static App app(fs, hid);
   app.init(now_ms());
+  __dmb();  // App fully built before core 1 can see the pointer
   g_app_for_core1 = &app;
 
   tusb_init();
   static CdcLink cdc(app);
   cdc.begin();
-
-  // 3) LCD core.
-  multicore_launch_core1(core1_entry);  // always: flash writes need core 1 as a lockout victim
 
   gpio_init(cfg::kHeartbeatLedPin);
   gpio_set_dir(cfg::kHeartbeatLedPin, GPIO_OUT);

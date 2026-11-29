@@ -42,7 +42,7 @@ uint8_t backlight_for(const UiSnapshot& s) {
 }  // namespace
 
 void lcd_core_run(App* app) {
-  multicore_lockout_victim_init();  // lets core 0 pause this core during flash writes
+  // (multicore_lockout_victim_init() was already called by core1_entry() in main.cpp.)
   if (!cfg::kLcdEnabled) {
     // No display: stay idle, but keep running. flash_safe_execute() refuses to write flash
     // unless the other core is a lockout victim, so this core must exist even if it does nothing.
