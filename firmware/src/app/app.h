@@ -72,6 +72,8 @@ class App : public ExecHost, public ProtocolHost {
   // --- testing / inspection ------------------------------------------------------------------
   const Settings& settings() const { return settings_; }
   const Profile& active_profile() const { return active_; }
+  /** Position of the active profile in the profile list (0-based). Core 0 only. */
+  int active_index() const { return active_index_; }
   Screen screen() const { return snap_.screen; }
   bool busy() const { return exec_.busy(); }
 

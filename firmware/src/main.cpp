@@ -21,6 +21,7 @@
 #include "pico/stdlib.h"
 #include "storage/flash_fs.h"
 #include "tusb.h"
+#include "output/led_blinker.h"
 #include "ui/lcd_core.h"
 
 namespace {
@@ -75,6 +76,8 @@ int main() {
   uint32_t next_scan = now_ms();
   uint32_t last_blink = next_scan;
   bool led = false;
+  LedBlinker profile_led(cfg::kProfileBlinkOnMs, cfg::kProfileBlinkOffMs);
+  int shown_profile = -1;  // forces a blink at power-up
 
   for (;;) {
     tud_task();
@@ -105,6 +108,14 @@ int main() {
 
     hid.pump();
     cdc.task(now);
+
+    if (cfg::kProfileBlinkEnabled) {  // N blinks = profile N (no display needed)
+      if (app.active_index() != shown_profile) {
+        shown_profile = app.active_index();
+        profile_led.start(static_cast<uint8_t>(shown_profile + 1), now);
+      }
+      gpio_put(cfg::kHeartbeatLedPin, profile_led.update(now));
+    }
 
     if (cfg::kHeartbeatEnabled && now - last_blink >= cfg::kHeartbeatPeriodMs) {  // heartbeat: firmware is alive
       last_blink = now;

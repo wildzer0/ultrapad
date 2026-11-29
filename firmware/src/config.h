@@ -67,6 +67,11 @@ constexpr uint32_t kLcdSpiHz = 4 * 1000 * 1000;
  */
 constexpr bool kLcdSelfTest = false;
 
+/** Blink the on-board LED N times when profile N (1-based) becomes active, and at power-up. */
+constexpr bool kProfileBlinkEnabled = true;
+constexpr uint32_t kProfileBlinkOnMs = 120;
+constexpr uint32_t kProfileBlinkOffMs = 220;
+
 /** Blink the on-board LED to show the firmware is alive. Off by default (it is distracting). */
 constexpr bool kHeartbeatEnabled = false;
 
