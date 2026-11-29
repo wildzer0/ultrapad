@@ -183,6 +183,22 @@ void set_backlight(uint8_t percent) {
   pwm_set_gpio_level(cfg::kLcdPinBacklight, level > 999 ? 999 : level);
 }
 
+void self_test() {
+  static uint16_t row[kWidth];
+  constexpr uint16_t kBands[4] = {0xF800, 0x07E0, 0x001F, 0xFFFF};  // R, G, B, white (RGB565)
+  set_backlight(100);  // sends "display on"
+  for (int y = 0; y < kHeight; ++y) {
+    for (int x = 0; x < kWidth; ++x) {
+      uint16_t c = kBands[y * 4 / kHeight];
+      if (x == 0 || y == 0 || x == kWidth - 1 || y == kHeight - 1) c = 0xFFFF;  // border
+      if (x < 24 && y < 24) c = 0xFFFF;                                          // corner marker
+      row[x] = c;
+    }
+    flush(0, y, kWidth - 1, y, row, nullptr);
+    while (g_busy) tight_loop_contents();
+  }
+}
+
 void flush(int x1, int y1, int x2, int y2, const uint16_t* px, FlushDone done) {
   g_done = done;
   set_window(x1, y1, x2, y2);

@@ -53,6 +53,13 @@ constexpr bool kLcdHasBacklightPin = false;
  */
 constexpr uint32_t kLcdSpiHz = 10 * 1000 * 1000;
 
+/**
+ * Diagnostic: when true the LCD core skips LVGL and just draws a fixed test pattern (four
+ * colour bands red/green/blue/white, a white border, a white square in the top-left corner).
+ * Use it to tell a wiring/init problem from a UI problem. Keep false for normal use.
+ */
+constexpr bool kLcdSelfTest = false;
+
 /** On-board LED used as a heartbeat (25 on the original Pico). */
 #ifdef PICO_DEFAULT_LED_PIN
 constexpr uint8_t kHeartbeatLedPin = PICO_DEFAULT_LED_PIN;

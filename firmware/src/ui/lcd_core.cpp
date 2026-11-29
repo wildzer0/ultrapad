@@ -45,6 +45,10 @@ void lcd_core_run(App* app) {
   multicore_lockout_victim_init();  // lets core 0 pause this core during flash writes
 
   gc9a01::init();
+  if (cfg::kLcdSelfTest) {  // diagnostic build: no LVGL, fixed pattern
+    gc9a01::self_test();
+    for (;;) sleep_ms(1000);
+  }
   lv_init();
   lv_tick_set_cb(tick_ms);
   g_disp = lv_display_create(gc9a01::kWidth, gc9a01::kHeight);
