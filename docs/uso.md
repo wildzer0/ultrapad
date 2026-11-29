@@ -1,0 +1,69 @@
+# Usare UltraPad
+
+Guida per chi ha il pad in mano. La configurazione si fa dalla web app: https://wildzer0.github.io/ultrapad/ (Chrome, Edge o Opera su computer).
+
+## Cosa fa il pad
+
+- **Nove tasti**, ognuno con tre momenti: **tocco**, **pressione lunga** (se impostata, il tocco parte al rilascio e la lunga dopo 0,4 s) e **con manopola** (tieni premuta la manopola e premi il tasto).
+- **La manopola** ruota in due versi, e per ciascuno puoi assegnare un'azione per scatto (volume, scorrimento, zoom…).
+- **Il pulsante della manopola** serve solo a cambiare profilo, e non si configura:
+
+| Gesto | Effetto |
+|---|---|
+| un click | profilo **successivo** |
+| pressione lunga (0,6 s) | profilo **precedente** |
+
+Dall'ultimo profilo si torna al primo, e viceversa.
+
+## Sapere quale profilo è attivo
+
+Il LED verde sulla scheda lampeggia **N volte** quando il profilo N diventa attivo (anche all'accensione): 3 lampeggi = terzo profilo dell'elenco. Con più di 4 o 5 profili contare diventa scomodo: tieni pochi profili. La web app mostra sempre quello attivo.
+
+## Primo uso
+
+1. Collega il pad con il cavo USB: si presenta come una tastiera. Funziona subito con i profili di fabbrica.
+2. Apri la web app, premi **Collega il pad** e scegli la porta del pad.
+3. Nelle **Impostazioni** (menu "Collegato") scegli il **sistema operativo** e il **layout della tastiera**: servono perché le scorciatoie con "Ctrl/⌘" e i testi escano giusti su Windows, Mac e Linux.
+
+## Creare e modificare un profilo
+
+1. **Nuovo** → profilo vuoto, da file o dalla libreria di fabbrica.
+2. Clicca un tasto: scegli il tipo di azione.
+
+| Tipo | Cosa fa |
+|---|---|
+| Scorciatoia | una combinazione di tasti; premi **Registra** e usa la tastiera |
+| Testo | scrive un testo (max 120 caratteri; dipende dal layout della tastiera) |
+| Sequenza | più azioni di fila, con pause (max 12 passi) |
+| Media | volume, muto, play/pausa, brano successivo/precedente, luminosità del computer |
+| Mouse | scorrimento verticale o orizzontale, click |
+| Profilo | passa a un profilo preciso, al successivo o al precedente |
+
+3. **Salva sul pad** (`⌘S` o `Ctrl+S`). Il pad ricorda tutto anche scollegato.
+4. **Rendi attivo** per usarlo subito, oppure cambialo dal pad con la manopola.
+
+Ogni profilo ha 9 tasti con nome (max 10 caratteri) e fino a 16 profili stanno sul pad.
+
+## Provare senza scrivere sul computer
+
+**Test dal vivo** (nella web app): il pad non invia nulla al PC e i tasti premuti si illuminano nella pagina. Si spegne da solo scollegando il pad.
+
+## Backup
+
+Menu "Collegato" → **Backup e ripristino**: scarica un file con tutti i profili e le impostazioni, o ripristina da uno già scaricato. Lì c'è anche il ripristino dei profili di fabbrica (cancella i tuoi).
+
+## Aggiornare il firmware
+
+Scarica l'ultimo `.uf2` dalle [release](https://github.com/wildzer0/ultrapad/releases), poi in web app: menu "Collegato" → **Firmware** → **Riavvia per aggiornare**. Compare l'unità `RPI-RP2`: trascina il file sull'unità. Profili e impostazioni restano.
+
+Se il pad non risponde: tieni premuta la manopola mentre colleghi l'USB (entra in modalità aggiornamento); come ultima risorsa, tieni premuto BOOTSEL sulla scheda mentre colleghi l'USB.
+
+## Se qualcosa non va
+
+| Sintomo | Cosa provare |
+|---|---|
+| La pagina non vede il pad | chiudi gli altri programmi che usano la porta seriale; usa Chrome, Edge o Opera |
+| Una scorciatoia non fa quello che dovrebbe | controlla sistema operativo e layout nelle Impostazioni |
+| I tasti F con il Mac fanno altro | macOS usa i tasti F per luminosità e volume: tieni premuto Fn sulla tastiera del Mac o cambia l'impostazione di macOS |
+| La manopola gira al contrario | `kEncoderInvert` in `firmware/src/config.h` (richiede di ricompilare, vedi `docs/firmware.md`) |
+| Un tasto non risponde | controlla il cablaggio (`hardware/wiring.md`) e `python3 tools/macropad.py watch --no-hid` |
