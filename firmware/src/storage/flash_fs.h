@@ -1,0 +1,31 @@
+/**
+ * @file flash_fs.h
+ * @brief littlefs on the last 512 KB of the Pico flash, as a Storage. Core 0 only.
+ *
+ * Layout: [ firmware ... | free | littlefs (kFsSize) ] up to the end of the flash.
+ * The firmware must stay below PICO_FLASH_SIZE_BYTES - kFsSize (checked at build
+ * time by tools/check_flash_size.py).
+ *
+ * Writes go through flash_safe_execute(), which pauses the other core (the LCD
+ * core registers itself as a lockout victim in ui/lcd_core.cpp).
+ */
+#pragma once
+
+#include <cstdint>
+
+#include "storage/storage.h"
+
+constexpr uint32_t kFsSize = 512 * 1024;
+
+class FlashFs : public Storage {
+ public:
+  /** Mount; formats the area if it holds no valid file system. @return false if unusable. */
+  bool mount();
+
+  int read(const char* path, char* buf, size_t cap) override;
+  bool write(const char* path, const char* data, size_t len) override;
+  bool remove(const char* path) override;
+  bool exists(const char* path) override;
+  int list(const char* dir, char (*names)[32], int max) override;
+  uint32_t free_bytes() override;
+};

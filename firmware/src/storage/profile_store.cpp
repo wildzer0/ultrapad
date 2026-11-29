@@ -33,7 +33,7 @@ void ProfileStore::rebuild() {
   uint8_t nfound = 0;
   for (int i = 0; i < n && nfound < limits::kMaxProfiles; ++i) {
     char path[64];
-    std::snprintf(path, sizeof(path), "/profiles/%s", names[i]);
+    std::snprintf(path, sizeof(path), "/profiles/%.31s", names[i]);
     const int len = fs_.read(path, g_file, limits::kMaxProfileBytes);
     if (len <= 0) continue;
     ParseError e;
@@ -121,7 +121,7 @@ bool ProfileStore::put(const char* json, size_t len, ParseError* err) {
   path_for(g_scratch.id, std::strlen(g_scratch.id), path, sizeof(path));
   if (!fs_.write(path, json, len)) {
     if (err) {
-      std::snprintf(err->path, sizeof(err->path), "");
+      err->path[0] = '\0';
       std::snprintf(err->msg, sizeof(err->msg), "storage full or write error");
     }
     return false;
@@ -179,7 +179,7 @@ bool ProfileStore::factory_reset() {
   const int n = fs_.list("/profiles", names, limits::kMaxProfiles + 4);
   for (int i = 0; i < n; ++i) {
     char path[64];
-    std::snprintf(path, sizeof(path), "/profiles/%s", names[i]);
+    std::snprintf(path, sizeof(path), "/profiles/%.31s", names[i]);
     fs_.remove(path);
   }
   count_ = 0;

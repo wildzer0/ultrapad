@@ -1,40 +1,61 @@
 /**
  * @file main.cpp
- * @brief Phase 0 bring-up firmware: logs keys and encoder over USB serial.
+ * @brief Boot sequence and the core-0 main loop (pad side).
  *
- * What it does:
- *  - heartbeat: the on-board LED blinks (proves the firmware is running);
- *  - prints "K<n> down/up" for the 9 keys (debounced);
- *  - prints "ENC cw/ccw" for each encoder detent and "ENC SW down/up" for the button;
- *  - holding the encoder button while plugging in USB reboots into the UF2
- *    bootloader (no BOOTSEL button needed);
- *  - opening the serial port at 1200 baud also reboots into the bootloader
- *    (provided by pico_stdio_usb).
+ * Core 0: input scan -> App (gestures, actions, UI state) -> USB HID / CDC.
+ * Core 1: LCD (ui/lcd_core.cpp), started after the file system is mounted.
  *
- * WHERE TO TOUCH: later phases replace this loop with the two-core design
- * (core 0 = pad, core 1 = LCD), see SPEC.md 6.3.
+ * WHERE TO TOUCH: this file only wires modules together. Behaviour belongs in
+ * app/app.cpp (logic) or in the hardware modules (input/, hid/, storage/, ui/).
  */
-#include <cstdio>
-
+#include "app/app.h"
 #include "config.h"
+#include "hardware/watchdog.h"
+#include "hid/cdc_link.h"
+#include "hid/usb_hid_sink.h"
 #include "input/debounce.h"
 #include "input/encoder_decoder.h"
 #include "input/hw_input.h"
 #include "pico/bootrom.h"
+#include "pico/multicore.h"
 #include "pico/stdlib.h"
+#include "storage/flash_fs.h"
+#include "tusb.h"
+#include "ui/lcd_core.h"
+
+namespace {
+App* g_app_for_core1 = nullptr;
+
+uint32_t now_ms() { return to_ms_since_boot(get_absolute_time()); }
+
+void core1_entry() { lcd_core_run(g_app_for_core1); }
+}  // namespace
 
 int main() {
-  // 1) Boot-time escape hatch: must come before anything that could hang.
+  // 1) Escape hatch first, before anything that could hang: encoder held at power-up
+  //    reboots into the UF2 bootloader (SPEC.md 6.4).
   hw_input::init();
-  if (hw_input::bootloader_requested()) {
-    reset_usb_boot(0, 0);  // never returns
-  }
+  if (hw_input::bootloader_requested()) reset_usb_boot(0, 0);
 
-  stdio_init_all();  // USB CDC; does not wait for a host to connect
+  // 2) Storage, application, USB.
+  static FlashFs fs;
+  fs.mount();  // formats on first boot; if unusable the app still runs with defaults in RAM-less mode
+  static UsbHidSink hid;
+  static App app(fs, hid);
+  app.init(now_ms());
+  g_app_for_core1 = &app;
+
+  tusb_init();
+  static CdcLink cdc(app);
+  cdc.begin();
+
+  // 3) LCD core.
+  multicore_launch_core1(core1_entry);
 
   gpio_init(cfg::kHeartbeatLedPin);
   gpio_set_dir(cfg::kHeartbeatLedPin, GPIO_OUT);
 
+  // 4) Main loop.
   Debouncer keys[cfg::kKeyCount] = {
       Debouncer(cfg::kDebounceMs), Debouncer(cfg::kDebounceMs), Debouncer(cfg::kDebounceMs),
       Debouncer(cfg::kDebounceMs), Debouncer(cfg::kDebounceMs), Debouncer(cfg::kDebounceMs),
@@ -43,36 +64,42 @@ int main() {
   Debouncer enc_sw(cfg::kDebounceMs);
   bool enc_sw_prev = false;
   EncoderDecoder enc(cfg::kEncoderStepsPerDetent, cfg::kEncoderInvert);
-
-  uint32_t next_scan_ms = to_ms_since_boot(get_absolute_time());
-  uint32_t last_blink_ms = next_scan_ms;
+  uint32_t next_scan = now_ms();
+  uint32_t last_blink = next_scan;
   bool led = false;
 
-  while (true) {
-    const uint32_t now = to_ms_since_boot(get_absolute_time());
-    if (static_cast<int32_t>(now - next_scan_ms) < 0) continue;
-    next_scan_ms = now + cfg::kScanPeriodMs;
+  for (;;) {
+    tud_task();
+    const uint32_t now = now_ms();
 
-    for (uint8_t i = 0; i < cfg::kKeyCount; ++i) {
-      const bool s = keys[i].update(hw_input::key_pressed(i), now);
-      if (s != keys_prev[i]) {
-        keys_prev[i] = s;
-        std::printf("K%u %s\n", static_cast<unsigned>(i + 1), s ? "down" : "up");
-      }
-    }
-
-    const bool sw = enc_sw.update(hw_input::encoder_button_pressed(), now);
-    if (sw != enc_sw_prev) {
-      enc_sw_prev = sw;
-      std::printf("ENC SW %s\n", sw ? "down" : "up");
-    }
-
+    // The encoder is sampled on every iteration (fast), keys and button once per scan period.
     const uint8_t ab = hw_input::encoder_ab();
     const int8_t step = enc.update((ab & 2) != 0, (ab & 1) != 0);
-    if (step != 0) std::printf("ENC %s\n", step > 0 ? "cw" : "ccw");
+    if (step != 0) app.on_encoder_rotate(step, now);
 
-    if (now - last_blink_ms >= cfg::kHeartbeatPeriodMs) {
-      last_blink_ms = now;
+    if (static_cast<int32_t>(now - next_scan) >= 0) {
+      next_scan = now + cfg::kScanPeriodMs;
+      for (uint8_t i = 0; i < cfg::kKeyCount; ++i) {
+        const bool s = keys[i].update(hw_input::key_pressed(i), now);
+        if (s != keys_prev[i]) {
+          keys_prev[i] = s;
+          app.on_key(i, s, now);
+        }
+      }
+      const bool sw = enc_sw.update(hw_input::encoder_button_pressed(), now);
+      if (sw != enc_sw_prev) {
+        enc_sw_prev = sw;
+        app.on_encoder_button(sw, now);
+      }
+      app.set_usb_suspended(tud_suspended());
+      app.tick(now);
+    }
+
+    hid.pump();
+    cdc.task(now);
+
+    if (now - last_blink >= cfg::kHeartbeatPeriodMs) {  // heartbeat: firmware is alive
+      last_blink = now;
       led = !led;
       gpio_put(cfg::kHeartbeatLedPin, led);
     }
