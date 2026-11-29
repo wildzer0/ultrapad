@@ -12,6 +12,14 @@ enable_testing()
 set(SRC ${CMAKE_CURRENT_SOURCE_DIR}/../src)
 set(REPO ${CMAKE_CURRENT_SOURCE_DIR}/../..)
 
+# Default profiles embedded from profiles/*.json (same script as the firmware build).
+set(DEFAULTS_CPP ${CMAKE_CURRENT_BINARY_DIR}/defaults_data.cpp)
+file(GLOB PROFILE_JSONS ${REPO}/profiles/*.json)
+add_custom_command(
+  OUTPUT ${DEFAULTS_CPP}
+  COMMAND python3 ${REPO}/tools/embed_profiles.py ${DEFAULTS_CPP} ${REPO}/profiles
+  DEPENDS ${PROFILE_JSONS} ${REPO}/tools/embed_profiles.py)
+
 # add_unit_test(<name> [sources...])
 #   builds test_<name>.cpp together with the given sources from firmware/src.
 function(add_unit_test name)
@@ -30,3 +38,6 @@ add_unit_test(gesture ${SRC}/input/gesture.cpp)
 add_unit_test(executor
   ${SRC}/actions/executor.cpp ${SRC}/actions/layout.cpp ${SRC}/actions/hid_keys.cpp
   ${SRC}/storage/profile_parser.cpp ${SRC}/storage/json_view.cpp)
+add_unit_test(profile_store
+  ${SRC}/storage/profile_store.cpp ${SRC}/storage/settings.cpp ${SRC}/storage/profile_parser.cpp
+  ${SRC}/storage/json_view.cpp ${SRC}/actions/hid_keys.cpp ${DEFAULTS_CPP})
