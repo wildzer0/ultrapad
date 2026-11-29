@@ -30,6 +30,9 @@ constexpr uint8_t kMadctl180 = 0x88;
 
 int g_dma = -1;
 FlushDone g_done = nullptr;
+// True while a DMA pixel transfer owns the SPI bus. Any command sent in that window would be
+// interleaved with the pixel data and corrupt it (or be lost), so cmd() waits for it to clear.
+volatile bool g_busy = false;
 
 inline void cs(bool level) { gpio_put(cfg::kLcdPinCs, level); }
 inline void dc(bool level) { gpio_put(cfg::kLcdPinDc, level); }
@@ -51,6 +54,7 @@ void write_data(const uint8_t* d, size_t n) {
 }
 
 void cmd(uint8_t c, std::initializer_list<uint8_t> data = {}) {
+  while (g_busy) tight_loop_contents();  // never touch the bus during a pixel transfer
   write_cmd(c);
   if (data.size()) write_data(data.begin(), data.size());
 }
@@ -61,6 +65,7 @@ void dma_irq_handler() {
   }  // last bits still shifting out
   cs(true);
   spi_set_format(kSpi, 8, SPI_CPOL_0, SPI_CPHA_0, SPI_MSB_FIRST);
+  g_busy = false;
   if (g_done) g_done();
 }
 
@@ -182,6 +187,7 @@ void flush(int x1, int y1, int x2, int y2, const uint16_t* px, FlushDone done) {
   g_done = done;
   set_window(x1, y1, x2, y2);
   write_cmd(0x2C);  // memory write
+  g_busy = true;
   const uint32_t count = static_cast<uint32_t>(x2 - x1 + 1) * static_cast<uint32_t>(y2 - y1 + 1);
   spi_set_format(kSpi, 16, SPI_CPOL_0, SPI_CPHA_0, SPI_MSB_FIRST);
   cs(false);
