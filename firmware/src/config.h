@@ -52,7 +52,7 @@ constexpr bool kLcdHasBacklightPin = false;
  * no LCD pin is touched, everything else (keys, encoder, profiles, web app) works as usual.
  * Note: with the module still powered, its backlight stays lit; unplug VCC to turn it off.
  */
-constexpr bool kLcdEnabled = true;
+constexpr bool kLcdEnabled = false;  // module defective, replacement ordered: set true when it arrives
 
 /**
  * SPI clock of the display. The GC9A01 accepts 40+ MHz, but hand-soldered flying wires do not:
@@ -65,7 +65,7 @@ constexpr uint32_t kLcdSpiHz = 4 * 1000 * 1000;
  * colour bands red/green/blue/white, a white border, a white square in the top-left corner).
  * Use it to tell a wiring/init problem from a UI problem. Keep false for normal use.
  */
-constexpr bool kLcdSelfTest = true;
+constexpr bool kLcdSelfTest = false;
 
 /** On-board LED used as a heartbeat (25 on the original Pico). */
 #ifdef PICO_DEFAULT_LED_PIN
