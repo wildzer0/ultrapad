@@ -117,13 +117,15 @@ Vincoli: l'area utile per il testo è il quadrato inscritto, circa 170×170 px. 
 | **Home** | Icona e nome del profilo al centro; anello sul bordo nel colore del profilo; piccolo arco che mostra la funzione dell'encoder (es. "Step") | predefinita |
 | **Conferma azione** | Etichetta dell'azione eseguita per ~700 ms (es. "Step Over") | automatica a ogni azione |
 | **Selettore profili** | Profili disposti su un anello, quello selezionato ingrandito al centro | premi + ruota; esce al rilascio |
-| **Menu** | Voci su anello: Mappa · Test · Impostazioni · Esci | pressione lunga; ruota per scegliere, click per entrare, pressione lunga per tornare indietro |
-| **Mappa** | Griglia 3×3 con le etichette dei tasti; tenendo premuto l'encoder mostra il livello Fn; in basso la funzione dell'encoder | da menu; click o pressione lunga per uscire |
+| **Menu** | Voci: Map · Test · Settings · Exit (testi in inglese) | pressione lunga; ruota per scegliere, click per entrare, pressione lunga per tornare indietro |
+| **Mappa** | Griglia 3×3 con le etichette dei tasti; tenendo premuto l'encoder mostra il livello Fn (celle arancioni); in basso la funzione dell'encoder | da menu; **click** per uscire (la pressione lunga non esce: serve a vedere il livello Fn; modifica del 2026-11-29) |
 | **Test** | Premendo un tasto o ruotando l'encoder, mostra etichetta e azione **senza inviarla** al PC (es. "K5 · Step Over · F10") | da menu; pressione lunga per uscire |
 | **Impostazioni** | Sistema operativo (Win/Mac/Linux), layout della tastiera del PC, luminosità, tempi di attenuazione e spegnimento, info firmware | da menu |
 | **Connesso** | Indicatore discreto quando la web app è collegata | automatica |
 
-Etichette: massimo 10 caratteri (8 nella griglia della mappa). Icone: set fisso incluso nel firmware (simboli LVGL più poche icone personalizzate: bug, play, step-over, step-into, step-out, stop, breakpoint, media, window, code).
+Etichette: massimo 10 caratteri (8 nella griglia della mappa). Icone: set fisso incluso nel firmware, 19 nomi (`keyboard, bug, play, pause, step-over, step-into, step-out, stop, breakpoint, media, window, code, home, settings, edit, copy, star, volume, terminal`), disegnati con i simboli LVGL (`firmware/src/ui/icons.cpp`; `bug`, `star` e `terminal` sono segnaposto). Le icone personalizzate caricate dalla web app sono rimandate a dopo la Fase 5 (richiedono `proto` 2).
+
+Personalizzazione dal pad e dalla web app: per profilo nome, icona, colore ed etichetta dell'encoder; globali OS, layout, luminosità, tempi di attenuazione e spegnimento, rotazione (0/180) e stile della Home (`icon`, `name`, `icon-large`).
 
 ---
 
@@ -207,22 +209,24 @@ Etichette: massimo 10 caratteri (8 nella griglia della mappa). Icone: set fisso 
 ### 6.2 USB composito
 - **HID** con report ID: tastiera (6KRO, abbondante per scorciatoie e macro), consumer control, mouse (scroll e click)
 - **CDC** (porta seriale) per la web app
-- VID/PID per uso personale: usare le coppie di test documentate dai progetti Raspberry Pi / pid.codes, oppure il PID di sviluppo; non in vendita
+- VID/PID per uso personale: **0x1209 / 0x0001** (coppia di test condivisa di pid.codes); non in vendita. Report ID: 1 tastiera, 2 consumer, 3 mouse
 - Nome del prodotto: "Macropad" (configurabile)
 
 ### 6.3 Moduli
 ```
 firmware/
   src/
-    main.cpp            loop principale, scheduler cooperativo
-    input/              scansione tasti, debounce, decodifica encoder (quadratura), macchina a stati dei gesti
-    actions/            esecuzione delle azioni, conversione dei modificatori per OS, tabelle dei layout
-    hid/                descrittori e invio dei report
-    storage/            littlefs, caricamento e salvataggio di profili e impostazioni, validazione
-    protocol/           comandi CDC (§7)
-    ui/                 schermate LVGL, driver display, retroilluminazione
+    main.cpp            avvio e ciclo del core 0 (collega i moduli)
+    app/                App: gesti → azioni, menu, selettore, test, impostazioni, stato UI (puro, testato)
+    input/              debounce, decodifica encoder, macchina a stati dei gesti, lettura GPIO
+    actions/            esecutore delle azioni, tabelle HID, layout dei testi, descrizioni
+    hid/                descrittori USB, invio dei report, trasporto CDC
+    storage/            littlefs, profili, impostazioni, parser JSON e validazione (jsmn)
+    protocol/           comandi CDC (§7) ed eventi
+    ui/                 core LCD: driver GC9A01, LVGL, schermate, icone
     config.h            pin e costanti (unica posizione)
-  test/                 test unitari eseguiti sul PC (macchina a stati, parser, conversioni)
+    version.h           versione del firmware e del protocollo
+  test/                 test unitari e simulatore, eseguiti sul PC
 ```
 - La logica pura (gesti, parsing, conversione dei modificatori, layout) non dipende dall'hardware ed è **testabile sul PC** con CMake.
 - Nessuna allocazione dinamica nel percorso caldo degli input.
@@ -231,6 +235,7 @@ firmware/
 **Due core (decisione 2026-11-29)**
 - **Core 0 (pad)**: TinyUSB, scansione di tasti ed encoder, gesti, azioni, report HID, protocollo CDC, littlefs. Niente LVGL.
 - **Core 1 (LCD)**: LVGL, driver GC9A01 (SPI1 + DMA), retroilluminazione, attenuazione e spegnimento.
+- Tutta la logica dell'interfaccia (menu, selettore, impostazioni) sta nel core 0 (`app/`); il core 1 legge solo una copia coerente di `UiSnapshot` (seqlock) e disegna.
 - Comunicazione solo con code SPSC a dimensione fissa (eventi UI da core 0 a core 1, scelte dei menu in senso inverso) e uno snapshot del profilo attivo copiato al cambio profilo. Il core 1 non tocca né littlefs né l'USB.
 - Le scritture in flash passano da `flash_safe_execute`, che sospende il core 1; il codice dell'ISR USB e del percorso HID sta in RAM.
 
@@ -267,7 +272,17 @@ Poi si trascina il file `.uf2` sull'unità `RPI-RP2`. L'aggiornamento diretto da
 
 Eventi: `{"evt":"key","k":5,"state":"down"}`, `{"evt":"enc","dir":1}`, `{"evt":"enc_btn","state":"up"}`, `{"evt":"profile","id":"..."}`.
 
-Errori: `{"id":4,"ok":false,"error":"validation","path":"keys[3].tap.keys","msg":"..."}`.
+Errori: `{"id":4,"ok":false,"error":"validation","path":"keys[3].tap.keys","msg":"..."}`. Codici: `bad_request`, `unknown_cmd`, `validation`, `not_found`, `failed`, `too_large`, `line_too_long`.
+
+Dettagli implementati (firmware `protocol/protocol.cpp`, client `tools/macropad.py`):
+- Riga massima 4608 byte; una sola richiesta alla volta. Le risposte arrivano in ordine; gli eventi si intercalano solo tra una risposta e l'altra.
+- Il pad considera la web app "collegata" quando la porta seriale ha **DTR** attivo, e solo allora invia gli eventi.
+- `info` → `{name, fw, proto, profiles, max_profiles, free, icons[]}` (la lista `icons` serve all'editor).
+- `list` → `{active, profiles:[{id,name,icon,color}]}`; `get` → `{profile:{...}}` (il JSON salvato).
+- `put` valida con le stesse regole di `schema/profile.schema.json` (id `[a-z0-9_-]{1,23}`, 9 tasti, `seq` non annidabile, `delay` solo dentro `seq`, testo ≤ 120 caratteri, 12 passi per `seq`, 24 passi e 512 byte di testo per profilo, 4 KB per profilo, max 16 profili). Sostituisce un profilo con lo stesso `id` mantenendone la posizione; se è quello attivo viene ricaricato.
+- `delete` rifiuta di eliminare l'ultimo profilo; `order` richiede **tutti** gli id esattamente una volta.
+- Impostazioni (`get_settings` / `set_settings`, anche parziali): `os` (`win|mac|linux`), `layout` (`us|it-win|it-mac`), `brightness` (5–100), `dim_s` (0–3600), `off_s` (0–7200), `rotation` (0|180), `home` (`icon|name|icon-large`); in lettura anche `active` e `order`.
+- `bootloader`: risponde `ok` e dopo ~100 ms riavvia in modalità UF2. La stessa modalità si ottiene aprendo la porta a 1200 baud.
 
 Il protocollo è versionato (`proto: 1`). Ogni modifica va fatta insieme su firmware, web app e su questo documento.
 
