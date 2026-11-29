@@ -1,0 +1,69 @@
+/**
+ * @file config.h
+ * @brief Single place for every pin number and tunable constant.
+ *
+ * WHERE TO TOUCH:
+ *  - Changed a wire?  Edit the pin tables here AND SPEC.md section 2.3 AND
+ *    hardware/wiring.md. Nothing else in the code base may contain a GPIO number.
+ *  - Want different timings (long press, debounce, dim timeout)?  Edit the
+ *    "Timing" section below.
+ *
+ * This header has NO dependency on the Pico SDK, so the host-side unit tests
+ * can include it too.
+ */
+#pragma once
+
+#include <cstdint>
+
+namespace cfg {
+
+// ---------------------------------------------------------------------------
+// Pins (see SPEC.md 2.3 and hardware/wiring.md)
+// ---------------------------------------------------------------------------
+
+/** Number of mechanical keys. */
+constexpr uint8_t kKeyCount = 9;
+
+/** GPIO of each key, in order K1..K9 (row by row, top-left to bottom-right). */
+constexpr uint8_t kKeyPins[kKeyCount] = {0, 1, 2, 3, 4, 5, 6, 7, 14};
+
+// Rotary encoder (KY-040 module, EC11). Switches pull the GPIO to GND.
+constexpr uint8_t kEncoderPinA = 20;   ///< CLK
+constexpr uint8_t kEncoderPinB = 21;   ///< DT
+constexpr uint8_t kEncoderPinSw = 22;  ///< push button
+
+// GC9A01 round display on SPI1 (used by the LCD core, phase 3).
+constexpr uint8_t kLcdPinDc = 8;
+constexpr uint8_t kLcdPinCs = 9;
+constexpr uint8_t kLcdPinSck = 10;
+constexpr uint8_t kLcdPinMosi = 11;
+constexpr uint8_t kLcdPinRst = 12;
+constexpr uint8_t kLcdPinBacklight = 13;  ///< PWM brightness
+
+/** On-board LED used as a heartbeat (25 on the original Pico). */
+#ifdef PICO_DEFAULT_LED_PIN
+constexpr uint8_t kHeartbeatLedPin = PICO_DEFAULT_LED_PIN;
+#else
+constexpr uint8_t kHeartbeatLedPin = 25;
+#endif
+
+// ---------------------------------------------------------------------------
+// Encoder behaviour
+// ---------------------------------------------------------------------------
+
+/** Quadrature transitions per mechanical detent (EC11 is normally 4, some are 2). */
+constexpr int8_t kEncoderStepsPerDetent = 4;
+
+/** Set to true if turning clockwise is reported as counter-clockwise. */
+constexpr bool kEncoderInvert = false;
+
+// ---------------------------------------------------------------------------
+// Timing (milliseconds)
+// ---------------------------------------------------------------------------
+
+constexpr uint32_t kScanPeriodMs = 1;          ///< input scan period
+constexpr uint32_t kDebounceMs = 5;            ///< a level must be stable this long
+constexpr uint32_t kBootSettleMs = 5;          ///< wait after enabling pull-ups at boot
+constexpr uint32_t kHeartbeatPeriodMs = 500;   ///< LED toggle period
+
+}  // namespace cfg
