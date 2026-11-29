@@ -83,6 +83,8 @@ K7 K8 K9
 
 | Gesto | Effetto |
 |---|---|
+| **Modalità predefinita (`kEncoderButtonSelectsProfile = true`)** | Il **pulsante** dell'encoder è fisso: **click = profilo successivo**, **pressione lunga = profilo precedente** (giro continuo). Niente selettore, niente menu, `encoder.click` ignorato. La rotazione resta configurabile. È il comportamento da usare senza display: nessuna combinazione da ricordare. |
+| *Gesti completi (con la costante a `false`, per quando c'è un display)* | Le righe qui sotto |
 | Rotazione | Azione del profilo (`encoder.cw` / `encoder.ccw`) |
 | Click (rilascio < 600 ms, senza rotazione) | Azione del profilo (`encoder.click`) |
 | **Premi + ruota** | Apre il **selettore profili**; al rilascio conferma il profilo scelto |

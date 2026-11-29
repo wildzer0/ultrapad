@@ -199,6 +199,12 @@ void App::dispatch(const GestureEvent& e, uint32_t now_ms) {
   }
 }
 
+void App::step_profile(int dir) {
+  const int n = store_.count();
+  if (n < 2) return;
+  activate_index(static_cast<uint8_t>(((active_index_ + dir) % n + n) % n));
+}
+
 void App::dispatch_home(const GestureEvent& e, uint32_t now_ms) {
   switch (e.type) {
     case GestureEvent::Type::KeyPress: {
@@ -209,6 +215,10 @@ void App::dispatch_home(const GestureEvent& e, uint32_t now_ms) {
       break;
     }
     case GestureEvent::Type::EncoderTrigger: {
+      if (enc_button_profiles_ && e.enc == EncSlot::Click) {  // button = next profile
+        step_profile(+1);
+        break;
+      }
       const Action& a = enc_action(e.enc);
       if (a.type == ActionType::None) break;
       if (active_.encoder.label[0] && e.enc == EncSlot::Click) show_toast(active_.encoder.label);
@@ -216,11 +226,16 @@ void App::dispatch_home(const GestureEvent& e, uint32_t now_ms) {
       break;
     }
     case GestureEvent::Type::MenuOpen:
+      if (enc_button_profiles_) {  // long press = previous profile
+        step_profile(-1);
+        break;
+      }
       if (!display_present_) break;  // nobody could see the menu
       snap_.menu_index = 0;
       go(Screen::Menu);
       break;
     case GestureEvent::Type::SelectorOpen:
+      if (enc_button_profiles_) break;  // press+rotate does nothing in this mode
       snap_.sel_count = store_.count();
       snap_.sel_index = static_cast<uint8_t>(active_index_);
       for (uint8_t i = 0; i < store_.count(); ++i) {

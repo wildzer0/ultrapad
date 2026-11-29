@@ -47,7 +47,7 @@ export function PadView() {
         <span class="knob-text">
           <b>Encoder</b>
           <small>{enc?.label || 'senza etichetta'}</small>
-          <small>↻ {describeAction(enc?.cw)} · ↺ {describeAction(enc?.ccw)} · ● {describeAction(enc?.click)}</small>
+          <small>↻ {describeAction(enc?.cw)} · ↺ {describeAction(enc?.ccw)} · ● cambia profilo</small>
         </span>
       </button>
 

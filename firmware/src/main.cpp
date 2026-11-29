@@ -54,6 +54,7 @@ int main() {
   static UsbHidSink hid;
   static App app(fs, hid);
   app.set_display_present(cfg::kLcdEnabled);
+  app.set_encoder_button_profiles(cfg::kEncoderButtonSelectsProfile);
   app.init(now_ms());
   __dmb();  // App fully built before core 1 can see the pointer
   g_app_for_core1 = &app;

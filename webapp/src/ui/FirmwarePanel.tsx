@@ -39,7 +39,6 @@ export function FirmwarePanel() {
         <summary>Il pad non risponde?</summary>
         <ul class="steps">
           <li>Tieni <b>premuta la manopola</b> mentre colleghi il cavo USB: il pad entra comunque in modalità aggiornamento.</li>
-          <li>Sul pad: pressione lunga sulla manopola → <i>Settings</i> → <i>Update FW</i> (due click).</li>
           <li>Ultima risorsa: apri il case e tieni premuto BOOTSEL mentre colleghi l’USB.</li>
         </ul>
       </details>

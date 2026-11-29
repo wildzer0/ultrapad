@@ -154,6 +154,39 @@ static void no_display_long_press_opens_no_menu() {
   CHECK(!s.app.selector_open());
 }
 
+static void encoder_button_switches_profiles() {
+  Sim s;
+  s.app.set_encoder_button_profiles(true);
+  const int start = s.app.active_index();
+  s.rotate(+1);  // plain rotation still runs the profile action
+  s.adv(100);    // let the press/release pulse finish
+  const size_t after_rotation = s.sink.kb.size() + s.sink.consumer_log.size();
+  CHECK(after_rotation > 0u);
+  s.click();
+  s.adv(20);
+  CHECK_EQ(s.app.active_index(), (start + 1) % static_cast<int>(kDefaultProfileCount));
+  CHECK_EQ(s.sink.kb.size() + s.sink.consumer_log.size(), after_rotation);  // click action did not run
+  s.long_press();
+  s.adv(20);
+  CHECK_EQ(s.app.active_index(), start);  // long press = back
+  CHECK(s.snap().screen == Screen::Home);  // no menu
+  // wrap-around backwards from the first profile
+  while (s.app.active_index() != 0) { s.long_press(); s.adv(20); }
+  s.long_press();
+  s.adv(20);
+  CHECK_EQ(s.app.active_index(), static_cast<int>(kDefaultProfileCount) - 1);
+  // press + rotate: no selector, no profile change
+  const int before = s.app.active_index();
+  s.app.on_encoder_button(true, s.t);
+  s.adv(20);
+  s.rotate(+1);
+  s.app.on_encoder_button(false, s.t);
+  s.adv(20);
+  CHECK(s.snap().screen == Screen::Home);
+  CHECK_EQ(s.app.active_index(), before);
+  CHECK_EQ(s.sink.kb.size() + s.sink.consumer_log.size(), after_rotation);
+}
+
 static void menu_test_screen_sends_nothing() {
   Sim s;
   s.long_press();
@@ -312,6 +345,7 @@ int main() {
   fn_layer_switches_profile();
   selector_changes_profile_on_release();
   no_display_long_press_opens_no_menu();
+  encoder_button_switches_profiles();
   menu_test_screen_sends_nothing();
   map_screen_and_fn_layer();
   settings_edit_changes_os_and_primary();

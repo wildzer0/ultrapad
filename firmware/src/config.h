@@ -67,6 +67,14 @@ constexpr uint32_t kLcdSpiHz = 4 * 1000 * 1000;
  */
 constexpr bool kLcdSelfTest = false;
 
+/**
+ * The encoder BUTTON only switches profiles: click = next, long press = previous. Fixed and
+ * simple on purpose (no combos to remember); the knob rotation stays fully configurable per
+ * profile. Set to false for the full gesture set (button action, press+rotate selector, menu
+ * on long press), which is what you want once a display is fitted.
+ */
+constexpr bool kEncoderButtonSelectsProfile = true;
+
 /** Blink the on-board LED N times when profile N (1-based) becomes active, and at power-up. */
 constexpr bool kProfileBlinkEnabled = true;
 constexpr uint32_t kProfileBlinkOnMs = 120;

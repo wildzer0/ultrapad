@@ -60,7 +60,13 @@ Apri un editor di testo con la tastiera a vista o un "key tester" (es. https://k
 - [ ] ENC premuto + un altro tasto con `fn` vuoto: non succede niente, e rilasciando la manopola non parte un click.
 - [ ] Tenere un tasto premuto e poi premere la manopola: il click non parte.
 
-### Senza display: scegliere il profilo con l'encoder
+### Senza display: scegliere il profilo con il pulsante dell'encoder (modalità predefinita)
+- [ ] **Click**: profilo successivo, il LED lampeggia N volte (N = numero del profilo). **Pressione lunga** (0,6 s): profilo precedente. Dall'ultimo si torna al primo e viceversa.
+- [ ] **Ruota senza premere**: esegue l'azione del profilo (volume, ecc.).
+- [ ] Premi e ruota: non succede nulla di strano (niente cambio profilo, niente tasti).
+- [ ] Se il click non cambia profilo, controlla con `python3 tools/macropad.py watch --no-hid` che premendo la manopola compaiano gli eventi `enc_btn`: se non compaiono, è il filo SW (GP22) o il pulsante.
+
+### (Gesti completi, solo con `kEncoderButtonSelectsProfile = false`) scegliere il profilo con l'encoder
 - [ ] **Premi e tieni l'encoder, poi ruota**: a ogni scatto il LED verde lampeggia N volte (N = numero del profilo evidenziato). Rilascia sul numero voluto: il profilo diventa attivo e non parte nessun click.
 - [ ] **Pressione lunga senza ruotare**: non succede nulla (nessun menu nascosto) e i tasti continuano a funzionare.
 - [ ] Dopo un cambio di profilo, un tasto con azione diversa tra i due profili esegue la nuova azione.

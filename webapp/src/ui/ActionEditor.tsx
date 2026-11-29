@@ -11,7 +11,7 @@ export function ActionEditor() {
   if (!d) return <p class="hint">Scegli o crea un profilo.</p>;
 
   const isKey = s.selection.kind === 'key';
-  const slots: Slot[] = isKey ? ['tap', 'hold', 'fn'] : ['cw', 'ccw', 'click'];
+  const slots: Slot[] = isKey ? ['tap', 'hold', 'fn'] : ['cw', 'ccw'];
   const slot = slots.includes(s.slot) ? s.slot : slots[0];
   const key = s.selection.kind === 'key' ? d.keys[s.selection.index] : null;
   const action = currentAction({ ...s, slot });
@@ -46,6 +46,7 @@ export function ActionEditor() {
         })}
       </div>
 
+      {!isKey && <p class="hint">Il pulsante della manopola cambia profilo e non si configura: click = successivo, pressione lunga = precedente. Qui imposti solo la rotazione.</p>}
       {slot === 'hold' && <p class="hint">Se imposti “Pressione lunga”, il tocco scatta al rilascio e la pressione lunga dopo 0,4 s.</p>}
       {slot === 'fn' && <p class="hint">Si attiva tenendo premuta la manopola e premendo questo tasto.</p>}
 

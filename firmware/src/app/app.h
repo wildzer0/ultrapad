@@ -84,6 +84,13 @@ class App : public ExecHost, public ProtocolHost {
    * profile selector keeps working and is shown by the LED instead.
    */
   void set_display_present(bool present) { display_present_ = present; }
+  /**
+   * Make the encoder BUTTON a fixed "profile" control (default false = old behaviour):
+   * click = next profile, long press = previous profile (both wrap around). The click action
+   * of the profile is then ignored, and press+rotate (selector) / long press (menu) are off.
+   * Rotation keeps its per-profile actions. See cfg::kEncoderButtonSelectsProfile.
+   */
+  void set_encoder_button_profiles(bool on) { enc_button_profiles_ = on; }
   Screen screen() const { return snap_.screen; }
   bool busy() const { return exec_.busy(); }
 
@@ -101,6 +108,7 @@ class App : public ExecHost, public ProtocolHost {
 
   bool activate_index(uint8_t index);
   void apply_pending_switch();
+  void step_profile(int dir);
   void apply_settings();
   void show_toast(const char* text);
   void push_event(const HostEvent& e);
@@ -117,6 +125,7 @@ class App : public ExecHost, public ProtocolHost {
   Profile active_;
   int active_index_ = 0;
   bool display_present_ = true;
+  bool enc_button_profiles_ = false;
 
   GestureEngine gestures_;
   Executor exec_;
