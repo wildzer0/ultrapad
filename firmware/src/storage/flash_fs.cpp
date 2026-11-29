@@ -15,6 +15,7 @@
 
 namespace {
 
+// The file system lives in the LAST kFsSize bytes of the flash; the firmware image is far below it.
 constexpr uint32_t kFsOffset = PICO_FLASH_SIZE_BYTES - kFsSize;
 constexpr uint32_t kBlock = FLASH_SECTOR_SIZE;  // 4096
 
@@ -25,17 +26,22 @@ int g_flash_rc = 0;
 int g_last_error = 0;
 
 // Static buffers: littlefs never calls malloc (LFS_NO_MALLOC).
+// littlefs needs a read cache, a program cache, a lookahead bitmap and one cache per open file. They are
+// all static (build flag LFS_NO_MALLOC): no heap anywhere in the firmware.
 uint8_t g_read_buf[256];
 uint8_t g_prog_buf[256];
 alignas(4) uint8_t g_lookahead[32];
 uint8_t g_file_buf[256];
 
+// Parameters handed to the flash routines through flash_safe_execute (they take one void*).
 struct FlashOp {
   uint32_t offset;
   const uint8_t* data;
   size_t size;
 };
 
+// Run inside flash_safe_execute(): interrupts are off on this core and the other core is paused, so
+// nothing executes from flash while it is being erased/programmed.
 void do_erase(void* p) {
   const FlashOp* op = static_cast<const FlashOp*>(p);
   flash_range_erase(op->offset, op->size);
@@ -45,10 +51,13 @@ void do_program(void* p) {
   flash_range_program(op->offset, op->data, op->size);
 }
 
+// Reads are plain memory reads: the flash is memory-mapped at XIP_BASE.
 int cb_read(const lfs_config*, lfs_block_t block, lfs_off_t off, void* buf, lfs_size_t size) {
   std::memcpy(buf, reinterpret_cast<const void*>(XIP_BASE + kFsOffset + block * kBlock + off), size);
   return 0;
 }
+// Program/erase go through flash_safe_execute with a 1 s timeout. If it fails (e.g. core 1 is not
+// a lockout victim yet) the error is remembered for last_error() and littlefs gets LFS_ERR_IO.
 int cb_prog(const lfs_config*, lfs_block_t block, lfs_off_t off, const void* buf, lfs_size_t size) {
   FlashOp op{kFsOffset + block * kBlock + off, static_cast<const uint8_t*>(buf), size};
   const int rc = flash_safe_execute(do_program, &op, 1000);
@@ -67,10 +76,13 @@ int cb_erase(const lfs_config*, lfs_block_t block) {
   }
   return rc == PICO_OK ? 0 : LFS_ERR_IO;
 }
+// Nothing is buffered below littlefs, so there is nothing to flush.
 int cb_sync(const lfs_config*) { return 0; }
 
 lfs_config g_cfg;  // filled by setup_cfg() (all other fields stay zero = littlefs defaults)
 
+// littlefs geometry: 4 KB erase blocks, 256-byte pages, 500 erase cycles before it moves a block
+// (wear levelling), small caches to save RAM.
 void setup_cfg() {
   std::memset(&g_cfg, 0, sizeof(g_cfg));
   g_cfg.read = cb_read;
@@ -98,6 +110,7 @@ lfs_file_config file_cfg() {
 
 }  // namespace
 
+// Mount; on a blank or corrupt area format it once and retry. Creates /profiles (fails harmlessly if present).
 bool FlashFs::mount() {
   setup_cfg();
   if (lfs_mount(&g_lfs, &g_cfg) != 0) {
@@ -118,6 +131,7 @@ int FlashFs::read(const char* path, char* buf, size_t cap) {
   return n < 0 ? -1 : static_cast<int>(n);
 }
 
+// Why the last write failed: see flash_fs.h for the code format (stage*1000 + |error|).
 int FlashFs::last_error() const { return g_last_error; }
 
 /** Record why a write failed: a flash-level failure wins over the littlefs code it caused. */
@@ -130,6 +144,8 @@ static int fail(int stage, int code) {
   return g_last_error;
 }
 
+// Replace a whole file. LFS_O_TRUNC + close commits it: littlefs writes copy-on-write, so a power cut
+// leaves either the old or the new content, never a mix.
 bool FlashFs::write(const char* path, const char* data, size_t len) {
   g_flash_stage = 0;
   g_flash_rc = 0;

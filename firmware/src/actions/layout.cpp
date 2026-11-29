@@ -6,14 +6,17 @@
 
 namespace {
 
+// HID modifier bit for (left) Shift; kModAltGr comes from layout.h.
 constexpr uint8_t kShift = 0x02;
 
+// One typeable character: the key (HID usage) and the modifiers that produce it on a layout.
 struct Entry {
   uint32_t cp;
   uint8_t mods;
   uint8_t usage;
 };
 
+// Linear search: tables are tiny and this runs only while typing a text (one char per 6 ms).
 bool find(const Entry* t, size_t n, uint32_t cp, KeyStroke* out) {
   for (size_t i = 0; i < n; ++i) {
     if (t[i].cp == cp) {
@@ -26,6 +29,7 @@ bool find(const Entry* t, size_t n, uint32_t cp, KeyStroke* out) {
 #define COUNT(a) (sizeof(a) / sizeof((a)[0]))
 
 // Characters that are the same on every layout we support (letters, digits, white space).
+// Letters, digits and white space are the same on every layout we support.
 bool common(uint32_t cp, KeyStroke* out) {
   if (cp >= 'a' && cp <= 'z') { *out = {0, static_cast<uint8_t>(0x04 + (cp - 'a'))}; return true; }
   if (cp >= 'A' && cp <= 'Z') { *out = {kShift, static_cast<uint8_t>(0x04 + (cp - 'A'))}; return true; }
@@ -38,6 +42,7 @@ bool common(uint32_t cp, KeyStroke* out) {
 }
 
 // US layout (ANSI): symbols.
+// US (ANSI) layout symbols. Each row is a pair: the plain and the shifted character of a key.
 const Entry kUs[] = {
     {'!', kShift, 0x1E}, {'@', kShift, 0x1F}, {'#', kShift, 0x20}, {'$', kShift, 0x21},
     {'%', kShift, 0x22}, {'^', kShift, 0x23}, {'&', kShift, 0x24}, {'*', kShift, 0x25},
@@ -50,6 +55,8 @@ const Entry kUs[] = {
 };
 
 // Italian layout, symbols that exist on both Windows and macOS (no AltGr / Option needed).
+// Italian layout symbols shared by Windows and macOS (no AltGr / Option needed). Usage 0x64 is the
+// extra key next to left Shift on ISO keyboards (< >).
 const Entry kItBase[] = {
     {'!', kShift, 0x1E}, {'"', kShift, 0x1F}, {0xA3 /*£*/, kShift, 0x20}, {'$', kShift, 0x21},
     {'%', kShift, 0x22}, {'&', kShift, 0x23}, {'/', kShift, 0x24},
@@ -66,6 +73,7 @@ const Entry kItBase[] = {
 };
 
 // Italian Windows layout: symbols that need AltGr.
+// Italian Windows symbols that need AltGr (right Alt). Verify ` and ~ on a real PC (test-hardware.md).
 const Entry kItWinAltGr[] = {
     {'\\', 0, 0x35},  {'|', kShift, 0x35},
     {'[', kModAltGr, 0x2F},  {'{', kModAltGr | kShift, 0x2F},
@@ -77,6 +85,9 @@ const Entry kItWinAltGr[] = {
 
 }  // namespace
 
+// Which key press types the Unicode code point `cp` on `layout`. Returns false if it cannot be
+// typed there: the macro runner then skips the character. To add a layout: add its tables above,
+// a Layout enum value (layout.h), the "layout" names in storage/settings.cpp, the web app Settings.
 bool char_to_stroke(Layout layout, uint32_t cp, KeyStroke* out) {
   if (common(cp, out)) return true;
   switch (layout) {
@@ -92,6 +103,8 @@ bool char_to_stroke(Layout layout, uint32_t cp, KeyStroke* out) {
   return false;
 }
 
+// Decode one UTF-8 sequence. Malformed input yields U+FFFD and consumes ONE byte, so a bad byte
+// can never make the text runner loop or skip valid characters.
 size_t utf8_next(const char* s, size_t n, uint32_t* cp) {
   if (n == 0) { *cp = 0; return 0; }
   const uint8_t c = static_cast<uint8_t>(s[0]);

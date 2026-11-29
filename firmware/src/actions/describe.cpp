@@ -7,6 +7,8 @@
 #include <cstdio>
 #include <cstring>
 
+// Short human text of an action ("PRIMARY+SHIFT+P", "click left", "profile next"...), used by the Test
+// and Map screens. `p` supplies the string pool for text/profile targets.
 void describe_action(const Action& a, const Profile& p, char* buf, size_t cap) {
   if (cap == 0) return;
   switch (a.type) {
@@ -16,6 +18,7 @@ void describe_action(const Action& a, const Profile& p, char* buf, size_t cap) {
     case ActionType::Keys: {
       size_t n = 0;
       buf[0] = '\0';
+      // Append with a '+' separator; snprintf's size argument is clamped so it can never overrun buf.
       auto add = [&](const char* s) {
         n += static_cast<size_t>(std::snprintf(buf + n, n < cap ? cap - n : 0, "%s%s", n ? "+" : "", s));
       };

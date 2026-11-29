@@ -18,6 +18,9 @@ struct Named {
 };
 
 // Keys that are not letters, digits or F1..F24 (those are computed).
+// Names accepted in a "keys" combo, with their USB HID keyboard usage (page 0x07). The FIRST entry of
+// a usage is its canonical name (key_name() prints it back); later ones are aliases. To support a
+// new key add it here and to webapp/src/model/keys.ts (NAMED_KEYS and codeToKeyName).
 const Named kNamedKeys[] = {
     {"ENTER", 0x28},     {"RETURN", 0x28},   {"ESC", 0x29},        {"ESCAPE", 0x29},
     {"BACKSPACE", 0x2A}, {"TAB", 0x2B},      {"SPACE", 0x2C},      {"MINUS", 0x2D},
@@ -30,6 +33,7 @@ const Named kNamedKeys[] = {
     {"MENU", 0x65},      {"NONUSBACKSLASH", 0x64},
 };
 
+// Modifier names. PRIMARY is a placeholder resolved at press time by resolve_mods().
 const Named kModifierNames[] = {
     {"CTRL", kModCtrl},   {"CONTROL", kModCtrl}, {"SHIFT", kModShift}, {"ALT", kModAlt},
     {"OPTION", kModAlt},  {"GUI", kModGui},      {"CMD", kModGui},     {"WIN", kModGui},
@@ -41,13 +45,16 @@ struct Media {
   uint16_t usage;
 };
 
+// Consumer-control usages (page 0x0C): media keys, volume, screen brightness of the host.
 const Media kMediaCodes[] = {
     {"VOL_UP", 0xE9},    {"VOL_DOWN", 0xEA}, {"MUTE", 0xE2},        {"PLAY_PAUSE", 0xCD},
     {"NEXT", 0xB5},      {"PREV", 0xB6},     {"BRIGHT_UP", 0x6F},   {"BRIGHT_DOWN", 0x70},
 };
 
+// ASCII-only upper-casing: names are case-insensitive, and no <cctype>/locale dependency.
 char upper(char c) { return (c >= 'a' && c <= 'z') ? static_cast<char>(c - 'a' + 'A') : c; }
 
+// Compare a (not NUL-terminated) token with an UPPER-CASE name.
 bool equals_ci(const char* a, size_t alen, const char* b) {
   if (std::strlen(b) != alen) return false;
   for (size_t i = 0; i < alen; ++i) {
@@ -58,6 +65,8 @@ bool equals_ci(const char* a, size_t alen, const char* b) {
 
 }  // namespace
 
+// Letters and digits map arithmetically (A=0x04.., 1=0x1E.., 0=0x27, note the 0 is after 9);
+// F1-F12 are 0x3A-0x45 and F13-F24 are 0x68-0x73; everything else is in kNamedKeys.
 bool lookup_key(const char* name, size_t len, uint8_t* usage) {
   if (len == 0) return false;
   const char c = upper(name[0]);
@@ -95,6 +104,9 @@ bool lookup_media(const char* name, size_t len, uint16_t* usage) {
   return false;
 }
 
+// Split "PRIMARY+SHIFT+P" on '+': modifiers are OR-ed, other tokens become keys (up to
+// kMaxComboKeys). Any unknown or empty token rejects the whole combo, and modifiers alone are not
+// an action. The special token PLUS is the '+' character (EQUAL key; needs Shift on a US layout).
 bool parse_combo(const char* s, size_t len, KeyCombo* out) {
   KeyCombo r;
   size_t start = 0;
@@ -126,6 +138,7 @@ bool parse_combo(const char* s, size_t len, KeyCombo* out) {
   return true;
 }
 
+// Reverse of lookup_key(): used by describe_action() for the test screen and logs.
 void key_name(uint8_t usage, char* buf, size_t cap) {
   if (cap == 0) return;
   const char* out = nullptr;
@@ -150,6 +163,7 @@ const char* media_name(uint16_t usage) {
   return "?";
 }
 
+// PRIMARY -> GUI (macOS) or Ctrl (Windows, Linux): this is what makes one profile work on every OS.
 uint8_t resolve_mods(uint8_t mods, HostOs os) {
   if (!(mods & kModPrimary)) return mods;
   const uint8_t base = static_cast<uint8_t>(mods & ~kModPrimary);

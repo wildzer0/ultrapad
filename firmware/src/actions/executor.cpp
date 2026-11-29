@@ -13,6 +13,10 @@ namespace {
 bool reached(uint32_t now, uint32_t t) { return static_cast<int32_t>(now - t) >= 0; }
 }  // namespace
 
+// Keyboard report = union of every active source. Each source (a key, the knob, the macro
+// runner) owns its own set of pressed keys, so two physical keys held together both stay down and
+// releasing one never releases the other's keys. HID boot reports hold 6 keys: extra ones are
+// dropped, duplicates are sent once.
 void Executor::send_keyboard() {
   uint8_t mods = 0;
   uint8_t keys[6] = {};
@@ -29,6 +33,7 @@ void Executor::send_keyboard() {
   hid_.keyboard(mods, keys);
 }
 
+// Consumer (media) report: a single usage at a time, the last active source wins.
 void Executor::send_consumer() {
   uint16_t usage = 0;
   for (const Src& s : src_) {
@@ -37,6 +42,8 @@ void Executor::send_consumer() {
   hid_.consumer(usage);
 }
 
+// Mouse buttons are OR-ed across sources; movement fields are always 0 here (scroll is sent
+// as a one-shot report in press()).
 void Executor::send_mouse_buttons() {
   uint8_t b = 0;
   for (const Src& s : src_) {
@@ -45,6 +52,8 @@ void Executor::send_mouse_buttons() {
   hid_.mouse(b, 0, 0);
 }
 
+// Start an action for `source`. Keys/media/mouse-click stay "down" until release(); scroll is a
+// one-shot report; text and sequences hand over to the macro runner (tick()/step()).
 void Executor::press(uint8_t source, const Action& a, uint32_t now_ms) {
   if (source >= kSourceCount) return;
   Src& s = src_[source];
@@ -52,6 +61,7 @@ void Executor::press(uint8_t source, const Action& a, uint32_t now_ms) {
     case ActionType::Keys:
       s = Src();
       s.active = true;
+      // PRIMARY becomes Ctrl or GUI here, according to the OS chosen in the settings.
       s.mods = hidkeys::resolve_mods(a.mods, os_);
       s.nkeys = a.nkeys;
       std::memcpy(s.keys, a.keys, sizeof(s.keys));
@@ -77,6 +87,7 @@ void Executor::press(uint8_t source, const Action& a, uint32_t now_ms) {
       break;
     case ActionType::Text:
     case ActionType::Seq:
+      // Macros are not queued: a second one pressed while the first runs is ignored.
       if (macro_active_ || !profile_) break;  // one macro at a time
       if (a.type == ActionType::Text) {
         solo_ = a;
@@ -86,6 +97,8 @@ void Executor::press(uint8_t source, const Action& a, uint32_t now_ms) {
       }
       break;
     case ActionType::Profile:
+      // Profile switches are only REQUESTED here; App applies them once the executor is idle
+      // (deferred switch), so the profile data a macro reads is never replaced under it.
       host_.switch_profile(static_cast<ProfileTarget>(a.sub),
                            profile_ ? profile_->pool + a.off : nullptr, a.len);
       break;
@@ -95,6 +108,7 @@ void Executor::press(uint8_t source, const Action& a, uint32_t now_ms) {
   }
 }
 
+// Release everything `source` was holding and send only the reports that actually change.
 void Executor::release(uint8_t source) {
   if (source >= kSourceCount || !src_[source].active) return;
   const bool had_keys = src_[source].nkeys > 0 || src_[source].mods;
@@ -106,6 +120,8 @@ void Executor::release(uint8_t source) {
   if (had_buttons) send_mouse_buttons();
 }
 
+// Press now and release after cfg::kTapPulseMs (used for knob rotation and quick taps: the host
+// needs to see the key down for at least one USB poll).
 void Executor::pulse(uint8_t source, const Action& a, uint32_t now_ms) {
   if (source >= kSourceCount) return;
   press(source, a, now_ms);
@@ -115,6 +131,7 @@ void Executor::pulse(uint8_t source, const Action& a, uint32_t now_ms) {
   }
 }
 
+// Panic button: drop every key and abort any macro (profile change, USB suspend).
 void Executor::release_all() {
   macro_active_ = false;
   for (uint8_t i = 0; i < kSourceCount; ++i) {
@@ -126,6 +143,7 @@ void Executor::release_all() {
   send_mouse_buttons();
 }
 
+// Begin stepping through `count` actions starting at `items` (steps of a seq, or a single text).
 void Executor::start_macro(const Action* items, uint16_t count, uint32_t now_ms) {
   items_ = items;
   count_ = count;
@@ -135,6 +153,7 @@ void Executor::start_macro(const Action* items, uint16_t count, uint32_t now_ms)
   macro_active_ = true;
 }
 
+// Call every main-loop iteration: ends pending pulses and advances the running macro.
 void Executor::tick(uint32_t now_ms) {
   for (uint8_t i = 0; i < kSourceCount; ++i) {
     if (pulse_pending_[i] && reached(now_ms, pulse_at_[i])) {
@@ -145,6 +164,12 @@ void Executor::tick(uint32_t now_ms) {
   if (macro_active_ && reached(now_ms, next_at_)) step(now_ms);
 }
 
+// One state-machine step of the macro runner:
+//   Next        -> start the next item (press a key, begin typing a text, wait, switch profile)
+//   ReleaseStep -> release the key/media/button of the previous item, then continue
+//   TextPress   -> press the next typeable character of a text
+//   TextRelease -> release it, wait kTypeIntervalMs, then go on
+// Never blocks: every wait is "do nothing until next_at_", so scanning and USB keep running.
 void Executor::step(uint32_t now_ms) {
   Src& m = src_[kMacroSource];
   switch (phase_) {
@@ -168,6 +193,7 @@ void Executor::step(uint32_t now_ms) {
             next_at_ = now_ms + cfg::kTapPulseMs;
             return;
           }
+          // scroll was already sent by press(): nothing to hold, move on
           break;  // scroll is one-shot
         case ActionType::Text:
           text_ = profile_ ? profile_->pool + a.off : nullptr;
@@ -198,6 +224,7 @@ void Executor::step(uint32_t now_ms) {
         uint32_t cp = 0;
         text_pos_ = static_cast<uint16_t>(text_pos_ + utf8_next(text_ + text_pos_, text_end_ - text_pos_, &cp));
         KeyStroke ks;
+        // Characters the selected layout cannot type (e.g. needing Option on it-mac) are skipped.
         if (!char_to_stroke(layout_, cp, &ks)) continue;  // not typeable here: skip it
         m = Src();
         m.active = true;

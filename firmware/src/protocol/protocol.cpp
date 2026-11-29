@@ -13,10 +13,14 @@
 
 namespace {
 
+// Static buffers: the protocol never allocates. jsmn needs one token per JSON value; a 4 KB profile
+// inside a `put` request needs about 900, 1100 leaves headroom. Not thread-safe: core 0 only.
 constexpr int kMaxTokens = 1100;  // a 4 KB profile inside a request needs ~900
 jsmntok_t g_tok[kMaxTokens];
 char g_file[limits::kMaxProfileBytes + 1];
 
+// Error reply: {"id":..,"ok":false,"error":<code>,"path":<field>,"msg":<text>}.
+// Codes: bad_request, unknown_cmd, not_found, validation, failed, too_large (SPEC.md 7).
 void error(JsonWriter& w, long id, bool has_id, const char* code, const char* msg,
            const char* path = nullptr) {
   w.raw("{");
@@ -29,6 +33,7 @@ void error(JsonWriter& w, long id, bool has_id, const char* code, const char* ms
   w.raw("}");
 }
 
+// Start a success reply WITHOUT the closing brace, so the caller appends its own fields.
 void ok_open(JsonWriter& w, long id) {
   w.raw("{\"id\":");
   w.num(id);
@@ -39,6 +44,11 @@ void color_hex(uint32_t c, char* out) { std::snprintf(out, 8, "#%06X", static_ca
 
 }  // namespace
 
+// One request line in, one reply line out (no trailing newline). The id is echoed so the client can
+// match replies to requests. Every command below follows the same shape: validate the arguments,
+// call the store/host, write the reply. To ADD a command: add a branch here, document it in
+// SPEC.md section 7, and add it to webapp/src/protocol/client.ts, tools/macropad.py and the
+// simulator tests (and bump kProto if it changes the meaning of an existing one).
 size_t Protocol::handle_line(const char* line, size_t len, char* out, size_t cap) {
   JsonWriter w(out, cap);
   jsmn_parser parser;
@@ -54,6 +64,7 @@ size_t Protocol::handle_line(const char* line, size_t len, char* out, size_t cap
   const int idt = v.find(0, "id");
   const bool has_id = idt >= 0 && v.get_int(idt, &id32);
   const long id = id32;
+  // No id, no way to answer: reply anyway with id 0 so the client sees the problem.
   if (!has_id) {
     error(w, 0, false, "bad_request", "id required");
     return w.size();
@@ -106,6 +117,7 @@ size_t Protocol::handle_line(const char* line, size_t len, char* out, size_t cap
     if (pt < 0 || v.copy_string(pt, pid, sizeof(pid)) < 0) {
       error(w, id, true, "bad_request", "profile (id string) required");
     } else {
+      // The stored JSON is sent back verbatim (no re-serialisation), so what the web app wrote is what it reads.
       const int len2 = store_.get_raw(pid, g_file, limits::kMaxProfileBytes);
       if (len2 < 0) {
         error(w, id, true, "not_found", "no such profile");
@@ -118,6 +130,7 @@ size_t Protocol::handle_line(const char* line, size_t len, char* out, size_t cap
     }
 
   // --- put --------------------------------------------------------------------------------
+  // put: parse + validate + save atomically. A rejected profile leaves the stored one untouched.
   } else if (!std::strcmp(cmd, "put")) {
     const int pt = v.find(0, "profile");
     if (pt < 0 || !v.is_object(pt)) {
@@ -155,6 +168,7 @@ size_t Protocol::handle_line(const char* line, size_t len, char* out, size_t cap
   } else if (!std::strcmp(cmd, "order")) {
     const int at = v.find(0, "ids");
     char ids[limits::kMaxProfiles][limits::kIdMax + 1] = {};
+    // order must list EVERY profile exactly once (checked in ProfileStore::set_order).
     bool good = at >= 0 && v.is_array(at) && v.at(at).size <= static_cast<int>(limits::kMaxProfiles);
     uint8_t count = 0;
     if (good) {
@@ -227,6 +241,7 @@ size_t Protocol::handle_line(const char* line, size_t len, char* out, size_t cap
   } else if (!std::strcmp(cmd, "bootloader")) {
     ok_open(w, id);
     w.raw("}");
+    // Reboot into the UF2 bootloader. Only a REQUEST: the CDC layer reboots after the reply is flushed.
     host_.request_bootloader();  // the CDC layer reboots after flushing this reply
 
   } else if (!std::strcmp(cmd, "factory_reset")) {
@@ -244,6 +259,7 @@ size_t Protocol::handle_line(const char* line, size_t len, char* out, size_t cap
     error(w, id, true, "unknown_cmd", cmd);
   }
 
+  // The reply did not fit the output buffer: send a short error instead of a truncated JSON.
   if (w.overflow()) {
     JsonWriter e(out, cap);
     error(e, id, true, "too_large", "response does not fit");

@@ -13,14 +13,18 @@ namespace {
 
 // 4 KB of JSON never needs more than ~900 tokens in practice; 1024 leaves headroom.
 constexpr int kMaxTokens = 1024;
+// Static token array: parsing never allocates. Core 0 only (shared with nothing else, not reentrant).
 jsmntok_t g_tokens[kMaxTokens];
 
+// Parsing context passed down the recursive-descent functions: the JSON view, the profile being filled and where to report the first error.
 struct Ctx {
   JsonView* v;
   Profile* p;
   ParseError* err;
 };
 
+// Record the FIRST problem (JSON path + message, e.g. "keys[3].tap.keys: invalid key combination")
+// and return false so callers can `return fail(...)`. The web app shows the path next to the field.
 bool fail(Ctx& c, const char* path, const char* msg) {
   if (c.err) {
     std::snprintf(c.err->path, sizeof(c.err->path), "%s", path);
@@ -46,6 +50,7 @@ bool get_str(Ctx& c, int obj, const char* key, const char* path, char* dst, size
 }
 
 /** Append a string to the pool. @return false if full. */
+// Strings (texts, profile ids) live in one fixed pool inside the Profile; an action stores only offset+length.
 bool pool_add(Profile* p, const char* s, size_t n, uint16_t* off) {
   if (p->pool_used + n > limits::kPoolSize) return false;
   std::memcpy(p->pool + p->pool_used, s, n);
@@ -54,8 +59,11 @@ bool pool_add(Profile* p, const char* s, size_t n, uint16_t* off) {
   return true;
 }
 
+// Forward declaration: seq steps are themselves actions.
 bool parse_action(Ctx& c, int t, const char* path, Action* out, bool in_seq);
 
+// A sequence is stored as a slice of the profile-wide steps[] array (off = first step, len = count).
+// Slots are reserved BEFORE parsing the steps; the limits are 12 steps per seq and kMaxSteps per profile.
 bool parse_seq(Ctx& c, int obj, const char* path, Action* out) {
   const int st = c.v->find(obj, "steps");
   char sub[96];
@@ -80,6 +88,7 @@ bool parse_seq(Ctx& c, int obj, const char* path, Action* out) {
   return true;
 }
 
+// Exactly one of scroll / hscroll / click; scroll values are small signed numbers sent as HID wheel ticks.
 bool parse_mouse(Ctx& c, int obj, const char* path, Action* out) {
   char sub[96];
   int32_t n = 0;
@@ -110,6 +119,9 @@ bool parse_mouse(Ctx& c, int obj, const char* path, Action* out) {
   return true;
 }
 
+// Parse one action object. To ADD an action type: a new branch here, a new ActionType (action.h), a
+// case in Executor::press (and step), describe.cpp, schema/profile.schema.json, the web app model,
+// and the tests. `in_seq` restricts the types: no nested seq, and `delay` only inside a seq.
 bool parse_action(Ctx& c, int t, const char* path, Action* out, bool in_seq) {
   *out = Action();
   if (!c.v->is_object(t)) return fail(c, path, "must be an object");
@@ -204,6 +216,7 @@ bool parse_action(Ctx& c, int t, const char* path, Action* out, bool in_seq) {
 }
 
 /** Optional action field (tap/hold/fn/cw/...) of obj. */
+// A missing tap/hold/fn/cw/ccw/click is simply 'no action' (ActionType::None).
 bool parse_optional_action(Ctx& c, int obj, const char* key, const char* path, Action* out) {
   const int t = c.v->find(obj, key);
   if (t < 0) { *out = Action(); return true; }
@@ -212,6 +225,7 @@ bool parse_optional_action(Ctx& c, int obj, const char* key, const char* path, A
   return parse_action(c, t, sub, out, false);
 }
 
+// "#RRGGBB" -> 0xRRGGBB. Optional; the default colour is kept when absent.
 bool parse_color(Ctx& c, int root, uint32_t* out) {
   const int t = c.v->find(root, "color");
   if (t < 0) return true;  // keep default
@@ -234,6 +248,7 @@ bool parse_color(Ctx& c, int root, uint32_t* out) {
 
 }  // namespace
 
+// Profile ids end up in file names (/profiles/<id>.json), hence the strict character set.
 bool is_valid_profile_id(const char* id, size_t len) {
   if (len < 1 || len > limits::kIdMax) return false;
   for (size_t i = 0; i < len; ++i) {
@@ -251,8 +266,13 @@ int icon_from_name(const char* name, size_t len) {
   return -1;
 }
 
+// Validate a whole profile and convert it into the fixed-size Profile struct (no heap). This is the
+// single gatekeeper: the same rules as schema/profile.schema.json, which the web app uses. A change
+// to one of them must change the other (and the profiles in profiles/ and the tests).
+// Order: size check, JSON syntax, id/name/icon/colour, the 9 keys, the optional encoder.
 bool parse_profile(const char* json, size_t len, Profile* out, ParseError* err) {
   Ctx c{nullptr, out, err};
+  // Reject oversized input before touching the tokenizer.
   if (len > limits::kMaxProfileBytes) return fail(c, "", "profile larger than 4 KB");
 
   *out = Profile();
