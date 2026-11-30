@@ -5,6 +5,8 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Kbd } from '@/components/ui/kbd';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { DEFAULT_COLOR, ICON_GLYPHS, ICONS } from '@/model/profile';
 import {
   activateProfile, askConfirm, discardChanges, duplicateDraft, edit, exportDraft, isDirty, saveDraft, useStore,
 } from '@/store';
@@ -23,6 +25,21 @@ export function ProfileBar() {
         aria-label="Nome del profilo"
         onChange={(e) => edit((p) => (p.name = e.target.value))}
         className="min-w-0 flex-1 rounded-lg border border-transparent bg-transparent px-2 py-1 text-2xl font-semibold tracking-tight outline-none transition-colors hover:border-input focus-visible:border-input focus-visible:bg-card focus-visible:ring-[3px] focus-visible:ring-ring"
+      />
+      <Select value={d.icon ?? 'keyboard'} onValueChange={(v) => edit((p) => (p.icon = v))}>
+        <SelectTrigger aria-label="Icona del profilo" className="w-auto gap-1.5">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {ICONS.map((i) => <SelectItem key={i} value={i}>{ICON_GLYPHS[i]} {i}</SelectItem>)}
+        </SelectContent>
+      </Select>
+      <input
+        type="color"
+        aria-label="Colore del profilo"
+        value={d.color ?? DEFAULT_COLOR}
+        onChange={(e) => edit((p) => (p.color = e.target.value.toUpperCase()))}
+        className="size-9 shrink-0 cursor-pointer rounded-lg border bg-transparent p-0.5"
       />
       {s.draftOnPad && (active ? (
         <Badge variant="success"><Play className="size-2.5 fill-current" />Attivo sul pad</Badge>

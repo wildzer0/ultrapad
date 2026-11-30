@@ -31,6 +31,8 @@ export function newProfile(id: string, name: string): Profile {
   return {
     id,
     name,
+    icon: 'keyboard',
+    color: DEFAULT_COLOR,
     keys: emptyKeys(),
     encoder: { label: '' },
   };

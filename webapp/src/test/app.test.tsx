@@ -22,13 +22,6 @@ afterEach(async () => {
   await disconnect(); // the store is a module singleton: start every test disconnected
 });
 
-/** Text the user can read (libraries inject <style> tags into the page: not part of it). */
-function visibleText(): string {
-  const clone = document.body.cloneNode(true) as HTMLElement;
-  clone.querySelectorAll('style,script').forEach((n) => n.remove());
-  return (clone.textContent ?? '').toLowerCase();
-}
-
 async function openDemo() {
   const user = userEvent.setup();
   render(<App />);
@@ -38,10 +31,9 @@ async function openDemo() {
 }
 
 describe('web app', () => {
-  it('shows the welcome screen first, with no LCD wording anywhere', () => {
+  it('shows the welcome screen first', () => {
     render(<App />);
     expect(screen.getByRole('heading', { name: /configura il tuo ultrapad/i })).toBeTruthy();
-    expect(visibleText()).not.toMatch(/lcd|display|schermo/);
   });
 
   it('connects the demo and lists the default profiles', async () => {
@@ -49,7 +41,7 @@ describe('web app', () => {
     const nav = screen.getByRole('complementary', { name: 'Profili' });
     expect(within(nav).getAllByRole('listitem').length).toBeGreaterThanOrEqual(5);
     expect(getState().link).toBe('on');
-    expect(visibleText()).not.toMatch(/lcd|display|schermo/);
+    expect(screen.getByRole('img', { name: /anteprima del display/i })).toBeTruthy();
   });
 
   it('edits a key name, shows the save bar and saves', async () => {
@@ -63,13 +55,19 @@ describe('web app', () => {
     expect(getState().draft?.keys[0].label).toBe('Prova');
   });
 
-  it('keeps the knob button out of the editor: only rotation is configurable', async () => {
+  it('configures the knob rotation and click', async () => {
     const user = await openDemo();
     await user.click(screen.getByRole('button', { name: 'Manopola' }));
     const tabs = screen.getAllByRole('tab').map((t) => t.textContent);
     expect(tabs.join(' ')).toMatch(/Orario/);
     expect(tabs.join(' ')).toMatch(/Antiorario/);
-    expect(tabs.join(' ')).not.toMatch(/click/i);
+    expect(tabs.join(' ')).toMatch(/Click/);
+  });
+
+  it('lets the user pick an icon and a colour for the profile', async () => {
+    await openDemo();
+    expect(screen.getByRole('combobox', { name: /icona del profilo/i })).toBeTruthy();
+    expect(screen.getByLabelText(/colore del profilo/i)).toBeTruthy();
   });
 
   it('creates a new empty profile as an unsaved draft', async () => {

@@ -15,6 +15,7 @@ const KEY_SLOTS: { slot: Slot; label: string; hint: string }[] = [
 const ENC_SLOTS: { slot: Slot; label: string; hint: string }[] = [
   { slot: 'cw', label: 'Orario', hint: 'Cosa succede ruotando la manopola in senso orario, a ogni scatto.' },
   { slot: 'ccw', label: 'Antiorario', hint: 'Cosa succede ruotando la manopola in senso antiorario, a ogni scatto.' },
+  { slot: 'click', label: 'Click', hint: 'Cosa succede premendo e rilasciando la manopola (meno di 0,6 s, senza ruotare).' },
 ];
 
 export function Editor({ className }: { className?: string }) {
@@ -33,7 +34,7 @@ export function Editor({ className }: { className?: string }) {
     <div className={cn('flex flex-col gap-5', className)}>
       <div>
         <h2 className="text-base font-semibold">{isKey ? `Tasto ${index + 1}` : 'Manopola'}</h2>
-        <p className="text-xs text-muted-foreground">{isKey ? 'Scegli cosa fa questo tasto.' : 'La rotazione è configurabile; il pulsante cambia profilo.'}</p>
+        <p className="text-xs text-muted-foreground">{isKey ? 'Scegli cosa fa questo tasto.' : 'Rotazione e click sono configurabili. Premi e ruota per cambiare profilo.'}</p>
       </div>
 
       {key && (
@@ -49,7 +50,7 @@ export function Editor({ className }: { className?: string }) {
       <Tabs value={slot.slot} onValueChange={(v) => setSlot(v as Slot)}>
         <TabsList aria-label="Quando">
           {slots.map((x) => {
-            const a = isKey ? key?.[x.slot as 'tap' | 'hold' | 'fn'] : d.encoder?.[x.slot as 'cw' | 'ccw'];
+            const a = isKey ? key?.[x.slot as 'tap' | 'hold' | 'fn'] : d.encoder?.[x.slot as 'cw' | 'ccw' | 'click'];
             const set = a && a.type !== 'none';
             return (
               <TabsTrigger key={x.slot} value={x.slot}>

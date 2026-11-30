@@ -47,6 +47,7 @@ function Row({ meta, open, active }: { meta: ProfileMeta; open: boolean; active:
         aria-current={open ? 'true' : undefined}
         className="flex min-w-0 flex-1 items-center gap-2 py-2 text-left outline-none focus-visible:underline"
       >
+        <span className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: meta.color }} aria-hidden="true" />
         <span className={cn('truncate text-sm', open ? 'font-semibold' : 'font-medium')}>{meta.name}</span>
         {active && <Badge variant="success"><Play className="size-2.5 fill-current" />attivo</Badge>}
       </button>

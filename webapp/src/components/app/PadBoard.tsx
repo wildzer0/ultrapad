@@ -1,6 +1,8 @@
 /** The pad drawn as it is: 3x3 keys and the knob. Click a key to edit it. */
 import { Layers3, RotateCcw, RotateCw } from 'lucide-react';
 
+import { DisplayPreview } from '@/components/app/DisplayPreview';
+
 import { Switch } from '@/components/ui/switch';
 import { summary, typeMeta } from '@/lib/actionMeta';
 import { cn } from '@/lib/utils';
@@ -106,8 +108,10 @@ export function PadBoard() {
 
       <p className="mx-auto flex max-w-[560px] items-center gap-2 text-xs text-muted-foreground">
         <Layers3 className="size-3.5 shrink-0" />
-        Il pulsante della manopola cambia profilo: un click per il successivo, premuto a lungo per il precedente.
+        Tieni premuta la manopola e ruotala per scegliere il profilo; rilasciando lo attivi. Una pressione lunga senza ruotare apre il menu del display.
       </p>
+
+      <DisplayPreview />
     </section>
   );
 }

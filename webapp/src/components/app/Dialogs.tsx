@@ -11,11 +11,15 @@ import { CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, C
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useTheme } from '@/lib/theme';
-import type { HostLayout, HostOs } from '@/model/types';
+import type { HostLayout, HostOs, Settings } from '@/model/types';
 import {
   askConfirm, createProfile, deleteProfile, exportBackup, exportDraft, factoryReset, guard, importFile, isDirty,
   rebootToBootloader, resolveNav, saveDraft, selectProfile, setDialog, updateSettings, useStore,
 } from '@/store';
+
+/** Allowed values for the display-off timeout, in seconds (0 = never): same steps as the firmware. */
+const OFF_STEPS = [0, 60, 120, 300, 600, 1800];
+const secs = (v: number) => (v === 0 ? 'mai' : v >= 60 ? `${v / 60} min` : `${v} s`);
 
 const RELEASES = 'https://github.com/wildzer0/ultrapad/releases';
 
@@ -26,7 +30,7 @@ export function SettingsDialog() {
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Impostazioni</DialogTitle>
-          <DialogDescription>Dicono al pad com’è fatto il tuo computer, così scorciatoie e testi escono giusti.</DialogDescription>
+          <DialogDescription>Dicono al pad com’è fatto il tuo computer, così scorciatoie e testi escono giusti, e come si comporta il display.</DialogDescription>
         </DialogHeader>
         {s.settings && (
           <div className="flex flex-col gap-5">
@@ -53,6 +57,39 @@ export function SettingsDialog() {
                 </SelectContent>
               </Select>
               <p className="text-xs text-muted-foreground">Serve alle azioni “Testo”: lo stesso carattere si scrive con tasti diversi.</p>
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="home">Schermata Home del display</Label>
+              <Select value={s.settings.home} onValueChange={(v) => void updateSettings({ home: v as Settings['home'] })}>
+                <SelectTrigger id="home"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="icon">Icona e nome</SelectItem>
+                  <SelectItem value="name">Solo nome</SelectItem>
+                  <SelectItem value="icon-large">Icona grande</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="rotation">Rotazione del display</Label>
+              <Select value={String(s.settings.rotation)} onValueChange={(v) => void updateSettings({ rotation: Number(v) as 0 | 180 })}>
+                <SelectTrigger id="rotation"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="0">0°</SelectItem>
+                  <SelectItem value="180">180°</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="off">Display spento dopo</Label>
+              <Select value={String(s.settings.off_s)} onValueChange={(v) => void updateSettings({ off_s: Number(v) })}>
+                <SelectTrigger id="off"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {OFF_STEPS.map((v) => <SelectItem key={v} value={String(v)}>{secs(v)}</SelectItem>)}
+                </SelectContent>
+              </Select>
+              <p className="text-xs text-muted-foreground">
+                Il modulo non ha il pin della retroilluminazione: la luminosità non si regola e non c’è attenuazione, solo lo spegnimento.
+              </p>
             </div>
           </div>
         )}
@@ -120,6 +157,7 @@ export function FirmwareDialog() {
           <summary className="cursor-pointer text-muted-foreground">Il pad non risponde?</summary>
           <ul className="mt-2 list-disc space-y-1 pl-5 text-muted-foreground">
             <li>Tieni <b className="text-foreground">premuta la manopola</b> mentre colleghi il cavo USB: entra comunque in modalità aggiornamento.</li>
+            <li>Sul pad: pressione lunga sulla manopola → <i>Settings</i> → <i>Update FW</i> (due click).</li>
             <li>Ultima risorsa: apri il case e tieni premuto BOOTSEL mentre colleghi l’USB.</li>
           </ul>
         </details>
