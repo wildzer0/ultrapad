@@ -28,16 +28,16 @@ constexpr uint8_t kKeyCount = 9;
 constexpr uint8_t kKeyPins[kKeyCount] = {2, 1, 0, 5, 4, 3, 14, 7, 6};
 
 // Rotary encoder (KY-040 module, EC11). Switches pull the GPIO to GND.
-constexpr uint8_t kEncoderPinA = 20;   ///< CLK
-constexpr uint8_t kEncoderPinB = 21;   ///< DT
+constexpr uint8_t kEncoderPinA  = 20;  ///< CLK
+constexpr uint8_t kEncoderPinB  = 21;  ///< DT
 constexpr uint8_t kEncoderPinSw = 22;  ///< push button
 
 // GC9A01 round display on SPI1 (used by the LCD core, phase 3).
-constexpr uint8_t kLcdPinDc = 8;
-constexpr uint8_t kLcdPinCs = 9;
-constexpr uint8_t kLcdPinSck = 10;
-constexpr uint8_t kLcdPinMosi = 11;
-constexpr uint8_t kLcdPinRst = 12;
+constexpr uint8_t kLcdPinDc        = 8;
+constexpr uint8_t kLcdPinCs        = 9;
+constexpr uint8_t kLcdPinSck       = 10;
+constexpr uint8_t kLcdPinMosi      = 11;
+constexpr uint8_t kLcdPinRst       = 12;
 constexpr uint8_t kLcdPinBacklight = 13;  ///< PWM brightness (only if kLcdHasBacklightPin)
 
 /**
@@ -58,7 +58,8 @@ constexpr bool kLcdEnabled = true;  // new module fitted (2026-11-30); set false
  * SPI clock of the display. The GC9A01 accepts 40+ MHz, but hand-soldered flying wires do not:
  * corrupted pixels (coloured vertical lines) show up. Start low; raise it step by step.
  */
-constexpr uint32_t kLcdSpiHz = 10 * 1000 * 1000;  // worked on these wires before; if coloured vertical lines appear, go back to 4 MHz
+constexpr uint32_t kLcdSpiHz =
+	10 * 1000 * 1000;  // worked on these wires before; if coloured vertical lines appear, go back to 4 MHz
 
 /**
  * Diagnostic: when true the LCD core skips LVGL and just draws a fixed test pattern (four
@@ -76,9 +77,9 @@ constexpr bool kLcdSelfTest = false;
 constexpr bool kEncoderButtonSelectsProfile = false;  // display fitted: full gestures (selector, menu)
 
 /** Blink the on-board LED N times when profile N (1-based) becomes active, and at power-up. */
-constexpr bool kProfileBlinkEnabled = true;
-constexpr uint32_t kProfileBlinkOnMs = 120;
-constexpr uint32_t kProfileBlinkOffMs = 220;
+constexpr bool     kProfileBlinkEnabled = true;
+constexpr uint32_t kProfileBlinkOnMs    = 120;
+constexpr uint32_t kProfileBlinkOffMs   = 220;
 
 /** Blink the on-board LED to show the firmware is alive. Off by default (it is distracting). */
 constexpr bool kHeartbeatEnabled = false;
@@ -104,13 +105,13 @@ constexpr bool kEncoderInvert = true;  // verified: this wiring reported clockwi
 // Timing (milliseconds)
 // ---------------------------------------------------------------------------
 
-constexpr uint32_t kScanPeriodMs = 1;          ///< input scan period
-constexpr uint32_t kDebounceMs = 5;            ///< a level must be stable this long
-constexpr uint32_t kBootSettleMs = 5;          ///< wait after enabling pull-ups at boot
-constexpr uint32_t kHeartbeatPeriodMs = 500;   ///< LED toggle period
+constexpr uint32_t kScanPeriodMs       = 1;    ///< input scan period
+constexpr uint32_t kDebounceMs         = 5;    ///< a level must be stable this long
+constexpr uint32_t kBootSettleMs       = 5;    ///< wait after enabling pull-ups at boot
+constexpr uint32_t kHeartbeatPeriodMs  = 500;  ///< LED toggle period
 constexpr uint32_t kEncoderLongPressMs = 600;  ///< encoder held this long (no rotation) = menu
-constexpr uint32_t kKeyHoldMs = 400;           ///< key held this long = `hold` action (if defined)
-constexpr uint32_t kTapPulseMs = 20;           ///< minimum press length of a quick tap
-constexpr uint32_t kTypeIntervalMs = 6;        ///< delay between key press/release when typing text
+constexpr uint32_t kKeyHoldMs          = 400;  ///< key held this long = `hold` action (if defined)
+constexpr uint32_t kTapPulseMs         = 20;   ///< minimum press length of a quick tap
+constexpr uint32_t kTypeIntervalMs     = 6;    ///< delay between key press/release when typing text
 
 }  // namespace cfg

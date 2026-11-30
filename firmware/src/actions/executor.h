@@ -32,92 +32,92 @@
 
 /** Where HID reports go. Implemented by the USB layer (device) or a recorder (tests). */
 class HidSink {
- public:
-  virtual ~HidSink() = default;
-  /** Full keyboard state: modifier byte and up to 6 pressed usages (0 = empty). */
-  virtual void keyboard(uint8_t mods, const uint8_t keys[6]) = 0;
-  /** Consumer-control usage currently active (0 = released). */
-  virtual void consumer(uint16_t usage) = 0;
-  /** Mouse state: button bitmask and relative wheel / pan for this report. */
-  virtual void mouse(uint8_t buttons, int8_t wheel, int8_t pan) = 0;
+public:
+	virtual ~HidSink() = default;
+	/** Full keyboard state: modifier byte and up to 6 pressed usages (0 = empty). */
+	virtual void keyboard(uint8_t mods, const uint8_t keys[6]) = 0;
+	/** Consumer-control usage currently active (0 = released). */
+	virtual void consumer(uint16_t usage) = 0;
+	/** Mouse state: button bitmask and relative wheel / pan for this report. */
+	virtual void mouse(uint8_t buttons, int8_t wheel, int8_t pan) = 0;
 };
 
 /** Receives requests the executor cannot perform itself. */
 class ExecHost {
- public:
-  virtual ~ExecHost() = default;
-  /** Switch profile. `id`/`len` are valid only for ProfileTarget::ById. */
-  virtual void switch_profile(ProfileTarget target, const char* id, size_t len) = 0;
+public:
+	virtual ~ExecHost() = default;
+	/** Switch profile. `id`/`len` are valid only for ProfileTarget::ById. */
+	virtual void switch_profile(ProfileTarget target, const char* id, size_t len) = 0;
 };
 
 class Executor {
- public:
-  static constexpr uint8_t kEncoderSource = 9;
-  static constexpr uint8_t kMacroSource = 10;
-  static constexpr uint8_t kSourceCount = 11;
+public:
+	static constexpr uint8_t kEncoderSource = 9;
+	static constexpr uint8_t kMacroSource   = 10;
+	static constexpr uint8_t kSourceCount   = 11;
 
-  Executor(HidSink& hid, ExecHost& host) : hid_(hid), host_(host) {}
+	Executor(HidSink& hid, ExecHost& host) : hid_(hid), host_(host) {}
 
-  /** Select the profile whose pool/steps Text and Seq actions read, plus OS and layout. */
-  void set_context(const Profile* profile, hidkeys::HostOs os, Layout layout) {
-    profile_ = profile;
-    os_ = os;
-    layout_ = layout;
-  }
+	/** Select the profile whose pool/steps Text and Seq actions read, plus OS and layout. */
+	void set_context(const Profile* profile, hidkeys::HostOs os, Layout layout) {
+		profile_ = profile;
+		os_      = os;
+		layout_  = layout;
+	}
 
-  /** Start an action held by `source` (key index or kEncoderSource). */
-  void press(uint8_t source, const Action& a, uint32_t now_ms);
-  /** End whatever `source` was holding. Safe to call when it holds nothing. */
-  void release(uint8_t source);
-  /** press() now and release() after kTapPulseMs (used for encoder detents). */
-  void pulse(uint8_t source, const Action& a, uint32_t now_ms);
+	/** Start an action held by `source` (key index or kEncoderSource). */
+	void press(uint8_t source, const Action& a, uint32_t now_ms);
+	/** End whatever `source` was holding. Safe to call when it holds nothing. */
+	void release(uint8_t source);
+	/** press() now and release() after kTapPulseMs (used for encoder detents). */
+	void pulse(uint8_t source, const Action& a, uint32_t now_ms);
 
-  /** Advance pulses and macros. Call every scan. */
-  void tick(uint32_t now_ms);
+	/** Advance pulses and macros. Call every scan. */
+	void tick(uint32_t now_ms);
 
-  /** True while a macro (text/seq) runs: profile switches must wait. */
-  bool busy() const { return macro_active_; }
+	/** True while a macro (text/seq) runs: profile switches must wait. */
+	bool busy() const { return macro_active_; }
 
-  /** Release everything (e.g. USB suspended, profile deleted). */
-  void release_all();
+	/** Release everything (e.g. USB suspended, profile deleted). */
+	void release_all();
 
- private:
-  struct Src {
-    bool active = false;
-    uint8_t mods = 0;
-    uint8_t nkeys = 0;
-    uint8_t keys[hidkeys::kMaxComboKeys] = {};
-    uint16_t consumer = 0;
-    uint8_t buttons = 0;
-  };
-  enum class Phase : uint8_t { Next, ReleaseStep, TextPress, TextRelease };
+private:
+	struct Src {
+		bool     active                       = false;
+		uint8_t  mods                         = 0;
+		uint8_t  nkeys                        = 0;
+		uint8_t  keys[hidkeys::kMaxComboKeys] = {};
+		uint16_t consumer                     = 0;
+		uint8_t  buttons                      = 0;
+	};
+	enum class Phase : uint8_t { Next, ReleaseStep, TextPress, TextRelease };
 
-  void send_keyboard();
-  void send_consumer();
-  void send_mouse_buttons();
-  void start_macro(const Action* items, uint16_t count, uint32_t now_ms);
-  void step(uint32_t now_ms);
+	void send_keyboard();
+	void send_consumer();
+	void send_mouse_buttons();
+	void start_macro(const Action* items, uint16_t count, uint32_t now_ms);
+	void step(uint32_t now_ms);
 
-  HidSink& hid_;
-  ExecHost& host_;
-  const Profile* profile_ = nullptr;
-  hidkeys::HostOs os_ = hidkeys::HostOs::Win;
-  Layout layout_ = Layout::Us;
+	HidSink&        hid_;
+	ExecHost&       host_;
+	const Profile*  profile_ = nullptr;
+	hidkeys::HostOs os_      = hidkeys::HostOs::Win;
+	Layout          layout_  = Layout::Us;
 
-  Src src_[kSourceCount];
-  // Pending automatic releases for pulse().
-  bool pulse_pending_[kSourceCount] = {};
-  uint32_t pulse_at_[kSourceCount] = {};
+	Src src_[kSourceCount];
+	// Pending automatic releases for pulse().
+	bool     pulse_pending_[kSourceCount] = {};
+	uint32_t pulse_at_[kSourceCount]      = {};
 
-  // Macro runner
-  bool macro_active_ = false;
-  Action solo_;               // storage for a top-level text action
-  const Action* items_ = nullptr;
-  uint16_t count_ = 0;
-  uint16_t index_ = 0;
-  Phase phase_ = Phase::Next;
-  uint32_t next_at_ = 0;
-  uint16_t text_pos_ = 0;
-  uint16_t text_end_ = 0;
-  const char* text_ = nullptr;
+	// Macro runner
+	bool          macro_active_ = false;
+	Action        solo_;  // storage for a top-level text action
+	const Action* items_    = nullptr;
+	uint16_t      count_    = 0;
+	uint16_t      index_    = 0;
+	Phase         phase_    = Phase::Next;
+	uint32_t      next_at_  = 0;
+	uint16_t      text_pos_ = 0;
+	uint16_t      text_end_ = 0;
+	const char*   text_     = nullptr;
 };

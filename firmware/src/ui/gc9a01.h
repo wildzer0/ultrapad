@@ -13,7 +13,7 @@
 
 namespace gc9a01 {
 
-constexpr int kWidth = 240;
+constexpr int kWidth  = 240;
 constexpr int kHeight = 240;
 
 /** Initialise pins, SPI, DMA and the controller. Blocks ~150 ms. */

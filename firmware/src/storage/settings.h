@@ -20,17 +20,17 @@
 #include "storage/storage.h"
 
 struct Settings {
-  hidkeys::HostOs os = hidkeys::HostOs::Win;
-  Layout layout = Layout::Us;
-  uint8_t brightness = 80;   ///< percent, 5..100
-  uint16_t dim_s = 30;       ///< seconds of inactivity before dimming (0 = never)
-  uint16_t off_s = 120;      ///< seconds before the display turns off (0 = never)
-  uint16_t rotation = 0;     ///< display rotation in degrees: 0 or 180
-  uint8_t home_style = 0;    ///< 0 = icon + name, 1 = name only, 2 = large icon
-  char active[limits::kIdMax + 1] = {};
-  char order[limits::kMaxProfiles][limits::kIdMax + 1] = {};
-  uint8_t norder = 0;
-  bool dirty = false;        ///< set when something changed and must be saved
+	hidkeys::HostOs os                         = hidkeys::HostOs::Win;
+	Layout          layout                     = Layout::Us;
+	uint8_t         brightness                 = 80;   ///< percent, 5..100
+	uint16_t        dim_s                      = 30;   ///< seconds of inactivity before dimming (0 = never)
+	uint16_t        off_s                      = 120;  ///< seconds before the display turns off (0 = never)
+	uint16_t        rotation                   = 0;    ///< display rotation in degrees: 0 or 180
+	uint8_t         home_style                 = 0;    ///< 0 = icon + name, 1 = name only, 2 = large icon
+	char            active[limits::kIdMax + 1] = {};
+	char            order[limits::kMaxProfiles][limits::kIdMax + 1] = {};
+	uint8_t         norder                                          = 0;
+	bool            dirty = false;  ///< set when something changed and must be saved
 };
 
 /** Serialise to JSON. @return length written, or -1 if cap is too small. */
@@ -42,8 +42,7 @@ int settings_to_json(const Settings& s, char* out, size_t cap);
  * (used when loading from flash, not for web app updates).
  * @return false on invalid JSON or an out-of-range value; `s` is unchanged then.
  */
-bool settings_apply_json(Settings* s, const char* json, size_t len, bool include_order,
-                         char* err, size_t err_cap);
+bool settings_apply_json(Settings* s, const char* json, size_t len, bool include_order, char* err, size_t err_cap);
 
 /** Load /settings.json (defaults if missing or broken). */
 void settings_load(Storage& fs, Settings* s);

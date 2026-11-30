@@ -10,9 +10,9 @@
 #include <cstddef>
 
 struct DefaultProfile {
-  const char* json;  ///< minified profile JSON
-  size_t len;
+	const char* json;  ///< minified profile JSON
+	size_t      len;
 };
 
 extern const DefaultProfile kDefaultProfiles[];
-extern const unsigned kDefaultProfileCount;
+extern const unsigned       kDefaultProfileCount;

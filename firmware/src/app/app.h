@@ -31,127 +31,127 @@
 #include "storage/settings.h"
 
 class App : public ExecHost, public ProtocolHost {
- public:
-  App(Storage& fs, HidSink& hid);
+public:
+	App(Storage& fs, HidSink& hid);
 
-  /** Load settings and profiles, activate the saved profile. Call once at boot. */
-  void init(uint32_t now_ms);
+	/** Load settings and profiles, activate the saved profile. Call once at boot. */
+	void init(uint32_t now_ms);
 
-  // --- inputs (already debounced) --------------------------------------------------------
-  void on_key(uint8_t index, bool down, uint32_t now_ms);
-  void on_encoder_rotate(int8_t dir, uint32_t now_ms);
-  void on_encoder_button(bool down, uint32_t now_ms);
-  /** Call every scan: timeouts, macros, power state, deferred saves. */
-  void tick(uint32_t now_ms);
+	// --- inputs (already debounced) --------------------------------------------------------
+	void on_key(uint8_t index, bool down, uint32_t now_ms);
+	void on_encoder_rotate(int8_t dir, uint32_t now_ms);
+	void on_encoder_button(bool down, uint32_t now_ms);
+	/** Call every scan: timeouts, macros, power state, deferred saves. */
+	void tick(uint32_t now_ms);
 
-  // --- environment -------------------------------------------------------------------------
-  void set_usb_suspended(bool suspended) { usb_suspended_ = suspended; }
-  void set_host_connected(bool connected);
+	// --- environment -------------------------------------------------------------------------
+	void set_usb_suspended(bool suspended) { usb_suspended_ = suspended; }
+	void set_host_connected(bool connected);
 
-  // --- outputs -------------------------------------------------------------------------------
-  /** Pop one pending protocol event (key/encoder/profile). */
-  bool pop_event(HostEvent* out);
-  /** True once the web app asked for the bootloader (the main loop reboots after flushing). */
-  bool bootloader_requested() const { return bootloader_requested_; }
-  Protocol& protocol() { return protocol_; }
+	// --- outputs -------------------------------------------------------------------------------
+	/** Pop one pending protocol event (key/encoder/profile). */
+	bool pop_event(HostEvent* out);
+	/** True once the web app asked for the bootloader (the main loop reboots after flushing). */
+	bool      bootloader_requested() const { return bootloader_requested_; }
+	Protocol& protocol() { return protocol_; }
 
-  /** Copy a consistent UI snapshot. Safe to call from core 1. */
-  void read_snapshot(UiSnapshot* out) const;
+	/** Copy a consistent UI snapshot. Safe to call from core 1. */
+	void read_snapshot(UiSnapshot* out) const;
 
-  // --- ExecHost ----------------------------------------------------------------------------
-  void switch_profile(ProfileTarget target, const char* id, size_t len) override;
+	// --- ExecHost ----------------------------------------------------------------------------
+	void switch_profile(ProfileTarget target, const char* id, size_t len) override;
 
-  // --- ProtocolHost ------------------------------------------------------------------------
-  bool activate_profile(const char* id, size_t len) override;
-  void set_remote_test(bool on) override;
-  void request_bootloader() override { bootloader_requested_ = true; }
-  void settings_changed() override;
-  void profiles_changed() override;
-  const char* active_profile_id() override { return active_.id; }
+	// --- ProtocolHost ------------------------------------------------------------------------
+	bool        activate_profile(const char* id, size_t len) override;
+	void        set_remote_test(bool on) override;
+	void        request_bootloader() override { bootloader_requested_ = true; }
+	void        settings_changed() override;
+	void        profiles_changed() override;
+	const char* active_profile_id() override { return active_.id; }
 
-  // --- testing / inspection ------------------------------------------------------------------
-  const Settings& settings() const { return settings_; }
-  const Profile& active_profile() const { return active_; }
-  /** Position of the active profile in the profile list (0-based). Core 0 only. */
-  int active_index() const { return active_index_; }
-  /** True while the profile selector (encoder pressed + rotate) is open. Core 0 only. */
-  bool selector_open() const { return snap_.screen == Screen::Selector; }
-  /** Profile currently highlighted in the selector (0-based). Core 0 only. */
-  int selector_index() const { return snap_.sel_index; }
-  /**
+	// --- testing / inspection ------------------------------------------------------------------
+	const Settings& settings() const { return settings_; }
+	const Profile&  active_profile() const { return active_; }
+	/** Position of the active profile in the profile list (0-based). Core 0 only. */
+	int active_index() const { return active_index_; }
+	/** True while the profile selector (encoder pressed + rotate) is open. Core 0 only. */
+	bool selector_open() const { return snap_.screen == Screen::Selector; }
+	/** Profile currently highlighted in the selector (0-based). Core 0 only. */
+	int selector_index() const { return snap_.sel_index; }
+	/**
    * Tell the app whether a display is fitted (default true). Without one the menu screens are
    * invisible, so a long press must not open them (you would be stuck in a hidden menu); the
    * profile selector keeps working and is shown by the LED instead.
    */
-  void set_display_present(bool present) { display_present_ = present; }
-  /**
+	void set_display_present(bool present) { display_present_ = present; }
+	/**
    * Make the encoder BUTTON a fixed "profile" control (default false = old behaviour):
    * click = next profile, long press = previous profile (both wrap around). The click action
    * of the profile is then ignored, and press+rotate (selector) / long press (menu) are off.
    * Rotation keeps its per-profile actions. See cfg::kEncoderButtonSelectsProfile.
    */
-  void set_encoder_button_profiles(bool on) { enc_button_profiles_ = on; }
-  Screen screen() const { return snap_.screen; }
-  bool busy() const { return exec_.busy(); }
+	void   set_encoder_button_profiles(bool on) { enc_button_profiles_ = on; }
+	Screen screen() const { return snap_.screen; }
+	bool   busy() const { return exec_.busy(); }
 
- private:
-  void pump(uint32_t now_ms);
-  void dispatch(const GestureEvent& e, uint32_t now_ms);
-  void dispatch_home(const GestureEvent& e, uint32_t now_ms);
-  void dispatch_menu(const GestureEvent& e);
-  void dispatch_settings(const GestureEvent& e);
-  void dispatch_test(const GestureEvent& e);
-  void dispatch_map(const GestureEvent& e);
+private:
+	void pump(uint32_t now_ms);
+	void dispatch(const GestureEvent& e, uint32_t now_ms);
+	void dispatch_home(const GestureEvent& e, uint32_t now_ms);
+	void dispatch_menu(const GestureEvent& e);
+	void dispatch_settings(const GestureEvent& e);
+	void dispatch_test(const GestureEvent& e);
+	void dispatch_map(const GestureEvent& e);
 
-  const Action& key_action(uint8_t key, KeySlot slot) const;
-  const Action& enc_action(EncSlot slot) const;
+	const Action& key_action(uint8_t key, KeySlot slot) const;
+	const Action& enc_action(EncSlot slot) const;
 
-  bool activate_index(uint8_t index);
-  void apply_pending_switch();
-  void step_profile(int dir);
-  void apply_settings();
-  void show_toast(const char* text);
-  void push_event(const HostEvent& e);
-  void go(Screen s);
-  void settings_row_text(uint8_t row, char* out, size_t cap) const;
-  void settings_edit(uint8_t row, int8_t dir);
-  void update_power(uint32_t now_ms);
-  void refresh_snapshot();
-  void publish();
+	bool activate_index(uint8_t index);
+	void apply_pending_switch();
+	void step_profile(int dir);
+	void apply_settings();
+	void show_toast(const char* text);
+	void push_event(const HostEvent& e);
+	void go(Screen s);
+	void settings_row_text(uint8_t row, char* out, size_t cap) const;
+	void settings_edit(uint8_t row, int8_t dir);
+	void update_power(uint32_t now_ms);
+	void refresh_snapshot();
+	void publish();
 
-  Storage& fs_;
-  Settings settings_;
-  ProfileStore store_;
-  Profile active_;
-  int active_index_ = 0;
-  bool display_present_ = true;
-  bool enc_button_profiles_ = false;
+	Storage&     fs_;
+	Settings     settings_;
+	ProfileStore store_;
+	Profile      active_;
+	int          active_index_        = 0;
+	bool         display_present_     = true;
+	bool         enc_button_profiles_ = false;
 
-  GestureEngine gestures_;
-  Executor exec_;
-  Protocol protocol_;
+	GestureEngine gestures_;
+	Executor      exec_;
+	Protocol      protocol_;
 
-  bool remote_test_ = false;
-  bool usb_suspended_ = false;
-  bool connected_ = false;
-  bool enc_down_ = false;
-  bool bootloader_requested_ = false;
-  bool confirm_update_ = false;
-  uint32_t last_input_ms_ = 0;
-  uint32_t settings_dirty_since_ = 0;
+	bool     remote_test_          = false;
+	bool     usb_suspended_        = false;
+	bool     connected_            = false;
+	bool     enc_down_             = false;
+	bool     bootloader_requested_ = false;
+	bool     confirm_update_       = false;
+	uint32_t last_input_ms_        = 0;
+	uint32_t settings_dirty_since_ = 0;
 
-  // Deferred profile switch (applied when no macro is running).
-  bool pending_reload_ = false;
-  bool pending_switch_ = false;
-  ProfileTarget pending_target_ = ProfileTarget::Next;
-  char pending_id_[limits::kIdMax + 1] = {};
+	// Deferred profile switch (applied when no macro is running).
+	bool          pending_reload_                 = false;
+	bool          pending_switch_                 = false;
+	ProfileTarget pending_target_                 = ProfileTarget::Next;
+	char          pending_id_[limits::kIdMax + 1] = {};
 
-  // Protocol events (ring buffer)
-  HostEvent events_[16];
-  uint8_t ev_head_ = 0, ev_tail_ = 0;
+	// Protocol events (ring buffer)
+	HostEvent events_[16];
+	uint8_t   ev_head_ = 0, ev_tail_ = 0;
 
-  // UI snapshot: `snap_` is edited by core 0; `shadow_` is the published copy.
-  UiSnapshot snap_;
-  UiSnapshot shadow_;
-  std::atomic<uint32_t> seq_{0};
+	// UI snapshot: `snap_` is edited by core 0; `shadow_` is the published copy.
+	UiSnapshot            snap_;
+	UiSnapshot            shadow_;
+	std::atomic<uint32_t> seq_{0};
 };

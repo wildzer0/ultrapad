@@ -18,47 +18,47 @@
 enum class Screen : uint8_t { Home, Selector, Menu, Map, Test, Settings };
 enum class Power : uint8_t { Active, Dim, Off };
 
-constexpr uint8_t kMenuItems = 4;       ///< Map, Test, Settings, Exit
-constexpr uint8_t kSettingsRows = 9;    ///< see App::settings_row_text
+constexpr uint8_t kMenuItems    = 4;  ///< Map, Test, Settings, Exit
+constexpr uint8_t kSettingsRows = 9;  ///< see App::settings_row_text
 
 struct UiSnapshot {
-  Screen screen = Screen::Home;
-  Power power = Power::Active;
-  bool connected = false;      ///< web app connected (serial port open)
-  bool remote_test = false;    ///< web app test mode: no HID is sent
-  uint8_t brightness = 80;     ///< percent
-  uint16_t rotation = 0;       ///< degrees
-  uint8_t home_style = 0;
+	Screen   screen      = Screen::Home;
+	Power    power       = Power::Active;
+	bool     connected   = false;  ///< web app connected (serial port open)
+	bool     remote_test = false;  ///< web app test mode: no HID is sent
+	uint8_t  brightness  = 80;     ///< percent
+	uint16_t rotation    = 0;      ///< degrees
+	uint8_t  home_style  = 0;
 
-  // Active profile
-  char name[limits::kNameMax + 1] = {};
-  uint8_t icon = 0;
-  uint32_t color = 0;
-  char enc_label[limits::kLabelMax + 1] = {};
+	// Active profile
+	char     name[limits::kNameMax + 1]       = {};
+	uint8_t  icon                             = 0;
+	uint32_t color                            = 0;
+	char     enc_label[limits::kLabelMax + 1] = {};
 
-  // Short confirmation text; shown for ~700 ms whenever toast_seq changes.
-  char toast[24] = {};
-  uint32_t toast_seq = 0;
+	// Short confirmation text; shown for ~700 ms whenever toast_seq changes.
+	char     toast[24] = {};
+	uint32_t toast_seq = 0;
 
-  // Selector
-  uint8_t sel_count = 0;
-  uint8_t sel_index = 0;
-  uint8_t sel_icons[limits::kMaxProfiles] = {};
-  uint32_t sel_colors[limits::kMaxProfiles] = {};
-  char sel_name[limits::kNameMax + 1] = {};
+	// Selector
+	uint8_t  sel_count                        = 0;
+	uint8_t  sel_index                        = 0;
+	uint8_t  sel_icons[limits::kMaxProfiles]  = {};
+	uint32_t sel_colors[limits::kMaxProfiles] = {};
+	char     sel_name[limits::kNameMax + 1]   = {};
 
-  // Menu and settings
-  uint8_t menu_index = 0;
-  uint8_t settings_row = 0;
-  bool settings_editing = false;
-  char settings_text[kSettingsRows][28] = {};
+	// Menu and settings
+	uint8_t menu_index                       = 0;
+	uint8_t settings_row                     = 0;
+	bool    settings_editing                 = false;
+	char    settings_text[kSettingsRows][28] = {};
 
-  // Map
-  char map_labels[cfg::kKeyCount][limits::kLabelMax + 1] = {};
-  char map_fn_labels[cfg::kKeyCount][limits::kLabelMax + 1] = {};
-  bool map_fn_layer = false;
+	// Map
+	char map_labels[cfg::kKeyCount][limits::kLabelMax + 1]    = {};
+	char map_fn_labels[cfg::kKeyCount][limits::kLabelMax + 1] = {};
+	bool map_fn_layer                                         = false;
 
-  // Test screen: two lines, e.g. "K5 - Step Over" / "F10"
-  char test_line1[28] = {};
-  char test_line2[28] = {};
+	// Test screen: two lines, e.g. "K5 - Step Over" / "F10"
+	char test_line1[28] = {};
+	char test_line2[28] = {};
 };

@@ -17,10 +17,10 @@
 namespace hidkeys {
 
 // Bit layout of the HID keyboard modifier byte (left-hand modifiers).
-constexpr uint8_t kModCtrl = 0x01;
+constexpr uint8_t kModCtrl  = 0x01;
 constexpr uint8_t kModShift = 0x02;
-constexpr uint8_t kModAlt = 0x04;
-constexpr uint8_t kModGui = 0x08;
+constexpr uint8_t kModAlt   = 0x04;
+constexpr uint8_t kModGui   = 0x08;
 /** Placeholder bit (HID "right GUI", never used by us): means CTRL or GUI depending on the OS. */
 constexpr uint8_t kModPrimary = 0x80;
 
@@ -32,9 +32,9 @@ enum class HostOs : uint8_t { Win = 0, Mac = 1, Linux = 2 };
 
 /** A parsed combination: modifiers plus up to kMaxComboKeys HID usages. */
 struct KeyCombo {
-  uint8_t mods = 0;
-  uint8_t nkeys = 0;
-  uint8_t keys[kMaxComboKeys] = {};
+	uint8_t mods                = 0;
+	uint8_t nkeys               = 0;
+	uint8_t keys[kMaxComboKeys] = {};
 };
 
 /** Look up a key name ("A", "F5", "ENTER"...). Case-insensitive. @return false if unknown. */

@@ -15,17 +15,17 @@
 #include <cstdint>
 
 enum class Layout : uint8_t {
-  Us = 0,
-  ItWin = 1,
-  ItMac = 2,  ///< conservative: symbols that need Option are not typed (see layout.cpp)
+	Us    = 0,
+	ItWin = 1,
+	ItMac = 2,  ///< conservative: symbols that need Option are not typed (see layout.cpp)
 };
 
 /** HID modifier bit for AltGr / right Alt. */
 constexpr uint8_t kModAltGr = 0x40;
 
 struct KeyStroke {
-  uint8_t mods;   ///< raw HID modifier byte
-  uint8_t usage;  ///< HID keyboard usage
+	uint8_t mods;   ///< raw HID modifier byte
+	uint8_t usage;  ///< HID keyboard usage
 };
 
 /**

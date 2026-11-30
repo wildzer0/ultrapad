@@ -14,22 +14,22 @@
 #include "actions/executor.h"
 
 class UsbHidSink : public HidSink {
- public:
-  void keyboard(uint8_t mods, const uint8_t keys[6]) override;
-  void consumer(uint16_t usage) override;
-  void mouse(uint8_t buttons, int8_t wheel, int8_t pan) override;
+public:
+	void keyboard(uint8_t mods, const uint8_t keys[6]) override;
+	void consumer(uint16_t usage) override;
+	void mouse(uint8_t buttons, int8_t wheel, int8_t pan) override;
 
-  /** Send at most one queued report. Call every main-loop iteration. */
-  void pump();
+	/** Send at most one queued report. Call every main-loop iteration. */
+	void pump();
 
- private:
-  struct Report {
-    uint8_t type;  // 1 keyboard, 2 consumer, 3 mouse
-    uint8_t data[8];
-  };
-  static constexpr uint8_t kQueue = 32;
-  void push(const Report& r);
+private:
+	struct Report {
+		uint8_t type;  // 1 keyboard, 2 consumer, 3 mouse
+		uint8_t data[8];
+	};
+	static constexpr uint8_t kQueue = 32;
+	void                     push(const Report& r);
 
-  Report q_[kQueue];
-  uint8_t head_ = 0, tail_ = 0;
+	Report  q_[kQueue];
+	uint8_t head_ = 0, tail_ = 0;
 };
