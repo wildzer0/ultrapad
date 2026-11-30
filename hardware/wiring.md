@@ -92,8 +92,8 @@ Pin liberi per usi futuri: GP15–GP19, GP26–GP28.
 
 ## 5. Montaggio del Pico
 
-- Pico **a faccia in su** (BOOTSEL accessibile), su colonnine da 5,5 mm.
-- **Niente header**: i fili si saldano direttamente nei fori del Pico (decisione 2026-11-29). Il filo entra dal lato dei componenti e si salda da sotto; le punte sporgono poco e le colonnine da 5,5 mm le tengono lontane dalla base.
+- Pico **a faccia in su** (BOOTSEL accessibile), sotto la griglia dei tasti, avvitato con 4 viti M2 su colonnine alte 3,5 mm (decisione 2026-11-30).
+- **Niente header**: i fili si saldano direttamente nei fori del Pico (decisione 2026-11-29). Il filo entra dal lato dei componenti e si salda da sotto; le punte sporgono poco e le colonnine da 3,5 mm le tengono lontane dalla base.
 - Un pin alla volta, controllando che lo stagno non faccia ponte con il pin accanto. Prima 3V3 e GND, poi i segnali.
 - Fascio di fili legato a 2–3 cm dal Pico e fissato (nodo, fascetta o goccia di colla a caldo), così la trazione non arriva alle saldature. Lascia lunghezza sufficiente per sollevare la piastra.
 - Etichetta ogni filo (K1…K9, A, B, SW, DC, CS, SCK, MOSI, RST).

@@ -87,12 +87,12 @@ Si lancia come gli altri script: cartella `case/Macropad`, script **Macropad**. 
 
 | Componente | Cosa è |
 |---|---|
-| **TopPlate** | piastra da 1,5 mm inclinata di 8°: 9 fori switch, foro encoder, sede del display (quella verificata con la piastra di prova), 4 fori per le viti M3 |
-| **Base** | vaschetta con pareti verticali e cima a cuneo: colonnine per le viti, supporti del Pico, apertura USB, sedi per i piedini e per i magneti |
-| **Lid** | coperchio che copre il pad (magneti nelle pareti laterali). Girato e messo sotto il pad fa da supporto (+7°, totale 15°). Nella parte alta c'è il vano portacavo |
+| **TopPlate** | piastra da 1,5 mm inclinata di 12°: 9 fori switch, foro encoder, sede del display (quella verificata con la piastra di prova), 4 fori per le viti M3 |
+| **Base** | vaschetta con pareti verticali e cima a cuneo: colonnine per le viti, colonnine del Pico (viti M2), apertura USB, sedi per i piedini e per i magneti |
+| **Lid** | coperchio che copre il pad (magneti nelle pareti laterali). Girato e messo sotto il pad fa da supporto (+7°, totale 19°). Nella parte alta c'è il vano portacavo |
 | **CableDoor** | sportello del vano portacavo, sul retro del coperchio, tenuto da due magneti |
 
-**Forme morbide.** Gli spigoli verticali esterni di piastra e base hanno un raccordo da 6 mm (`corner_r`), quelli del coperchio lo seguono in modo concentrico; lo spigolo inferiore della base è raccordato a 2 mm (`base_edge_r`), quello superiore del coperchio a 3 mm (`lid_top_r`), gli angoli dello sportello a 1,5 mm (`door_r`). Se un raccordo non si applica, lo script lo segnala tra gli avvisi finali e il modello resta completo.
+**Forme morbide.** Gli spigoli verticali esterni di piastra e base hanno un raccordo da 6 mm (`corner_r`), quelli del coperchio lo seguono in modo concentrico; lo spigolo inferiore della base è raccordato a 2 mm (`base_edge_r`) su tutto il perimetro, angoli compresi, quello superiore del coperchio a 3 mm (`lid_top_r`), gli angoli dello sportello a 1,5 mm (`door_r`). Se un raccordo non si applica, lo script lo segnala tra gli avvisi finali e il modello resta completo.
 
 **Logo.** Sulla piastra, tra la griglia dei tasti e l'encoder, ci sono 3 × 3 puntini, come una piccola griglia di tasti: i 7 che formano una **U** (per *Ultrapad*) sono incisi a 0,8 mm, gli altri due, appena visibili, a 0,3 mm. Misure e profondità in `logo_*`. Con `MIRROR = True` il logo passa dall'altro lato dell'encoder.
 
@@ -103,10 +103,10 @@ Si lancia come gli altri script: cartella `case/Macropad`, script **Macropad**. 
 **Scelte da verificare** (valori di partenza, modificabili):
 - Viti M3 dirette nella plastica: foro guida 2,7 mm nelle colonnine, foro passante 3,4 mm nella piastra. I dadi M3 non sono ancora previsti (si possono aggiungere).
 - Magneti 4×2 mm: sedi 4,2 × 2,2 mm. Nelle pareti la parete residua è 0,8 mm. Per il coperchio: 2 magneti per lato lungo, sulle pareti. Per il supporto: 4 magneti sotto la base e 4 sulla cima inclinata del coperchio. **Rispetta la polarità**: in ogni coppia i due magneti devono attrarsi.
-- Il Pico è montato **a faccia in su**, sotto la colonna del display, con l'estremità USB contro la parete posteriore. Non c'è nessuna apertura sul fondo: per il pulsante BOOTSEL si apre il case (la piastra con il display si toglie con le 4 viti).
+- Il Pico è montato **a faccia in su, sotto la griglia dei tasti** (colonna centrale), con l'estremità USB contro la parete posteriore; non sta più sotto display ed encoder. Si fissa con **4 viti M2 autofilettanti da 6 mm** (testa Ø ≤ 4 mm) in colonnine Ø5,5 mm alte 3,5 mm, foro guida 1,7 mm profondo 5 mm (`pico_screw_pilot_d`, `pico_screw_depth`). Se il foro guida risulta stretto o largo, cambia `pico_screw_pilot_d`. Lo script avvisa se tra il Pico e i pin degli switch restano meno di 1 mm. Nessuna apertura sul fondo: per il pulsante BOOTSEL si apre il case (la piastra con il display si toglie con le 4 viti).
 - Il modulo encoder KY-040 è tenuto dal suo dado sulla piastra: non ci sono colonnine per i suoi fori.
-- Apertura USB 12 × 9 mm, centrata sull'asse del connettore (una spina micro-USB comune ha il corpo di circa 10–11 × 7–8 mm).
-- I pin del display vanno tagliati corti (circa 3 mm sotto il PCB) per non toccare il Pico.
+- Apertura USB 11,5 × 8,5 mm, centrata sull'asse del connettore: spina del cavo 10,5 × 7,5 mm (`usb_plug_w`, `usb_plug_h`) più 1 mm di gioco (`usb_clear`).
+- I pin del display vanno comunque tagliati corti (circa 3 mm sotto il PCB): sotto non c'è più il Pico, ma è meno ingombro.
 
 **Stampa** (da confermare con la prima prova)
 - Materiale PLA o PETG, stesso profilo della piastra di prova.

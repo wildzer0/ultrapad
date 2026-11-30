@@ -48,8 +48,8 @@ OCCURRENCES = {}
 # (name, expression, unit, comment). An expression can only use parameters above it.
 PARAMS = [
     # --- general geometry
-    ("tilt_angle", "8 deg", "deg", "Wedge angle of the plate"),
-    ("stand_tilt", "7 deg", "deg", "Extra angle given by the lid used as a stand (8 + 7 = 15)"),
+    ("tilt_angle", "12 deg", "deg", "Wedge angle of the plate (was 8)"),
+    ("stand_tilt", "7 deg", "deg", "Extra angle given by the lid used as a stand (12 + 7 = 19)"),
     ("front_h", "16 mm", "mm", "Height of the plate underside at the front edge"),
     ("case_wall", "3 mm", "mm", "Base wall thickness (3 mm leaves 0.8 mm over the magnet pockets)"),
     ("floor_t", "3 mm", "mm", "Base floor thickness"),
@@ -147,20 +147,26 @@ PARAMS = [
     ("display_pin_pocket_l", "4 mm", "mm", "Pin relief length"),
     ("display_pin_pocket_h", "display_pin_h + 0.3 mm", "mm", "Pin relief height"),
 
-    # --- Raspberry Pi Pico (components up; BOOTSEL is reached by opening the case: the plate with the display comes off)
+    # --- Raspberry Pi Pico: components up, under the key grid, held by M2 screws into the posts.
+    # BOOTSEL is reached by opening the case: the plate with the display comes off.
     ("pico_l", "51 mm", "mm", "Pico length"),
     ("pico_hole_dx", "11.4 mm", "mm", "Pico mounting holes, across"),
     ("pico_hole_dy", "47 mm", "mm", "Pico mounting holes, along"),
-    ("pico_post_d", "5 mm", "mm", "Pico post diameter"),
+    ("pico_post_d", "5.5 mm", "mm", "Pico post diameter"),
     ("pico_post_h", "3.5 mm", "mm", "Pico post height above the floor"),
     ("pico_pcb_t", "1 mm", "mm", "Pico PCB thickness"),
-    ("pico_peg_d", "1.8 mm", "mm", "Pico peg diameter (hole is 2.1 mm)"),
-    ("pico_peg_h", "2 mm", "mm", "Pico peg height above the post"),
+    ("pico_screw_pilot_d", "1.7 mm", "mm", "Pilot hole for an M2 self-tapping screw in the post (Pico holes are 2.1 mm)"),
+    ("pico_screw_depth", "5 mm", "mm", "Pilot hole depth below the post top (M2 x 6 screw: 1 mm PCB + 5 mm thread)"),
     ("pico_gap", "0.8 mm", "mm", "Gap between the Pico end and the inner back wall"),
+    ("pico_top_h", "2.6 mm", "mm", "Tallest part on the Pico top face (micro-USB connector)"),
+    ("switch_under", "6.5 mm", "mm", "How far switch pins reach below the plate underside (conservative)"),
+    ("usb_plug_w", "10.5 mm", "mm", "Micro-USB cable plug overmold, width (measured)"),
+    ("usb_plug_h", "7.5 mm", "mm", "Micro-USB cable plug overmold, height (measured)"),
+    ("usb_clear", "1 mm", "mm", "Total clearance around the plug in the USB opening"),
     ("usb_axis_z", "floor_t + pico_post_h + pico_pcb_t + 1.3 mm", "mm",
      "Height of the micro-USB connector axis (Pico components up: connector 2.6 mm tall on the PCB)"),
-    ("usb_open_w", "12 mm", "mm", "USB opening width (common micro-USB plug overmold ~10-11 mm)"),
-    ("usb_open_h", "9 mm", "mm", "USB opening height, centered on the connector axis"),
+    ("usb_open_w", "usb_plug_w + usb_clear", "mm", "USB opening width"),
+    ("usb_open_h", "usb_plug_h + usb_clear", "mm", "USB opening height, centered on the connector axis"),
     ("feet_d", "9 mm", "mm", "Rubber feet recess diameter"),
     ("feet_depth", "1 mm", "mm", "Rubber feet recess depth"),
 
@@ -385,6 +391,23 @@ def round_outer_corners(comp, body, half_w, y_values, z_axis_len_min, radius, na
     fillet_edges(comp, find_edges(body, pred), radius, name, chain=False)
 
 
+def bottom_outer_edges(body, tol=1e-3):
+    """Edges of the outer loop of the flat bottom face (the face at z = 0 facing down)."""
+    best = None
+    for f in body.faces:
+        if f.geometry.surfaceType != adsk.core.SurfaceTypes.PlaneSurfaceType:
+            continue
+        n = f.geometry.normal
+        if n.z < -0.999 and abs(f.pointOnFace.z) < tol and (best is None or f.area > best.area):
+            best = f
+    if best is None:
+        return []
+    for loop in best.loops:
+        if loop.isOuter:
+            return [e for e in loop.edges]
+    return []
+
+
 def extrude(comp, sk, operation, dist, wanted=None, symmetric=False, name=None):
     """Extrude every profile of a sketch.
 
@@ -456,7 +479,7 @@ def compute_layout(design):
         "logo_u": logo_u, "logo_v": logo_v,
         "inner_w": inner_w, "W": W, "Dp": Dp, "D_b": Dp * math.cos(theta),
         "u_g": u_g, "u_c": u_c, "v_e": v_e, "v_d": v_d, "keys": keys, "screws": screws,
-        "pico_u": u_c,
+        "pico_u": u_g,  # the Pico sits under the key grid (middle column)
     }
 
 
@@ -710,11 +733,20 @@ def build_base(design, comp, L):
     for (x, y) in post_pts:
         m_circle(sk, (x, y, floor_t - 0.3 * MM), p("pico_post_d"))
     extrude(comp, sk, "join", p("pico_post_h") + 0.3 * MM, wanted=UP, name="Extrude_PicoPosts")
+    # M2 self-tapping screws go through the Pico holes straight into the posts.
     plane_post = plane_through(comp, xy, p3(0, 0, floor_t + p("pico_post_h")), "Plane_PostTop")
-    sk = new_sketch(comp, plane_post, "Sketch_PicoPegs")
+    sk = new_sketch(comp, plane_post, "Sketch_PicoScrewHoles")
     for (x, y) in post_pts:
-        m_circle(sk, (x, y, floor_t + p("pico_post_h")), p("pico_peg_d"))
-    extrude(comp, sk, "join", p("pico_peg_h"), wanted=UP, name="Extrude_PicoPegs")
+        m_circle(sk, (x, y, floor_t + p("pico_post_h")), p("pico_screw_pilot_d"))
+    extrude(comp, sk, "cut", "pico_screw_depth", wanted=DOWN, name="Cut_PicoScrewHoles")
+
+    # Clearance check: Pico front end (lowest part of the slope above it) vs the switch pins.
+    y_front = y_end - p("pico_l")
+    pico_top = floor_t + p("pico_post_h") + p("pico_pcb_t") + p("pico_top_h")
+    pins_low = ztop(y_front) - p("switch_under")
+    if pico_top > pins_low - 1.0 * MM:
+        WARNINGS.append("Pico/switch clearance only {:.1f} mm at the front end of the Pico "
+                        "(raise front_h)".format((pins_low - pico_top) / MM))
 
     step("Base USB opening")
     plane_back = plane_through(comp, xz, p3(0, Db - wall - 0.5 * MM, 0), "Plane_BackInner")
@@ -751,12 +783,9 @@ def build_base(design, comp, L):
     body.name = "Base"
     step("Base rounded edges")
     round_outer_corners(comp, body, W / 2, (0.0, Db), 2.0, p("corner_r"), "Fillet_BaseCorners")
-    tol = 1e-3
-    bottom_front = find_edges(
-        body, lambda e, a, b: (is_line(e) and abs(a.z) < tol and abs(b.z) < tol
-                               and abs(a.y) < tol and abs(b.y) < tol
-                               and abs(a.x - b.x) > W / 2))
-    fillet_edges(comp, bottom_front, p("base_edge_r"), "Fillet_BaseBottom", chain=True)
+    # The bottom edge is rounded all the way around (front, sides, back and the corner arcs),
+    # so that it follows the rounded outline of the top plate.
+    fillet_edges(comp, bottom_outer_edges(body), p("base_edge_r"), "Fillet_BaseBottom", chain=True)
 
 
 # ---------------------------------------------------------------------------
