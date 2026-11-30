@@ -34,11 +34,14 @@ bool set_err(char* err, size_t cap, const char* msg) {
 
 // Serialise to the same JSON the web app sees. Returns the length or -1 if `cap` is too small.
 int settings_to_json(const Settings& settings, char* out, size_t cap) {
-    int length = std::snprintf(out, cap,
-                               "{\"os\":\"%s\",\"layout\":\"%s\",\"brightness\":%u,\"dim_s\":%u,"
-                               "\"off_s\":%u,\"rotation\":%u,\"home\":\"%s\",\"active\":\"%s\",\"order\":[",
-                               os_name(settings.os), layout_name(settings.layout), settings.brightness, settings.dim_s,
-                               settings.off_s, settings.rotation, home_name(settings.home_style), settings.active);
+    int length =
+        std::snprintf(out, cap,
+                      "{\"os\":\"%s\",\"layout\":\"%s\",\"brightness\":%u,\"dim_s\":%u,"
+                      "\"off_s\":%u,\"rotation\":%u,\"home\":\"%s\",\"long_press_ms\":%u,\"hold_ms\":%u,"
+                      "\"enc_invert\":%s,\"active\":\"%s\",\"order\":[",
+                      os_name(settings.os), layout_name(settings.layout), settings.brightness, settings.dim_s,
+                      settings.off_s, settings.rotation, home_name(settings.home_style), settings.long_press_ms,
+                      settings.key_hold_ms, settings.encoder_invert ? "true" : "false", settings.active);
     if (length < 0 || static_cast<size_t>(length) >= cap) return -1;
     for (uint8_t order_index = 0; order_index < settings.norder; ++order_index) {
         const int written =
@@ -114,6 +117,20 @@ bool settings_apply_json(Settings* settings, const char* json, size_t len, bool 
             updated.home_style = 2;
         else
             return set_err(err, err_cap, "home: icon, name or icon-large");
+    }
+    if ((token = view.find(0, "long_press_ms")) >= 0) {
+        if (!view.get_int(token, &num) || num < 300 || num > 2000)
+            return set_err(err, err_cap, "long_press_ms: 300..2000");
+        updated.long_press_ms = static_cast<uint16_t>(num);
+    }
+    if ((token = view.find(0, "hold_ms")) >= 0) {
+        if (!view.get_int(token, &num) || num < 150 || num > 1500) return set_err(err, err_cap, "hold_ms: 150..1500");
+        updated.key_hold_ms = static_cast<uint16_t>(num);
+    }
+    if ((token = view.find(0, "enc_invert")) >= 0) {
+        bool flag = false;
+        if (!view.get_bool(token, &flag)) return set_err(err, err_cap, "enc_invert: true or false");
+        updated.encoder_invert = flag;
     }
     if (include_order) {
         if ((token = view.find(0, "active")) >= 0 && view.copy_string(token, buf, sizeof(buf)) >= 0 &&

@@ -308,7 +308,7 @@ void App::dispatch_menu(const GestureEvent& gesture) {
 }
 
 // Settings screen: rotate = move/change, click = start/stop editing a row, long press = back to the menu.
-// Row 7 ("Update FW") needs two clicks in a row to ask for the bootloader.
+// The "Update FW" row needs two clicks in a row to ask for the bootloader.
 void App::dispatch_settings(const GestureEvent& gesture) {
     if (gesture.type == GestureEvent::Type::MenuOpen) {
         snap_.settings_editing = false;
@@ -323,14 +323,16 @@ void App::dispatch_settings(const GestureEvent& gesture) {
         if (snap_.settings_editing) {
             settings_edit(snap_.settings_row, dir);
         } else {
-            snap_.settings_row = static_cast<uint8_t>((snap_.settings_row + kSettingsRows + dir) % kSettingsRows);
+            const uint8_t row_count = settings_row_count();
+            snap_.settings_row      = static_cast<uint8_t>((snap_.settings_row + row_count + dir) % row_count);
         }
         return;
     }
-    if (snap_.settings_row == 7) {  // Update firmware: ask twice
+    const SettingsItem item = settings_item(snap_.settings_row);
+    if (item == SettingsItem::UpdateFirmware) {  // Update firmware: ask twice
         if (confirm_update_) bootloader_requested_ = true;
         confirm_update_ = !confirm_update_;
-    } else if (snap_.settings_row <= 6) {
+    } else if (item != SettingsItem::Info) {
         snap_.settings_editing = !snap_.settings_editing;
     }
 }
@@ -388,6 +390,10 @@ bool App::activate_index(uint8_t index) {
         settings_.dirty = true;
     }
     exec_.set_context(&active_, settings_.os, settings_.layout);
+    GestureEngine::Timing timing;
+    timing.long_press_ms = settings_.long_press_ms;
+    timing.key_hold_ms   = settings_.key_hold_ms;
+    gestures_.set_timing(timing);
 
     HostEvent host_event;
     host_event.kind = HostEvent::Kind::ProfileChanged;
@@ -464,68 +470,97 @@ void App::settings_changed() {
 // Push the settings that other parts need (executor OS/layout, display values via the snapshot).
 void App::apply_settings() {
     exec_.set_context(&active_, settings_.os, settings_.layout);
+    GestureEngine::Timing timing;
+    timing.long_press_ms = settings_.long_press_ms;
+    timing.key_hold_ms   = settings_.key_hold_ms;
+    gestures_.set_timing(timing);
     snap_.brightness = settings_.brightness;
     snap_.rotation   = settings_.rotation;
     snap_.home_style = settings_.home_style;
 }
 
+// Rows of the on-device settings screen, top to bottom. Brightness and Dim only exist when the display module has a
+// backlight pin (cfg::kLcdHasBacklightPin): without one they would do nothing.
+App::SettingsItem App::settings_item(uint8_t row) const {
+    static constexpr SettingsItem kAllItems[] = {
+        SettingsItem::Os,  SettingsItem::Layout,   SettingsItem::Brightness, SettingsItem::Dim,
+        SettingsItem::Off, SettingsItem::Rotation, SettingsItem::Home,       SettingsItem::UpdateFirmware,
+        SettingsItem::Info};
+    uint8_t shown = 0;
+    for (const SettingsItem item : kAllItems) {
+        if (!cfg::kLcdHasBacklightPin && (item == SettingsItem::Brightness || item == SettingsItem::Dim)) continue;
+        if (shown++ == row) return item;
+    }
+    return SettingsItem::Info;
+}
+
+uint8_t App::settings_row_count() const {
+    return static_cast<uint8_t>(cfg::kLcdHasBacklightPin ? kSettingsRows : kSettingsRows - 2);
+}
+
 // Text of each row of the on-device settings screen.
 void App::settings_row_text(uint8_t row, char* out, size_t cap) const {
     const Settings& settings = settings_;
-    switch (row) {
-        case 0:
+    switch (settings_item(row)) {
+        case SettingsItem::Os:
             std::snprintf(out, cap, "OS  %s",
                           settings.os == hidkeys::HostOs::Mac     ? "mac"
                           : settings.os == hidkeys::HostOs::Linux ? "linux"
                                                                   : "win");
             break;
-        case 1:
+        case SettingsItem::Layout:
             std::snprintf(out, cap, "Layout  %s",
                           settings.layout == Layout::ItWin   ? "it-win"
                           : settings.layout == Layout::ItMac ? "it-mac"
                                                              : "us");
             break;
-        case 2: std::snprintf(out, cap, "Bright  %u%%", settings.brightness); break;
-        case 3:
+        case SettingsItem::Brightness: std::snprintf(out, cap, "Bright  %u%%", settings.brightness); break;
+        case SettingsItem::Dim:
             if (settings.dim_s)
                 std::snprintf(out, cap, "Dim  %us", settings.dim_s);
             else
                 std::snprintf(out, cap, "Dim  never");
             break;
-        case 4:
+        case SettingsItem::Off:
             if (settings.off_s)
                 std::snprintf(out, cap, "Off  %us", settings.off_s);
             else
                 std::snprintf(out, cap, "Off  never");
             break;
-        case 5: std::snprintf(out, cap, "Rotate  %u", settings.rotation); break;
-        case 6:
+        case SettingsItem::Rotation: std::snprintf(out, cap, "Rotate  %u", settings.rotation); break;
+        case SettingsItem::Home:
             std::snprintf(out, cap, "Home  %s",
                           settings.home_style == 1   ? "name"
                           : settings.home_style == 2 ? "big"
                                                      : "icon");
             break;
-        case 7: std::snprintf(out, cap, "%s", confirm_update_ ? "Sure? click" : "Update FW"); break;
-        default: std::snprintf(out, cap, "FW %s p%d", kFwVersion, kProto); break;
+        case SettingsItem::UpdateFirmware:
+            std::snprintf(out, cap, "%s", confirm_update_ ? "Sure? click" : "Update FW");
+            break;
+        case SettingsItem::Info: std::snprintf(out, cap, "FW %s p%d", kFwVersion, kProto); break;
     }
 }
 
 // Change one setting by one step (enum values wrap around, numbers are clamped).
 void App::settings_edit(uint8_t row, int8_t dir) {
     Settings& settings = settings_;
-    switch (row) {
-        case 0: settings.os = static_cast<hidkeys::HostOs>((static_cast<int>(settings.os) + 3 + dir) % 3); break;
-        case 1: settings.layout = static_cast<Layout>((static_cast<int>(settings.layout) + 3 + dir) % 3); break;
-        case 2: {
+    switch (settings_item(row)) {
+        case SettingsItem::Os:
+            settings.os = static_cast<hidkeys::HostOs>((static_cast<int>(settings.os) + 3 + dir) % 3);
+            break;
+        case SettingsItem::Layout:
+            settings.layout = static_cast<Layout>((static_cast<int>(settings.layout) + 3 + dir) % 3);
+            break;
+        case SettingsItem::Brightness: {
             int brightness      = settings.brightness + dir * 5;
             settings.brightness = static_cast<uint8_t>(brightness < 5 ? 5 : brightness > 100 ? 100 : brightness);
             break;
         }
-        case 3: settings.dim_s = step_value(kDimSteps, settings.dim_s, dir); break;
-        case 4: settings.off_s = step_value(kOffSteps, settings.off_s, dir); break;
-        case 5: settings.rotation = settings.rotation == 0 ? 180 : 0; break;
-        case 6: settings.home_style = static_cast<uint8_t>((settings.home_style + 3 + dir) % 3); break;
-        default: return;
+        case SettingsItem::Dim: settings.dim_s = step_value(kDimSteps, settings.dim_s, dir); break;
+        case SettingsItem::Off: settings.off_s = step_value(kOffSteps, settings.off_s, dir); break;
+        case SettingsItem::Rotation: settings.rotation = settings.rotation == 0 ? 180 : 0; break;
+        case SettingsItem::Home: settings.home_style = static_cast<uint8_t>((settings.home_style + 3 + dir) % 3); break;
+        default: return;  // Update FW and the info row are not editable
     }
     settings.dirty = true;
     apply_settings();
@@ -575,7 +610,8 @@ void App::refresh_snapshot() {
         }
     }
     if (snap_.screen == Screen::Settings) {
-        for (uint8_t row_index = 0; row_index < kSettingsRows; ++row_index)
+        snap_.settings_count = settings_row_count();
+        for (uint8_t row_index = 0; row_index < snap_.settings_count; ++row_index)
             settings_row_text(row_index, snap_.settings_text[row_index], sizeof(snap_.settings_text[row_index]));
     }
 }

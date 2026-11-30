@@ -176,6 +176,24 @@ static void settings_json_roundtrip_and_validation() {
     CHECK(settings_apply_json(&loaded_settings, part, std::strlen(part), false, err, sizeof(err)));
     CHECK(loaded_settings.os == hidkeys::HostOs::Linux);
     CHECK_EQ(loaded_settings.brightness, 40);  // partial update leaves other fields
+
+    // Gesture timings and the encoder direction.
+    CHECK_EQ(loaded_settings.long_press_ms, 600);
+    CHECK_EQ(loaded_settings.key_hold_ms, 400);
+    const char* timings = R"({"long_press_ms":800,"hold_ms":250,"enc_invert":false})";
+    CHECK(settings_apply_json(&loaded_settings, timings, std::strlen(timings), false, err, sizeof(err)));
+    CHECK_EQ(loaded_settings.long_press_ms, 800);
+    CHECK_EQ(loaded_settings.key_hold_ms, 250);
+    CHECK(!loaded_settings.encoder_invert);
+    const char* too_short = R"({"long_press_ms":100})";
+    CHECK(!settings_apply_json(&loaded_settings, too_short, std::strlen(too_short), false, err, sizeof(err)));
+    CHECK_EQ(loaded_settings.long_press_ms, 800);  // unchanged on failure
+    const char* bad_flag = R"({"enc_invert":"yes"})";
+    CHECK(!settings_apply_json(&loaded_settings, bad_flag, std::strlen(bad_flag), false, err, sizeof(err)));
+    char      round_trip[512];
+    const int round_length = settings_to_json(loaded_settings, round_trip, sizeof(round_trip));
+    CHECK(round_length > 0);
+    CHECK(std::string(round_trip, round_length).find("\"enc_invert\":false") != std::string::npos);
 }
 
 int main() {

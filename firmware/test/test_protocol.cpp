@@ -53,7 +53,7 @@ static void info_and_list() {
     Rig               rig;
     const std::string info = rig.ask(R"({"id":1,"cmd":"info"})");
     CHECK(has(info, R"("id":1,"ok":true)"));
-    CHECK(has(info, R"("proto":1)"));
+    CHECK(has(info, R"("proto":2)"));
     CHECK(has(info, R"("icons":[)"));
     const std::string list = rig.ask(R"({"id":2,"cmd":"list"})");
     CHECK(has(list, R"("id":"vscode-debug")"));

@@ -19,7 +19,7 @@ enum class Screen : uint8_t { Home, Selector, Menu, Map, Test, Settings };
 enum class Power : uint8_t { Active, Dim, Off };
 
 constexpr uint8_t kMenuItems    = 4;  ///< Map, Test, Settings, Exit
-constexpr uint8_t kSettingsRows = 9;  ///< see App::settings_row_text
+constexpr uint8_t kSettingsRows = 9;  ///< most rows the settings screen can have, see App::SettingsItem
 
 struct UiSnapshot {
     Screen   screen      = Screen::Home;
@@ -50,6 +50,7 @@ struct UiSnapshot {
     // Menu and settings
     uint8_t menu_index                       = 0;
     uint8_t settings_row                     = 0;
+    uint8_t settings_count                   = kSettingsRows;  ///< rows actually shown
     bool    settings_editing                 = false;
     char    settings_text[kSettingsRows][28] = {};
 

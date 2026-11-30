@@ -72,6 +72,8 @@ public:
     // --- testing / inspection ------------------------------------------------------------------
     const Settings& settings() const { return settings_; }
     const Profile&  active_profile() const { return active_; }
+    /** Rotation direction swap (a setting, so it can be changed without recompiling). Core 0 only. */
+    bool encoder_invert() const { return settings_.encoder_invert; }
     /** Position of the active profile in the profile list (0-based). Core 0 only. */
     int active_index() const { return active_index_; }
     /** True while the profile selector (encoder pressed + rotate) is open. Core 0 only. */
@@ -113,11 +115,15 @@ private:
     void show_toast(const char* text);
     void push_event(const HostEvent& host_event);
     void go(Screen screen);
-    void settings_row_text(uint8_t row, char* out, size_t cap) const;
-    void settings_edit(uint8_t row, int8_t dir);
-    void update_power(uint32_t now_ms);
-    void refresh_snapshot();
-    void publish();
+    /** What each row of the on-device settings screen shows (the rows actually present depend on the hardware). */
+    enum class SettingsItem : uint8_t { Os, Layout, Brightness, Dim, Off, Rotation, Home, UpdateFirmware, Info };
+    SettingsItem settings_item(uint8_t row) const;
+    uint8_t      settings_row_count() const;
+    void         settings_row_text(uint8_t row, char* out, size_t cap) const;
+    void         settings_edit(uint8_t row, int8_t dir);
+    void         update_power(uint32_t now_ms);
+    void         refresh_snapshot();
+    void         publish();
 
     Storage&     fs_;
     Settings     settings_;

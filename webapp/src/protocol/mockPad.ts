@@ -18,6 +18,7 @@ export const DEFAULT_PROFILES: Profile[] = Object.values(defaultFiles).sort((a, 
 
 const DEFAULT_SETTINGS: Settings = {
   os: 'win', layout: 'us', brightness: 80, dim_s: 30, off_s: 120, rotation: 0, home: 'icon',
+  long_press_ms: 600, hold_ms: 400, enc_invert: true,
 };
 
 interface Request {
@@ -70,7 +71,7 @@ export class MockPad implements Transport {
     switch (r.cmd) {
       case 'info': {
         const info: DeviceInfo = {
-          name: 'Macropad (demo)', fw: '0.1.0-demo', proto: PROTO, profiles: this.profiles.length,
+          name: 'Macropad (demo)', fw: '1.0.0-demo', proto: PROTO, profiles: this.profiles.length,
           max_profiles: MAX_PROFILES, free: 400000, icons: [...ICONS],
         };
         return this.ok(id, info);
@@ -151,6 +152,9 @@ export class MockPad implements Transport {
     if (s.off_s !== undefined && !inRange(s.off_s, 0, 7200)) return 'off_s: 0..7200';
     if (s.rotation !== undefined && s.rotation !== 0 && s.rotation !== 180) return 'rotation: 0 or 180';
     if (s.home !== undefined && !['icon', 'name', 'icon-large'].includes(s.home)) return 'home: icon, name or icon-large';
+    if (s.long_press_ms !== undefined && !inRange(s.long_press_ms, 300, 2000)) return 'long_press_ms: 300..2000';
+    if (s.hold_ms !== undefined && !inRange(s.hold_ms, 150, 1500)) return 'hold_ms: 150..1500';
+    if (s.enc_invert !== undefined && typeof s.enc_invert !== 'boolean') return 'enc_invert: true or false';
     return null;
   }
 }

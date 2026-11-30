@@ -99,7 +99,8 @@ constexpr uint8_t kHeartbeatLedPin = 25;
 constexpr int8_t kEncoderStepsPerDetent = 4;
 
 /** Set to true if turning clockwise is reported as counter-clockwise. */
-constexpr bool kEncoderInvert = true;  // verified: this wiring reported clockwise as -1
+constexpr bool kEncoderInvert =
+    true;  // DEFAULT of the "enc_invert" setting (editable in the web app); verified: this wiring reported clockwise as -1
 
 // ---------------------------------------------------------------------------
 // Timing (milliseconds)

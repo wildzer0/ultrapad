@@ -9,7 +9,7 @@ import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 
 import './setup';
 import { App } from '@/App';
-import { disconnect, getState } from '@/store';
+import { disconnect, getState, setDialog } from '@/store';
 
 beforeAll(() => {
   window.matchMedia = ((q: string) => ({
@@ -62,6 +62,17 @@ describe('web app', () => {
     expect(tabs.join(' ')).toMatch(/Orario/);
     expect(tabs.join(' ')).toMatch(/Antiorario/);
     expect(tabs.join(' ')).toMatch(/Click/);
+  });
+
+  it('changes the gesture timings and the knob direction from the settings', async () => {
+    const user = await openDemo();
+    await user.click(screen.getByRole('button', { name: /demo/i }));
+    await user.click(await screen.findByRole('menuitem', { name: /impostazioni/i }));
+    expect(getState().settings?.enc_invert).toBe(true);
+    await user.click(await screen.findByRole('switch', { name: /inverti il verso/i }));
+    await waitFor(() => expect(getState().settings?.enc_invert).toBe(false));
+    expect(getState().settings?.long_press_ms).toBe(600);
+    setDialog(null);
   });
 
   it('lets the user pick an icon and a colour for the profile', async () => {

@@ -63,6 +63,9 @@ public:
     GestureEngine() = default;
     explicit GestureEngine(const Timing& timing) : timing_(timing) {}
 
+    /** Change the timings at run time (the web app can edit them). */
+    void set_timing(const Timing& timing) { timing_ = timing; }
+
     /** Tell the engine whether the active profile defines `hold` for key `i`. */
     void set_key_has_hold(uint8_t key_index, bool has_hold) {
         if (key_index < cfg::kKeyCount) has_hold_[key_index] = has_hold;

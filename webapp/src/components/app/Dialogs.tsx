@@ -9,6 +9,7 @@ import {
 } from '@/components/ui/dialog';
 import { CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandShortcut } from '@/components/ui/command';
 import { Label } from '@/components/ui/label';
+import { Switch } from '@/components/ui/switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useTheme } from '@/lib/theme';
 import type { HostLayout, HostOs, Settings } from '@/model/types';
@@ -20,6 +21,13 @@ import {
 /** Allowed values for the display-off timeout, in seconds (0 = never): same steps as the firmware. */
 const OFF_STEPS = [0, 60, 120, 300, 600, 1800];
 const secs = (v: number) => (v === 0 ? 'mai' : v >= 60 ? `${v / 60} min` : `${v} s`);
+
+/** Choices offered for the gesture timings, in milliseconds (the pad accepts any value in range). */
+const LONG_PRESS_STEPS = [300, 400, 500, 600, 800, 1000, 1500];
+const HOLD_STEPS = [200, 300, 400, 500, 700, 1000];
+
+/** Offer the saved value too, even when it is not one of the usual steps (e.g. set with the Python tool). */
+const withCurrent = (steps: number[], current: number) => (steps.includes(current) ? steps : [...steps, current].sort((x, y) => x - y));
 
 const RELEASES = 'https://github.com/wildzer0/ultrapad/releases';
 
@@ -90,6 +98,32 @@ export function SettingsDialog() {
               <p className="text-xs text-muted-foreground">
                 Il modulo non ha il pin della retroilluminazione: la luminosità non si regola e non c’è attenuazione, solo lo spegnimento.
               </p>
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="long-press">Pressione lunga della manopola (menu)</Label>
+              <Select value={String(s.settings.long_press_ms)} onValueChange={(v) => void updateSettings({ long_press_ms: Number(v) })}>
+                <SelectTrigger id="long-press"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {withCurrent(LONG_PRESS_STEPS, s.settings.long_press_ms).map((v) => <SelectItem key={v} value={String(v)}>{v} ms</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="key-hold">Pressione lunga dei tasti</Label>
+              <Select value={String(s.settings.hold_ms)} onValueChange={(v) => void updateSettings({ hold_ms: Number(v) })}>
+                <SelectTrigger id="key-hold"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {withCurrent(HOLD_STEPS, s.settings.hold_ms).map((v) => <SelectItem key={v} value={String(v)}>{v} ms</SelectItem>)}
+                </SelectContent>
+              </Select>
+              <p className="text-xs text-muted-foreground">Vale per i tasti che hanno un’azione “Lunga”.</p>
+            </div>
+            <div className="flex items-center justify-between gap-3 rounded-xl border bg-card px-4 py-3">
+              <div className="min-w-0">
+                <Label htmlFor="enc-invert">Inverti il verso della manopola</Label>
+                <p className="text-xs text-muted-foreground">Se girando in senso orario succede l’azione “antiorario”.</p>
+              </div>
+              <Switch id="enc-invert" checked={s.settings.enc_invert} onCheckedChange={(on) => void updateSettings({ enc_invert: on })} />
             </div>
           </div>
         )}

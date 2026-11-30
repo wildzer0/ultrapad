@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import { newProfile, normalizeProfile } from '../model/profile';
+import { PROTO } from '../model/types';
 import { PadClient, PadError } from './client';
 import { MockPad } from './mockPad';
 
@@ -15,7 +16,7 @@ beforeEach(() => {
 describe('PadClient against MockPad', () => {
   it('reads info and checks the protocol', async () => {
     const info = await client.info();
-    expect(info.proto).toBe(1);
+    expect(info.proto).toBe(PROTO);
     expect(info.icons).toContain('bug');
   });
 

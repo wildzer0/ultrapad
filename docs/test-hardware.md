@@ -128,7 +128,7 @@ Hello, World! 0123456789 @ # [ ] { } \ | ~ ` " ' ? / - _ = + * % & $ ( ) < > ; :
 
 Sul PC: `pip install pyserial`, poi dalla radice del repository.
 
-- [ ] `python3 tools/macropad.py info` → mostra `fw`, `proto: 1`, spazio libero.
+- [ ] `python3 tools/macropad.py info` → mostra `fw`, `proto: 2`, spazio libero.
 - [ ] `python3 tools/macropad.py list` → 5 profili, quello attivo con `*`.
 - [ ] `python3 tools/macropad.py get media` → JSON del profilo.
 - [ ] `python3 tools/macropad.py put profiles/media.json` → `ok`; un file errato (es. con 3 tasti) dà un errore con il **percorso del campo** (`keys`).

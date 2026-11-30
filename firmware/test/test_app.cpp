@@ -260,13 +260,51 @@ static void update_firmware_needs_two_clicks() {
     sim.rotate(+1);
     sim.rotate(+1);
     sim.click();  // Settings
-    for (int step = 0; step < 7; ++step)
-        sim.rotate(+1);  // row 7: Update FW
+    uint8_t row = 0;
+    for (int step = 0; step < kSettingsRows && std::strncmp(sim.snap().settings_text[row], "Update", 6) != 0; ++step) {
+        sim.rotate(+1);  // move to the "Update FW" row
+        row = sim.snap().settings_row;
+    }
+    CHECK(std::strncmp(sim.snap().settings_text[row], "Update", 6) == 0);
     sim.click();
     CHECK(!sim.app.bootloader_requested());
-    CHECK(std::strstr(sim.snap().settings_text[7], "Sure") != nullptr);
+    CHECK(std::strstr(sim.snap().settings_text[row], "Sure") != nullptr);
     sim.click();
     CHECK(sim.app.bootloader_requested());
+}
+
+// The module has no backlight pin: "Bright" and "Dim" would do nothing, so the pad does not list them.
+static void settings_screen_hides_brightness_and_dim_without_backlight_pin() {
+    Sim sim;
+    sim.long_press();
+    sim.rotate(+1);
+    sim.rotate(+1);
+    sim.click();  // Settings
+    const UiSnapshot snapshot = sim.snap();
+    CHECK_EQ(snapshot.settings_count, cfg::kLcdHasBacklightPin ? 9 : 7);
+    for (int row = 0; row < snapshot.settings_count; ++row) {
+        CHECK(std::strncmp(snapshot.settings_text[row], "Bright", 6) != 0 || cfg::kLcdHasBacklightPin);
+        CHECK(std::strncmp(snapshot.settings_text[row], "Dim", 3) != 0 || cfg::kLcdHasBacklightPin);
+    }
+}
+
+// The web app can change the timings and the rotation direction: they apply at once.
+static void gesture_timings_and_encoder_invert_come_from_settings() {
+    Sim sim;
+    CHECK(sim.app.encoder_invert());  // default = cfg::kEncoderInvert
+    const char* request =
+        R"({"id":1,"cmd":"set_settings","settings":{"long_press_ms":300,"hold_ms":150,"enc_invert":false}})";
+    char         out[256];
+    const size_t length = sim.app.protocol().handle_line(request, std::strlen(request), out, sizeof(out));
+    CHECK(std::string(out, length).find("\"ok\":true") != std::string::npos);
+    CHECK(!sim.app.encoder_invert());
+    CHECK_EQ(sim.app.settings().long_press_ms, 300);
+    // A 350 ms press now opens the menu (the default 600 ms would not).
+    sim.app.on_encoder_button(true, sim.now_ms);
+    sim.adv(350);
+    sim.app.on_encoder_button(false, sim.now_ms);
+    sim.adv(10);
+    CHECK(sim.snap().screen == Screen::Menu);
 }
 
 static void remote_test_blocks_hid_but_reports_events() {
@@ -363,6 +401,8 @@ int main() {
     map_screen_and_fn_layer();
     settings_edit_changes_os_and_primary();
     update_firmware_needs_two_clicks();
+    settings_screen_hides_brightness_and_dim_without_backlight_pin();
+    gesture_timings_and_encoder_invert_come_from_settings();
     remote_test_blocks_hid_but_reports_events();
     no_events_without_host();
     power_states();

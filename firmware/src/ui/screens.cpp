@@ -160,7 +160,7 @@ void build_settings(lv_obj_t* root, const UiSnapshot& snapshot) {
     // Window of five rows centred on the selected one.
     int first = static_cast<int>(snapshot.settings_row) - 2;
     if (first < 0) first = 0;
-    if (first > kSettingsRows - 5) first = kSettingsRows - 5;
+    if (first > snapshot.settings_count - 5) first = snapshot.settings_count - 5;
     for (int window_row = 0; window_row < 5; ++window_row) {
         const int  row = first + window_row;
         const bool sel = row == snapshot.settings_row;

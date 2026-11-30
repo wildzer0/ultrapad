@@ -15,19 +15,23 @@
 #include <cstdint>
 
 #include "actions/hid_keys.h"
+#include "config.h"
 #include "actions/layout.h"
 #include "storage/profile.h"
 #include "storage/storage.h"
 
 struct Settings {
-    hidkeys::HostOs os                         = hidkeys::HostOs::Win;
-    Layout          layout                     = Layout::Us;
-    uint8_t         brightness                 = 80;   ///< percent, 5..100
-    uint16_t        dim_s                      = 30;   ///< seconds of inactivity before dimming (0 = never)
-    uint16_t        off_s                      = 120;  ///< seconds before the display turns off (0 = never)
-    uint16_t        rotation                   = 0;    ///< display rotation in degrees: 0 or 180
-    uint8_t         home_style                 = 0;    ///< 0 = icon + name, 1 = name only, 2 = large icon
-    char            active[limits::kIdMax + 1] = {};
+    hidkeys::HostOs os             = hidkeys::HostOs::Win;
+    Layout          layout         = Layout::Us;
+    uint8_t         brightness     = 80;                        ///< percent, 5..100
+    uint16_t        dim_s          = 30;                        ///< seconds of inactivity before dimming (0 = never)
+    uint16_t        off_s          = 120;                       ///< seconds before the display turns off (0 = never)
+    uint16_t        rotation       = 0;                         ///< display rotation in degrees: 0 or 180
+    uint8_t         home_style     = 0;                         ///< 0 = icon + name, 1 = name only, 2 = large icon
+    uint16_t        long_press_ms  = cfg::kEncoderLongPressMs;  ///< encoder held this long = menu, 300..2000
+    uint16_t        key_hold_ms    = cfg::kKeyHoldMs;           ///< key held this long = hold action, 150..1500
+    bool            encoder_invert = cfg::kEncoderInvert;       ///< swap the rotation direction
+    char            active[limits::kIdMax + 1]                      = {};
     char            order[limits::kMaxProfiles][limits::kIdMax + 1] = {};
     uint8_t         norder                                          = 0;
     bool            dirty = false;  ///< set when something changed and must be saved

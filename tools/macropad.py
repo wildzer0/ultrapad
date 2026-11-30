@@ -12,7 +12,7 @@ Examples:
   macropad.py delete my-profile
   macropad.py activate media
   macropad.py settings                          # show
-  macropad.py settings os=mac layout=it-mac brightness=60
+  macropad.py settings os=mac layout=it-mac long_press_ms=800 enc_invert=false
   macropad.py watch                             # print key/encoder events (Ctrl-C to stop)
   macropad.py export backup/                    # all profiles + settings
   macropad.py import backup/
@@ -29,7 +29,7 @@ import subprocess
 import sys
 import time
 
-PROTO = 1
+PROTO = 2
 
 
 class LinkError(Exception):
@@ -125,7 +125,10 @@ def parse_settings(pairs):
     out = {}
     for pair in pairs:
         key, _, value = pair.partition("=")
-        out[key] = int(value) if value.lstrip("-").isdigit() else value
+        if value.lower() in ("true", "false"):
+            out[key] = value.lower() == "true"
+        else:
+            out[key] = int(value) if value.lstrip("-").isdigit() else value
     return out
 
 

@@ -3,7 +3,7 @@
  * @brief Quadrature decoder for a rotary encoder. Pure logic, no SDK.
  *
  * WHERE TO TOUCH:
- *  - Wrong rotation direction  -> cfg::kEncoderInvert (config.h)
+ *  - Wrong rotation direction  -> the "enc_invert" setting (web app), default cfg::kEncoderInvert
  *  - One click = 2 steps, not 4 -> cfg::kEncoderStepsPerDetent (config.h)
  *
  * How it works: the pair (A, B) is a 2-bit Gray code. Every valid transition

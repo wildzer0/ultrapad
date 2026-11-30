@@ -79,7 +79,7 @@ int main() {
     bool           keys_prev[cfg::kKeyCount] = {};
     Debouncer      enc_sw(cfg::kDebounceMs);
     bool           enc_sw_prev = false;
-    EncoderDecoder enc(cfg::kEncoderStepsPerDetent, cfg::kEncoderInvert);
+    EncoderDecoder enc(cfg::kEncoderStepsPerDetent, false);  // direction is swapped below, from the settings
     uint32_t       next_scan  = now_ms();
     uint32_t       last_blink = next_scan;
     bool           led        = false;
@@ -95,7 +95,7 @@ int main() {
         // Encoder lines are polled on every loop (not once per ms) so fast turns do not skip transitions.
         const uint8_t encoder_ab = hw_input::encoder_ab();
         const int8_t  step       = enc.update((encoder_ab & 2) != 0, (encoder_ab & 1) != 0);
-        if (step != 0) app.on_encoder_rotate(step, now);
+        if (step != 0) app.on_encoder_rotate(app.encoder_invert() ? static_cast<int8_t>(-step) : step, now);
 
         if (static_cast<int32_t>(now - next_scan) >= 0) {
             next_scan = now + cfg::kScanPeriodMs;
