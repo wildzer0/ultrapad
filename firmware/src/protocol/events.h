@@ -10,12 +10,12 @@
 #include "storage/profile.h"
 
 struct HostEvent {
-	enum class Kind : uint8_t { Key, Encoder, EncoderButton, ProfileChanged };
-	Kind    kind                   = Kind::Key;
-	uint8_t index                  = 0;      ///< Key: 0-based key index
-	int8_t  dir                    = 0;      ///< Encoder: +1 / -1
-	bool    down                   = false;  ///< Key, EncoderButton
-	char    id[limits::kIdMax + 1] = {};     ///< ProfileChanged
+    enum class Kind : uint8_t { Key, Encoder, EncoderButton, ProfileChanged };
+    Kind    kind                   = Kind::Key;
+    uint8_t index                  = 0;      ///< Key: 0-based key index
+    int8_t  dir                    = 0;      ///< Encoder: +1 / -1
+    bool    down                   = false;  ///< Key, EncoderButton
+    char    id[limits::kIdMax + 1] = {};     ///< ProfileChanged
 };
 
 /**

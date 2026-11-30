@@ -14,8 +14,8 @@
 
 /** Where and why a profile was rejected, e.g. path = "keys[3].tap.keys". */
 struct ParseError {
-	char path[64] = {};
-	char msg[64]  = {};
+    char path[64] = {};
+    char msg[64]  = {};
 };
 
 /**

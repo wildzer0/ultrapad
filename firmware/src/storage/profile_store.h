@@ -22,48 +22,48 @@
 
 class ProfileStore {
 public:
-	ProfileStore(Storage& storage, Settings& settings) : fs_(storage), settings_(settings) {}
+    ProfileStore(Storage& storage, Settings& settings) : fs_(storage), settings_(settings) {}
 
-	/**
+    /**
    * Scan the file system, drop invalid files from the list, install the default
    * profiles if there is none, and rebuild the order. Call once at boot after
    * settings_load().
    */
-	void begin();
+    void begin();
 
-	uint8_t            count() const { return count_; }
-	const ProfileMeta& meta(uint8_t index) const { return meta_[index]; }
-	/** @return index (in display order) of profile `id`, or -1. */
-	int index_of(const char* id, size_t len) const;
+    uint8_t            count() const { return count_; }
+    const ProfileMeta& meta(uint8_t index) const { return meta_[index]; }
+    /** @return index (in display order) of profile `id`, or -1. */
+    int index_of(const char* id, size_t len) const;
 
-	/** Parse profile number `index` (display order) into `out`. */
-	bool load(uint8_t index, Profile* out);
+    /** Parse profile number `index` (display order) into `out`. */
+    bool load(uint8_t index, Profile* out);
 
-	/** Copy the raw JSON of profile `id` into buf. @return bytes or -1. */
-	int get_raw(const char* id, char* buf, size_t cap);
+    /** Copy the raw JSON of profile `id` into buf. @return bytes or -1. */
+    int get_raw(const char* id, char* buf, size_t cap);
 
-	/**
+    /**
    * Validate and save a profile (creates or replaces by id).
    * @return false on validation error (err filled) or storage error / limit reached
    */
-	bool put(const char* json, size_t len, ParseError* err);
+    bool put(const char* json, size_t len, ParseError* err);
 
-	/** Delete a profile. The last remaining profile cannot be deleted. */
-	bool remove(const char* id, size_t len);
+    /** Delete a profile. The last remaining profile cannot be deleted. */
+    bool remove(const char* id, size_t len);
 
-	/** Set the display order. `ids` must be a permutation of the existing ids. */
-	bool set_order(const char (*ids)[limits::kIdMax + 1], uint8_t id_count);
+    /** Set the display order. `ids` must be a permutation of the existing ids. */
+    bool set_order(const char (*ids)[limits::kIdMax + 1], uint8_t id_count);
 
-	/** Delete every profile and install the defaults again. */
-	bool factory_reset();
+    /** Delete every profile and install the defaults again. */
+    bool factory_reset();
 
 private:
-	bool        install_defaults();
-	void        rebuild();
-	static void path_for(const char* id, size_t len, char* out, size_t cap);
+    bool        install_defaults();
+    void        rebuild();
+    static void path_for(const char* id, size_t len, char* out, size_t cap);
 
-	Storage&    fs_;
-	Settings&   settings_;
-	ProfileMeta meta_[limits::kMaxProfiles];
-	uint8_t     count_ = 0;
+    Storage&    fs_;
+    Settings&   settings_;
+    ProfileMeta meta_[limits::kMaxProfiles];
+    uint8_t     count_ = 0;
 };

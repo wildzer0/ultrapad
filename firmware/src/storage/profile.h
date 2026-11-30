@@ -27,40 +27,40 @@ constexpr size_t kMaxTextLen      = 120;  ///< characters in a single Text actio
 
 /** Names of the built-in icons; the index is stored in Profile::icon. */
 constexpr const char* kIconNames[] = {
-	"keyboard", "bug",  "play", "pause",    "step-over", "step-into", "step-out", "stop",   "breakpoint", "media",
-	"window",   "code", "home", "settings", "edit",      "copy",      "star",     "volume", "terminal",
+    "keyboard", "bug",  "play", "pause",    "step-over", "step-into", "step-out", "stop",   "breakpoint", "media",
+    "window",   "code", "home", "settings", "edit",      "copy",      "star",     "volume", "terminal",
 };
 constexpr uint8_t kIconCount = sizeof(kIconNames) / sizeof(kIconNames[0]);
 
 struct KeyBinding {
-	char   label[limits::kLabelMax + 1] = {};
-	Action tap, hold, fn;
+    char   label[limits::kLabelMax + 1] = {};
+    Action tap, hold, fn;
 };
 
 struct EncoderBinding {
-	char   label[limits::kLabelMax + 1] = {};
-	Action cw, ccw, click;
+    char   label[limits::kLabelMax + 1] = {};
+    Action cw, ccw, click;
 };
 
 struct Profile {
-	char           id[limits::kIdMax + 1]     = {};
-	char           name[limits::kNameMax + 1] = {};
-	uint8_t        icon                       = 0;         ///< index into kIconNames
-	uint32_t       color                      = 0x4C8DFF;  ///< 0xRRGGBB
-	KeyBinding     keys[cfg::kKeyCount];
-	EncoderBinding encoder;
-	Action         steps[limits::kMaxSteps];
-	uint8_t        nsteps                  = 0;
-	char           pool[limits::kPoolSize] = {};
-	uint16_t       pool_used               = 0;
+    char           id[limits::kIdMax + 1]     = {};
+    char           name[limits::kNameMax + 1] = {};
+    uint8_t        icon                       = 0;         ///< index into kIconNames
+    uint32_t       color                      = 0x4C8DFF;  ///< 0xRRGGBB
+    KeyBinding     keys[cfg::kKeyCount];
+    EncoderBinding encoder;
+    Action         steps[limits::kMaxSteps];
+    uint8_t        nsteps                  = 0;
+    char           pool[limits::kPoolSize] = {};
+    uint16_t       pool_used               = 0;
 };
 
 /** Short description used for lists and the selector (no actions). */
 struct ProfileMeta {
-	char     id[limits::kIdMax + 1]     = {};
-	char     name[limits::kNameMax + 1] = {};
-	uint8_t  icon                       = 0;
-	uint32_t color                      = 0;
+    char     id[limits::kIdMax + 1]     = {};
+    char     name[limits::kNameMax + 1] = {};
+    uint8_t  icon                       = 0;
+    uint32_t color                      = 0;
 };
 
 /** @return index of `name` in kIconNames, or -1. */

@@ -59,7 +59,7 @@ constexpr bool kLcdEnabled = true;  // new module fitted (2026-11-30); set false
  * corrupted pixels (coloured vertical lines) show up. Start low; raise it step by step.
  */
 constexpr uint32_t kLcdSpiHz =
-	10 * 1000 * 1000;  // worked on these wires before; if coloured vertical lines appear, go back to 4 MHz
+    10 * 1000 * 1000;  // worked on these wires before; if coloured vertical lines appear, go back to 4 MHz
 
 /**
  * Diagnostic: when true the LCD core skips LVGL and just draws a fixed test pattern (four

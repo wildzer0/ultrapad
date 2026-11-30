@@ -20,17 +20,17 @@
 #include "storage/storage.h"
 
 struct Settings {
-	hidkeys::HostOs os                         = hidkeys::HostOs::Win;
-	Layout          layout                     = Layout::Us;
-	uint8_t         brightness                 = 80;   ///< percent, 5..100
-	uint16_t        dim_s                      = 30;   ///< seconds of inactivity before dimming (0 = never)
-	uint16_t        off_s                      = 120;  ///< seconds before the display turns off (0 = never)
-	uint16_t        rotation                   = 0;    ///< display rotation in degrees: 0 or 180
-	uint8_t         home_style                 = 0;    ///< 0 = icon + name, 1 = name only, 2 = large icon
-	char            active[limits::kIdMax + 1] = {};
-	char            order[limits::kMaxProfiles][limits::kIdMax + 1] = {};
-	uint8_t         norder                                          = 0;
-	bool            dirty = false;  ///< set when something changed and must be saved
+    hidkeys::HostOs os                         = hidkeys::HostOs::Win;
+    Layout          layout                     = Layout::Us;
+    uint8_t         brightness                 = 80;   ///< percent, 5..100
+    uint16_t        dim_s                      = 30;   ///< seconds of inactivity before dimming (0 = never)
+    uint16_t        off_s                      = 120;  ///< seconds before the display turns off (0 = never)
+    uint16_t        rotation                   = 0;    ///< display rotation in degrees: 0 or 180
+    uint8_t         home_style                 = 0;    ///< 0 = icon + name, 1 = name only, 2 = large icon
+    char            active[limits::kIdMax + 1] = {};
+    char            order[limits::kMaxProfiles][limits::kIdMax + 1] = {};
+    uint8_t         norder                                          = 0;
+    bool            dirty = false;  ///< set when something changed and must be saved
 };
 
 /** Serialise to JSON. @return length written, or -1 if cap is too small. */

@@ -1,10 +1,9 @@
-# Firmware style: tabs (width 4) for indentation, spaces for alignment, readable columns.
+# Firmware style: 4 spaces per indent level (no tab characters), aligned declarations, 120 columns.
 # Format with:  clang-format -i $(git ls-files 'src/*' 'test/*' | grep -E '\.(c|cpp|h)$' | grep -v lv_conf.h)
 Language: Cpp
 BasedOnStyle: LLVM
-UseTab: AlignWithSpaces
+UseTab: Never
 IndentWidth: 4
-TabWidth: 4
 ContinuationIndentWidth: 4
 ColumnLimit: 120
 AccessModifierOffset: -4

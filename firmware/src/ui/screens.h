@@ -17,21 +17,21 @@
 
 class Ui {
 public:
-	/** Create the root object. Call after lv_init() and display creation. */
-	void init();
+    /** Create the root object. Call after lv_init() and display creation. */
+    void init();
 
-	/**
+    /**
    * Draw `s` if it differs from what is on screen. Call every ~30 ms.
    * @param now_ms  monotonic time, used to expire the toast
    */
-	void update(const UiSnapshot& snapshot, uint32_t now_ms);
+    void update(const UiSnapshot& snapshot, uint32_t now_ms);
 
 private:
-	void              render(const UiSnapshot& snapshot);
-	UiSnapshot        shown_;
-	bool              have_shown_     = false;
-	uint32_t          toast_until_    = 0;
-	bool              toast_visible_  = false;
-	uint32_t          last_toast_seq_ = 0;
-	struct _lv_obj_t* root_           = nullptr;
+    void              render(const UiSnapshot& snapshot);
+    UiSnapshot        shown_;
+    bool              have_shown_     = false;
+    uint32_t          toast_until_    = 0;
+    bool              toast_visible_  = false;
+    uint32_t          last_toast_seq_ = 0;
+    struct _lv_obj_t* root_           = nullptr;
 };

@@ -32,9 +32,9 @@ enum class HostOs : uint8_t { Win = 0, Mac = 1, Linux = 2 };
 
 /** A parsed combination: modifiers plus up to kMaxComboKeys HID usages. */
 struct KeyCombo {
-	uint8_t mods                = 0;
-	uint8_t nkeys               = 0;
-	uint8_t keys[kMaxComboKeys] = {};
+    uint8_t mods                = 0;
+    uint8_t nkeys               = 0;
+    uint8_t keys[kMaxComboKeys] = {};
 };
 
 /** Look up a key name ("A", "F5", "ENTER"...). Case-insensitive. @return false if unknown. */
