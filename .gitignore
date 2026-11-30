@@ -19,3 +19,4 @@ webapp/dist/
 
 # Photos and videos
 photos/
+__pycache__/
