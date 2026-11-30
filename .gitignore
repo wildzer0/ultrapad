@@ -4,3 +4,18 @@ build-test/
 node_modules/
 webapp/dist/
 .cache/
+
+# Print files and CAD exports (case/): meshes, slicer projects, G-code
+*.stl
+*.3mf
+*.obj
+*.amf
+*.step
+*.stp
+*.f3d
+*.f3z
+*.gcode
+*.bgcode
+
+# Photos and videos
+photos/
