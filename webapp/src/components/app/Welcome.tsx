@@ -3,7 +3,7 @@ import { AlertTriangle, MousePointerClick, Plug } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
-import { connectDemo, connectSerial, useStore } from '@/store';
+import { connectDemo, connectSerial, setDialog, useStore } from '@/store';
 
 function PadIllustration() {
   return (
@@ -43,6 +43,9 @@ export function Welcome() {
         </Button>
         <Button variant="ghost" onClick={() => void connectDemo()}>
           <MousePointerClick />Prova senza il pad
+        </Button>
+        <Button variant="link" size="sm" className="text-muted-foreground" onClick={() => setDialog('firmware')}>
+          Il pad è in modalità aggiornamento? Aggiorna il firmware
         </Button>
       </div>
 

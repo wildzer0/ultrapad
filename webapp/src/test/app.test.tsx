@@ -36,6 +36,15 @@ describe('web app', () => {
     expect(screen.getByRole('heading', { name: /configura il tuo ultrapad/i })).toBeTruthy();
   });
 
+  it('opens the firmware update dialog from the welcome screen, without a pad', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await user.click(screen.getByRole('button', { name: /modalità aggiornamento/i }));
+    expect(await screen.findByText(/Aggiorna il pad senza premere BOOTSEL/i)).toBeTruthy();
+    expect(screen.getByRole('button', { name: /riavvia per aggiornare/i }).hasAttribute('disabled')).toBe(true);
+    setDialog(null);
+  });
+
   it('connects the demo and lists the default profiles', async () => {
     await openDemo();
     const nav = screen.getByRole('complementary', { name: 'Profili' });

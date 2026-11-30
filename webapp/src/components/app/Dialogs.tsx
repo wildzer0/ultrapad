@@ -9,6 +9,7 @@ import {
 } from '@/components/ui/dialog';
 import { CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandShortcut } from '@/components/ui/command';
 import { Label } from '@/components/ui/label';
+import { UsbFlasher } from '@/components/app/UsbFlasher';
 import { Switch } from '@/components/ui/switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useTheme } from '@/lib/theme';
@@ -184,9 +185,10 @@ export function FirmwareDialog() {
           <li>Premi “Riavvia per aggiornare”: sul computer compare l’unità <span className="font-mono text-foreground">RPI-RP2</span>.</li>
           <li>Trascina il file .uf2 sull’unità. Il pad si riavvia da solo.</li>
         </ol>
-        <Button disabled={s.demo || s.busy} onClick={() => void rebootToBootloader()}>
-          <HardDriveDownload />Riavvia per aggiornare{s.demo && ' (non disponibile nella demo)'}
+        <Button disabled={s.demo || s.busy || s.link !== 'on'} onClick={() => void rebootToBootloader()}>
+          <HardDriveDownload />Riavvia per aggiornare{s.demo && ' (non disponibile nella demo)'}{!s.demo && s.link !== 'on' && ' (collega prima il pad)'}
         </Button>
+        <UsbFlasher />
         <details className="text-sm">
           <summary className="cursor-pointer text-muted-foreground">Il pad non risponde?</summary>
           <ul className="mt-2 list-disc space-y-1 pl-5 text-muted-foreground">
