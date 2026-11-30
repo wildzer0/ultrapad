@@ -3,3 +3,4 @@ build-test/
 .DS_Store
 node_modules/
 webapp/dist/
+.cache/

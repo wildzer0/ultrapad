@@ -119,3 +119,12 @@ Se il firmware si blocca prima di `main()` il bootloader software non è raggiun
 | `client_sim` | `tools/macropad.py` contro il simulatore (`sim_serial`) |
 
 Il simulatore `build-test/sim_serial` esegue il vero `App` + `Protocol` su stdin/stdout: utile per provare un client senza scheda (`python3 tools/macropad.py --sim build-test/sim_serial list`).
+
+## VS Code
+
+La cartella `.vscode/` è pronta (estensioni consigliate: clangd, CMake Tools, CodeLLDB):
+
+- **Path e squiggle**: clangd legge `build/compile_commands.json` (firmware, compilatore arm) e `build-test/compile_commands.json` (test sul PC), scelti da `.clangd` in base alla cartella. Si creano con il task **Firmware: configure** e **Tests: configure**; poi, se serve, *clangd: Restart language server*. L'estensione C/C++ di Microsoft va tenuta disattivata (`C_Cpp.intelliSenseEngine`).
+- **CMake**: il progetto predefinito di CMake Tools è il firmware (`build/`, `PICO_BOARD=pico`, `PICO_SDK_PATH=~/pico-sdk`); i test hanno i loro task.
+- **Task** (Terminal → Run Task): `Cmd+Shift+B` compila il firmware, `Cmd+Shift+T` compila ed esegue i test; ci sono anche copia dell'`.uf2` su `RPI-RP2`, riavvio nel bootloader, formattazione (`clang-format`), simulatore e web app.
+- **Stile**: 4 spazi, nessun carattere tab, 120 colonne (`firmware/.clang-format`).

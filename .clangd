@@ -1,0 +1,19 @@
+# clangd reads the compile commands that CMake exports (CMAKE_EXPORT_COMPILE_COMMANDS=ON).
+#   firmware/src, firmware/external -> build/        (arm-none-eabi, Pico SDK, TinyUSB, LVGL, littlefs)
+#   firmware/test                   -> build-test/   (host compiler, no Pico SDK)
+# Run "CMake: Configure" (or the task "Firmware: configure") once to create them.
+If:
+  PathMatch: firmware/test/.*
+CompileFlags:
+  CompilationDatabase: build-test
+---
+If:
+  PathMatch: firmware/(src|external)/.*
+CompileFlags:
+  CompilationDatabase: build
+  # The arm toolchain flags clang does not know, or that only matter for code generation.
+  Remove: [-mcpu=*, -mthumb, -mfloat-abi=*, -march=*, -fno-reorder-functions, -fno-tree-*, -fno-ipa-*, -ffunction-sections, -fdata-sections, -fstack-usage, --param=*]
+  Add: [-Wno-unknown-warning-option]
+Diagnostics:
+  UnusedIncludes: None
+  MissingIncludes: None
