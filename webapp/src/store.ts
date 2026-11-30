@@ -10,7 +10,7 @@ import { toast as sonner } from 'sonner';
 import { cloneProfile, newProfile, normalizeProfile, uniqueId, MAX_PROFILES } from './model/profile';
 import type { Action, DeviceInfo, PadEvent, Profile, ProfileMeta, Settings } from './model/types';
 import { formatIssues, validateProfile } from './model/validate';
-import { PadClient, PadError } from './protocol/client';
+import { PadClient, PadError, ProtocolMismatch } from './protocol/client';
 import { MockPad } from './protocol/mockPad';
 import { SerialTransport } from './protocol/transport';
 
@@ -39,6 +39,8 @@ export interface State {
   dialog: Dialog;
   /** A destructive action waiting for the user's yes. */
   confirm: Confirm | null;
+  /** Set when the pad speaks another protocol version: offers to put it into update mode. */
+  outdated: { padProto: number } | null;
   /** Counts the user's explicit picks of a key/knob (opens the editor sheet on small screens). */
   pickTick: number;
 }
@@ -51,7 +53,7 @@ const initial: State = {
   link: 'off', demo: false, info: null, metas: [], active: '', settings: null,
   draft: null, savedJson: '', draftOnPad: false,
   selection: { kind: 'key', index: 0 }, slot: 'tap', usePrimary: true,
-  testMode: false, litKey: null, litEnc: null, busy: false, pendingNav: null, dialog: null, confirm: null, pickTick: 0,
+  testMode: false, litKey: null, litEnc: null, busy: false, pendingNav: null, dialog: null, confirm: null, outdated: null, pickTick: 0,
 };
 
 let state: State = initial;
@@ -130,11 +132,39 @@ export async function connectSerial(): Promise<void> {
     await startSession();
     toast('ok', 'Pad collegato');
   } catch (e) {
+    if (e instanceof ProtocolMismatch) {
+      // Keep the port open: an old firmware still understands `bootloader`, which is how it gets updated.
+      set({ link: 'off', outdated: { padProto: e.padProto } });
+      return;
+    }
     client?.close().catch(() => {});
     client = null;
     set({ link: 'off' });
     if (!(e instanceof DOMException && e.name === 'NotFoundError')) toast('error', errorText(e)); // NotFound = user cancelled
   }
+}
+
+/** The pad's firmware is older than this page: reboot it into update mode and show how to flash the new file. */
+export async function updateOutdatedPad(): Promise<void> {
+  const pad = client;
+  set({ outdated: null });
+  if (!pad) return;
+  try {
+    await pad.bootloader();
+    toast('info', 'Il pad si riavvia in modalità aggiornamento: scrivi il nuovo file .uf2');
+    setDialog('firmware');
+  } catch (e) {
+    toast('error', errorText(e));
+  }
+  client = null;
+  pad.close().catch(() => {});
+}
+
+/** Leave an outdated pad alone. */
+export function dismissOutdated(): void {
+  set({ outdated: null });
+  client?.close().catch(() => {});
+  client = null;
 }
 
 export async function connectDemo(): Promise<void> {

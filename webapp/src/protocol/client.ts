@@ -18,6 +18,13 @@ export class PadError extends Error {
   }
 }
 
+/** The pad speaks another protocol version (an old firmware, usually): the only useful thing left is updating it. */
+export class ProtocolMismatch extends PadError {
+  constructor(readonly padProto: number) {
+    super('proto', `versione del protocollo diversa: pad ${padProto}, app ${PROTO}. Aggiorna il firmware o la web app.`);
+  }
+}
+
 interface Reply {
   id?: number;
   ok?: boolean;
@@ -86,7 +93,7 @@ export class PadClient {
   async info(): Promise<DeviceInfo> {
     const r = await this.call<DeviceInfo & Reply>('info');
     if (r.proto !== PROTO) {
-      throw new PadError('proto', `versione del protocollo diversa: pad ${r.proto}, app ${PROTO}. Aggiorna il firmware o la web app.`);
+      throw new ProtocolMismatch(r.proto);
     }
     return r;
   }

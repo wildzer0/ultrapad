@@ -21,7 +21,32 @@ def check(cond, what):
         print("FAIL:", what)
 
 
+class OldFirmwareLink:
+    """A pad with an old firmware: answers `info` with protocol 1."""
+
+    def send(self, text):
+        self._id = json.loads(text)["id"]
+
+    def readline(self):
+        return json.dumps({"id": self._id, "ok": True, "proto": macropad.PROTO - 1, "fw": "0.1.0"})
+
+    def close(self):
+        pass
+
+
+def test_old_firmware():
+    """A protocol mismatch is an error, except for `info` and `bootloader`: the way out is updating the pad."""
+    try:
+        macropad.Pad(OldFirmwareLink()).info()
+        check(False, "old firmware is rejected by default")
+    except macropad.LinkError as error:
+        check("bootloader" in str(error), "the error says how to update: " + str(error))
+    check(macropad.Pad(OldFirmwareLink()).info(check=False)["proto"] == macropad.PROTO - 1,
+          "info(check=False) still talks to an old pad")
+
+
 def main():
+    test_old_firmware()
     sim = sys.argv[1]
     pad = macropad.Pad(macropad.SimLink(sim))
 

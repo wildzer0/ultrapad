@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 
 import { newProfile, normalizeProfile } from '../model/profile';
 import { PROTO } from '../model/types';
-import { PadClient, PadError } from './client';
+import { PadClient, PadError, ProtocolMismatch } from './client';
 import { MockPad } from './mockPad';
 
 let pad: MockPad;
@@ -14,6 +14,14 @@ beforeEach(() => {
 });
 
 describe('PadClient against MockPad', () => {
+  it('reports an old firmware as a protocol mismatch carrying the pad version', async () => {
+    const old = new MockPad();
+    old.protoOverride = 1;
+    const error = await new PadClient(old).info().catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(ProtocolMismatch);
+    expect((error as ProtocolMismatch).padProto).toBe(1);
+  });
+
   it('reads info and checks the protocol', async () => {
     const info = await client.info();
     expect(info.proto).toBe(PROTO);

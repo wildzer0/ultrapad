@@ -34,6 +34,8 @@ export class MockPad implements Transport {
   settings: Settings = { ...DEFAULT_SETTINGS };
   active: string = DEFAULT_PROFILES[0].id;
   testMode = false;
+  /** Tests: pretend to be a pad with another protocol version (an old firmware). */
+  protoOverride: number | null = null;
 
   async write(line: string): Promise<void> {
     const req = JSON.parse(line) as Request;
@@ -71,7 +73,7 @@ export class MockPad implements Transport {
     switch (r.cmd) {
       case 'info': {
         const info: DeviceInfo = {
-          name: 'Macropad (demo)', fw: '1.0.0-demo', proto: PROTO, profiles: this.profiles.length,
+          name: 'Macropad (demo)', fw: '1.0.0-demo', proto: this.protoOverride ?? PROTO, profiles: this.profiles.length,
           max_profiles: MAX_PROFILES, free: 400000, icons: [...ICONS],
         };
         return this.ok(id, info);

@@ -114,10 +114,18 @@ class Pad:
                 raise LinkError(f"{msg.get('error')}: {msg.get('msg')}{where}")
             return msg
 
-    def info(self):
+    def info(self, check=True):
+        """Device information. With check=True a pad speaking another protocol version is an error;
+        `info` and `bootloader` pass check=False so an OLD pad can still be inspected and put into
+        update mode (the way out of a version mismatch is to flash the new firmware)."""
         msg = self.call("info")
         if msg["proto"] != PROTO:
-            raise LinkError(f"protocol mismatch: pad speaks {msg['proto']}, client {PROTO}")
+            if check:
+                raise LinkError(f"protocol mismatch: pad speaks {msg['proto']}, client {PROTO}. "
+                                "Update the firmware: python3 tools/macropad.py bootloader, then copy the new .uf2 "
+                                "to the RPI-RP2 drive")
+            print(f"warning: pad speaks protocol {msg['proto']}, this client {PROTO}: update the firmware",
+                  file=sys.stderr)
         return msg
 
 
@@ -226,7 +234,7 @@ def main(argv=None):
     try:
         link = SimLink(args.sim) if args.sim else SerialLink(args.port)
         pad = Pad(link)
-        pad.info()  # also checks the protocol version
+        pad.info(check=args.command not in ("info", "bootloader"))  # also checks the protocol version
         run(args, pad)
         link.close()
     except LinkError as e:

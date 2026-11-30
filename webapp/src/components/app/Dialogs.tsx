@@ -13,9 +13,9 @@ import { UsbFlasher } from '@/components/app/UsbFlasher';
 import { Switch } from '@/components/ui/switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useTheme } from '@/lib/theme';
-import type { HostLayout, HostOs, Settings } from '@/model/types';
+import { PROTO, type HostLayout, type HostOs, type Settings } from '@/model/types';
 import {
-  askConfirm, createProfile, deleteProfile, exportBackup, exportDraft, factoryReset, guard, importFile, isDirty,
+  askConfirm, createProfile, deleteProfile, dismissOutdated, updateOutdatedPad, exportBackup, exportDraft, factoryReset, guard, importFile, isDirty,
   rebootToBootloader, resolveNav, saveDraft, selectProfile, setDialog, updateSettings, useStore,
 } from '@/store';
 
@@ -220,6 +220,25 @@ export function UnsavedDialog() {
   );
 }
 
+/** The pad has an older firmware than this page speaks: offer the way out (update it). */
+export function OutdatedDialog() {
+  const s = useStore();
+  return (
+    <AlertDialog open={s.outdated !== null}>
+      <AlertDialogContent>
+        <AlertDialogTitle>Il firmware del pad è più vecchio</AlertDialogTitle>
+        <AlertDialogDescription>
+          Il pad parla il protocollo {s.outdated?.padProto}, questa pagina il {PROTO}. Per usarlo va aggiornato il firmware: il pad si riavvia in modalità aggiornamento e poi scrivi il file .uf2 (dalla stessa finestra, o trascinandolo sull’unità RPI-RP2).
+        </AlertDialogDescription>
+        <DialogFooter>
+          <AlertDialogCancel onClick={dismissOutdated}>Non ora</AlertDialogCancel>
+          <AlertDialogAction onClick={() => void updateOutdatedPad()}>Riavvia per aggiornare</AlertDialogAction>
+        </DialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+}
+
 /** Confirmation of destructive actions (delete a profile, factory reset). */
 export function ConfirmDialog() {
   const s = useStore();
@@ -296,6 +315,7 @@ export function Dialogs() {
       <FirmwareDialog />
       <UnsavedDialog />
       <ConfirmDialog />
+      <OutdatedDialog />
       <CommandPalette />
     </>
   );
