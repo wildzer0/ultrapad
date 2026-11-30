@@ -4,59 +4,59 @@
 #include "test_util.h"
 
 // Run the blinker 1 ms at a time and count the rising edges and the total time it is busy.
-static void run(LedBlinker& b, uint32_t t0, uint32_t span, int* edges, uint32_t* busy_until) {
+static void run(LedBlinker& blinker, uint32_t start_ms, uint32_t span, int* edges, uint32_t* busy_until) {
 	bool prev   = false;
 	*edges      = 0;
 	*busy_until = 0;
-	for (uint32_t i = 0; i < span; ++i) {  // i counted separately: t0 + i may wrap
-		const uint32_t t  = t0 + i;
-		const bool     on = b.update(t);
-		if (on && !prev) ++*edges;
-		prev = on;
-		if (b.busy() || on) *busy_until = t - t0;
+	for (uint32_t offset = 0; offset < span; ++offset) {  // i counted separately: t0 + i may wrap
+		const uint32_t now_ms = start_ms + offset;
+		const bool     is_on  = blinker.update(now_ms);
+		if (is_on && !prev) ++*edges;
+		prev = is_on;
+		if (blinker.busy() || is_on) *busy_until = now_ms - start_ms;
 	}
 }
 
 static void test_counts_blinks() {
-	for (uint8_t n = 1; n <= 5; ++n) {
-		LedBlinker b(100, 150);
-		b.start(n, 1000);
+	for (uint8_t blink_count = 1; blink_count <= 5; ++blink_count) {
+		LedBlinker blinker(100, 150);
+		blinker.start(blink_count, 1000);
 		int      edges;
 		uint32_t until;
-		run(b, 1000, 3000, &edges, &until);
-		CHECK_EQ(edges, static_cast<int>(n));
-		CHECK(!b.busy());
-		CHECK(!b.update(5000));  // LED off when done
+		run(blinker, 1000, 3000, &edges, &until);
+		CHECK_EQ(edges, static_cast<int>(blink_count));
+		CHECK(!blinker.busy());
+		CHECK(!blinker.update(5000));  // LED off when done
 	}
 }
 
 static void test_idle_and_zero() {
-	LedBlinker b(100, 150);
-	CHECK(!b.update(0));
-	b.start(0, 10);
-	CHECK(!b.busy());
-	CHECK(!b.update(20));
+	LedBlinker blinker(100, 150);
+	CHECK(!blinker.update(0));
+	blinker.start(0, 10);
+	CHECK(!blinker.busy());
+	CHECK(!blinker.update(20));
 }
 
 static void test_restart_replaces_sequence() {
-	LedBlinker b(100, 150);
-	b.start(5, 0);
-	for (uint32_t t = 0; t < 300; ++t)
-		b.update(t);  // partway through
-	b.start(2, 300);
+	LedBlinker blinker(100, 150);
+	blinker.start(5, 0);
+	for (uint32_t now_ms = 0; now_ms < 300; ++now_ms)
+		blinker.update(now_ms);  // partway through
+	blinker.start(2, 300);
 	int      edges;
 	uint32_t until;
-	run(b, 300, 2000, &edges, &until);
+	run(blinker, 300, 2000, &edges, &until);
 	CHECK_EQ(edges, 2);
 }
 
 static void test_clock_wraparound() {
-	LedBlinker     b(100, 150);
-	const uint32_t t0 = 0xFFFFFF00u;  // 256 ms before the 32-bit wrap
-	b.start(3, t0);
+	LedBlinker     blinker(100, 150);
+	const uint32_t start_ms = 0xFFFFFF00u;  // 256 ms before the 32-bit wrap
+	blinker.start(3, start_ms);
 	int      edges;
 	uint32_t until;
-	run(b, t0, 2000, &edges, &until);
+	run(blinker, start_ms, 2000, &edges, &until);
 	CHECK_EQ(edges, 3);
 }
 

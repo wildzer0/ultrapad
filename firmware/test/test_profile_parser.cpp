@@ -10,55 +10,55 @@
 
 static Profile g_profile;  // large: keep off the stack
 
-static bool parse_str(const char* s, ParseError* e = nullptr) {
+static bool parse_str(const char* json_text, ParseError* parse_error = nullptr) {
 	ParseError local;
-	return parse_profile(s, std::strlen(s), &g_profile, e ? e : &local);
+	return parse_profile(json_text, std::strlen(json_text), &g_profile, parse_error ? parse_error : &local);
 }
 
 // 9 minimal keys, to build test profiles quickly.
 static std::string keys9(const std::string& first = R"({"label":"A"})") {
-	std::string k = "[" + first;
-	for (int i = 1; i < 9; ++i)
-		k += R"(,{"label":"x"})";
-	return k + "]";
+	std::string keys_json = "[" + first;
+	for (int key_index = 1; key_index < 9; ++key_index)
+		keys_json += R"(,{"label":"x"})";
+	return keys_json + "]";
 }
 static std::string profile_with(const std::string& first_key) {
 	return R"({"id":"t","name":"T","keys":)" + keys9(first_key) + "}";
 }
 
 static void minimal_profile_is_valid() {
-	ParseError e;
-	CHECK(parse_str(profile_with(R"({"label":"A"})").c_str(), &e));
+	ParseError parse_error;
+	CHECK(parse_str(profile_with(R"({"label":"A"})").c_str(), &parse_error));
 	CHECK_EQ(g_profile.keys[0].tap.type == ActionType::None, true);
 	CHECK(std::strcmp(g_profile.id, "t") == 0);
 }
 
 static void keys_action_is_parsed() {
 	CHECK(parse_str(profile_with(R"({"label":"A","tap":{"type":"keys","keys":"PRIMARY+SHIFT+P"}})").c_str()));
-	const Action& a = g_profile.keys[0].tap;
-	CHECK(a.type == ActionType::Keys);
-	CHECK_EQ(a.mods, hidkeys::kModPrimary | hidkeys::kModShift);
-	CHECK_EQ(a.keys[0], 0x13);
+	const Action& action = g_profile.keys[0].tap;
+	CHECK(action.type == ActionType::Keys);
+	CHECK_EQ(action.mods, hidkeys::kModPrimary | hidkeys::kModShift);
+	CHECK_EQ(action.keys[0], 0x13);
 }
 
 static void text_and_seq() {
-	const std::string k = R"({"label":"A","tap":{"type":"seq","steps":[
+	const std::string keys_json = R"({"label":"A","tap":{"type":"seq","steps":[
       {"type":"keys","keys":"CTRL+A"},{"type":"delay","ms":100},{"type":"text","text":"héllo\n"}]}})";
-	CHECK(parse_str(profile_with(k).c_str()));
-	const Action& a = g_profile.keys[0].tap;
-	CHECK(a.type == ActionType::Seq);
-	CHECK_EQ(a.len, 3);
-	CHECK(g_profile.steps[a.off + 1].type == ActionType::Delay);
-	CHECK_EQ(g_profile.steps[a.off + 1].amount, 100);
-	const Action& t = g_profile.steps[a.off + 2];
-	CHECK(t.type == ActionType::Text);
-	CHECK_EQ(t.len, 7);  // "héllo\n": é is 2 bytes in UTF-8
+	CHECK(parse_str(profile_with(keys_json).c_str()));
+	const Action& action = g_profile.keys[0].tap;
+	CHECK(action.type == ActionType::Seq);
+	CHECK_EQ(action.len, 3);
+	CHECK(g_profile.steps[action.off + 1].type == ActionType::Delay);
+	CHECK_EQ(g_profile.steps[action.off + 1].amount, 100);
+	const Action& step = g_profile.steps[action.off + 2];
+	CHECK(step.type == ActionType::Text);
+	CHECK_EQ(step.len, 7);  // "héllo\n": é is 2 bytes in UTF-8
 }
 
 static void other_types() {
-	const std::string k = R"({"label":"A","tap":{"type":"media","code":"MUTE"},
+	const std::string keys_json = R"({"label":"A","tap":{"type":"media","code":"MUTE"},
       "hold":{"type":"mouse","scroll":-3},"fn":{"type":"profile","target":"media"}})";
-	CHECK(parse_str(profile_with(k).c_str()));
+	CHECK(parse_str(profile_with(keys_json).c_str()));
 	CHECK_EQ(g_profile.keys[0].tap.code, 0xE2);
 	CHECK_EQ(g_profile.keys[0].hold.amount, -3);
 	CHECK(g_profile.keys[0].fn.sub == static_cast<uint8_t>(ProfileTarget::ById));
@@ -66,75 +66,75 @@ static void other_types() {
 }
 
 static void error_paths() {
-	ParseError e;
-	CHECK(!parse_str(profile_with(R"({"label":"A","tap":{"type":"keys","keys":"NOPE"}})").c_str(), &e));
-	CHECK(std::strcmp(e.path, "keys[0].tap.keys") == 0);
+	ParseError parse_error;
+	CHECK(!parse_str(profile_with(R"({"label":"A","tap":{"type":"keys","keys":"NOPE"}})").c_str(), &parse_error));
+	CHECK(std::strcmp(parse_error.path, "keys[0].tap.keys") == 0);
 
-	CHECK(!parse_str(R"({"id":"t","name":"T","keys":[]})", &e));
-	CHECK(std::strcmp(e.path, "keys") == 0);
+	CHECK(!parse_str(R"({"id":"t","name":"T","keys":[]})", &parse_error));
+	CHECK(std::strcmp(parse_error.path, "keys") == 0);
 
-	CHECK(!parse_str(R"({"id":"BAD ID","name":"T","keys":[]})", &e));
-	CHECK(std::strcmp(e.path, "id") == 0);
+	CHECK(!parse_str(R"({"id":"BAD ID","name":"T","keys":[]})", &parse_error));
+	CHECK(std::strcmp(parse_error.path, "id") == 0);
 
-	CHECK(!parse_str(R"({"name":"T","keys":[]})", &e));
-	CHECK(std::strcmp(e.path, "id") == 0);
+	CHECK(!parse_str(R"({"name":"T","keys":[]})", &parse_error));
+	CHECK(std::strcmp(parse_error.path, "id") == 0);
 
-	CHECK(!parse_str("not json", &e));
+	CHECK(!parse_str("not json", &parse_error));
 
-	CHECK(!parse_str(profile_with(R"({"label":"ThisIsTooLongForALabel"})").c_str(), &e));
-	CHECK(std::strcmp(e.path, "keys[0].label") == 0);
+	CHECK(!parse_str(profile_with(R"({"label":"ThisIsTooLongForALabel"})").c_str(), &parse_error));
+	CHECK(std::strcmp(parse_error.path, "keys[0].label") == 0);
 
-	CHECK(!parse_str(profile_with(R"({"label":"A","tap":{"type":"delay","ms":5}})").c_str(), &e));
+	CHECK(!parse_str(profile_with(R"({"label":"A","tap":{"type":"delay","ms":5}})").c_str(), &parse_error));
 	CHECK(!parse_str(
 		profile_with(R"({"label":"A","tap":{"type":"seq","steps":[{"type":"seq","steps":[{"type":"none"}]}]}})")
 			.c_str(),
-		&e));
-	CHECK(!parse_str(profile_with(R"({"label":"A","tap":{"type":"mouse"}})").c_str(), &e));
-	CHECK(!parse_str(profile_with(R"({"label":"A","tap":{"type":"media","code":"NOPE"}})").c_str(), &e));
-	CHECK(!parse_str(R"({"id":"t","name":"T","icon":"nope","keys":[]})", &e));
-	CHECK(std::strcmp(e.path, "icon") == 0);
-	CHECK(!parse_str(R"({"id":"t","name":"T","color":"red","keys":[]})", &e));
+		&parse_error));
+	CHECK(!parse_str(profile_with(R"({"label":"A","tap":{"type":"mouse"}})").c_str(), &parse_error));
+	CHECK(!parse_str(profile_with(R"({"label":"A","tap":{"type":"media","code":"NOPE"}})").c_str(), &parse_error));
+	CHECK(!parse_str(R"({"id":"t","name":"T","icon":"nope","keys":[]})", &parse_error));
+	CHECK(std::strcmp(parse_error.path, "icon") == 0);
+	CHECK(!parse_str(R"({"id":"t","name":"T","color":"red","keys":[]})", &parse_error));
 }
 
 static void pool_overflow_is_reported() {
 	// 5 texts of 120 chars = 600 bytes > 512-byte pool.
 	std::string txt(120, 'a');
-	std::string k = "[";
-	for (int i = 0; i < 9; ++i) {
-		if (i) k += ",";
-		k += R"({"label":"x","tap":{"type":"text","text":")" + txt + R"("}})";
+	std::string keys_json = "[";
+	for (int key_index = 0; key_index < 9; ++key_index) {
+		if (key_index) keys_json += ",";
+		keys_json += R"({"label":"x","tap":{"type":"text","text":")" + txt + R"("}})";
 	}
-	k += "]";
-	ParseError e;
-	CHECK(!parse_str((R"({"id":"t","name":"T","keys":)" + k + "}").c_str(), &e));
-	CHECK(std::strstr(e.msg, "pool") != nullptr);
+	keys_json += "]";
+	ParseError parse_error;
+	CHECK(!parse_str((R"({"id":"t","name":"T","keys":)" + keys_json + "}").c_str(), &parse_error));
+	CHECK(std::strstr(parse_error.msg, "pool") != nullptr);
 }
 
 static void shipped_profiles_are_valid() {
-	const std::string dir = std::string(REPO_DIR) + "/profiles";
-	DIR*              d   = opendir(dir.c_str());
-	CHECK(d != nullptr);
-	if (!d) return;
+	const std::string dir       = std::string(REPO_DIR) + "/profiles";
+	DIR*              directory = opendir(dir.c_str());
+	CHECK(directory != nullptr);
+	if (!directory) return;
 	int count = 0;
-	while (dirent* ent = readdir(d)) {
+	while (dirent* ent = readdir(directory)) {
 		const std::string name = ent->d_name;
 		if (name.size() < 6 || name.substr(name.size() - 5) != ".json") continue;
 		std::string text;
-		FILE*       f = std::fopen((dir + "/" + name).c_str(), "rb");
-		CHECK(f != nullptr);
-		if (!f) continue;
+		FILE*       file = std::fopen((dir + "/" + name).c_str(), "rb");
+		CHECK(file != nullptr);
+		if (!file) continue;
 		char   buf[512];
-		size_t n;
-		while ((n = std::fread(buf, 1, sizeof(buf), f)) > 0)
-			text.append(buf, n);
-		std::fclose(f);
-		ParseError e;
-		const bool ok = parse_profile(text.data(), text.size(), &g_profile, &e);
-		if (!ok) std::printf("profile %s: %s: %s\n", name.c_str(), e.path, e.msg);
+		size_t bytes_read;
+		while ((bytes_read = std::fread(buf, 1, sizeof(buf), file)) > 0)
+			text.append(buf, bytes_read);
+		std::fclose(file);
+		ParseError parse_error;
+		const bool ok = parse_profile(text.data(), text.size(), &g_profile, &parse_error);
+		if (!ok) std::printf("profile %s: %s: %s\n", name.c_str(), parse_error.path, parse_error.msg);
 		CHECK(ok);
 		++count;
 	}
-	closedir(d);
+	closedir(directory);
 	CHECK(count >= 5);
 }
 

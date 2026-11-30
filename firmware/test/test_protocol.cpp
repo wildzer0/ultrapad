@@ -17,7 +17,7 @@ struct Host : ProtocolHost {
 		active.assign(id, len);
 		return true;
 	}
-	void        set_remote_test(bool on) override { remote_test = on; }
+	void        set_remote_test(bool enabled) override { remote_test = enabled; }
 	void        request_bootloader() override { bootloader = true; }
 	void        settings_changed() override { ++settings_calls; }
 	void        profiles_changed() override { ++profiles_calls; }
@@ -25,127 +25,128 @@ struct Host : ProtocolHost {
 };
 
 struct Rig {
-	MemStorage   fs;
+	MemStorage   storage;
 	Settings     settings;
-	ProfileStore store{fs, settings};
+	ProfileStore store{storage, settings};
 	Host         host;
-	Protocol     proto{store, settings, fs, host};
+	Protocol     proto{store, settings, storage, host};
 	Rig() { store.begin(); }
 	std::string ask(const std::string& req) {
 		static char  out[kMaxLineLen + 1];
-		const size_t n = proto.handle_line(req.data(), req.size(), out, sizeof(out));
-		return std::string(out, n);
+		const size_t reply_length = proto.handle_line(req.data(), req.size(), out, sizeof(out));
+		return std::string(out, reply_length);
 	}
 };
 
-static bool has(const std::string& s, const char* part) {
-	return s.find(part) != std::string::npos;
+static bool has(const std::string& text, const char* part) {
+	return text.find(part) != std::string::npos;
 }
 
 static std::string profile_json(const char* id) {
-	std::string j = std::string(R"({"id":")") + id + R"(","name":"N","keys":[)";
-	for (int i = 0; i < 9; ++i)
-		j += std::string(i ? "," : "") + R"({"label":"x"})";
-	return j + "]}";
+	std::string json = std::string(R"({"id":")") + id + R"(","name":"N","keys":[)";
+	for (int key_index = 0; key_index < 9; ++key_index)
+		json += std::string(key_index ? "," : "") + R"({"label":"x"})";
+	return json + "]}";
 }
 
 static void info_and_list() {
-	Rig               r;
-	const std::string info = r.ask(R"({"id":1,"cmd":"info"})");
+	Rig               rig;
+	const std::string info = rig.ask(R"({"id":1,"cmd":"info"})");
 	CHECK(has(info, R"("id":1,"ok":true)"));
 	CHECK(has(info, R"("proto":1)"));
 	CHECK(has(info, R"("icons":[)"));
-	const std::string list = r.ask(R"({"id":2,"cmd":"list"})");
+	const std::string list = rig.ask(R"({"id":2,"cmd":"list"})");
 	CHECK(has(list, R"("id":"vscode-debug")"));
 	CHECK(has(list, R"("color":"#E5534B")"));
 	CHECK(has(list, R"("icon":"bug")"));
 }
 
 static void get_returns_the_stored_profile() {
-	Rig               r;
-	const std::string res = r.ask(R"({"id":3,"cmd":"get","profile":"media"})");
+	Rig               rig;
+	const std::string res = rig.ask(R"({"id":3,"cmd":"get","profile":"media"})");
 	CHECK(has(res, R"("ok":true)"));
 	CHECK(has(res, R"("profile":{"id":"media")"));
-	CHECK(has(r.ask(R"({"id":4,"cmd":"get","profile":"nope"})"), R"("error":"not_found")"));
+	CHECK(has(rig.ask(R"({"id":4,"cmd":"get","profile":"nope"})"), R"("error":"not_found")"));
 }
 
 static void put_valid_and_invalid() {
-	Rig               r;
-	const std::string ok = r.ask(R"({"id":5,"cmd":"put","profile":)" + profile_json("mine") + "}");
+	Rig               rig;
+	const std::string ok = rig.ask(R"({"id":5,"cmd":"put","profile":)" + profile_json("mine") + "}");
 	CHECK(has(ok, R"("ok":true)"));
-	CHECK(r.store.index_of("mine", 4) >= 0);
-	CHECK_EQ(r.host.profiles_calls, 1);
-	CHECK(r.fs.exists("/settings.json"));  // order persisted
+	CHECK(rig.store.index_of("mine", 4) >= 0);
+	CHECK_EQ(rig.host.profiles_calls, 1);
+	CHECK(rig.storage.exists("/settings.json"));  // order persisted
 
-	const std::string bad = r.ask(R"({"id":6,"cmd":"put","profile":{"id":"x","name":"X","keys":[]}})");
+	const std::string bad = rig.ask(R"({"id":6,"cmd":"put","profile":{"id":"x","name":"X","keys":[]}})");
 	CHECK(has(bad, R"("ok":false)"));
 	CHECK(has(bad, R"("error":"validation")"));
 	CHECK(has(bad, R"("path":"keys")"));
 }
 
 static void delete_and_order() {
-	Rig r;
-	r.ask(R"({"id":1,"cmd":"put","profile":)" + profile_json("mine") + "}");
-	CHECK(has(r.ask(R"({"id":2,"cmd":"delete","profile":"mine"})"), R"("ok":true)"));
-	CHECK(has(r.ask(R"({"id":3,"cmd":"delete","profile":"mine"})"), "not_found"));
+	Rig rig;
+	rig.ask(R"({"id":1,"cmd":"put","profile":)" + profile_json("mine") + "}");
+	CHECK(has(rig.ask(R"({"id":2,"cmd":"delete","profile":"mine"})"), R"("ok":true)"));
+	CHECK(has(rig.ask(R"({"id":3,"cmd":"delete","profile":"mine"})"), "not_found"));
 
 	std::string ids = "[";
-	for (int i = r.store.count() - 1; i >= 0; --i) {
-		ids += std::string("\"") + r.store.meta(static_cast<uint8_t>(i)).id + "\"" + (i ? "," : "");
+	for (int profile_index = rig.store.count() - 1; profile_index >= 0; --profile_index) {
+		ids += std::string("\"") + rig.store.meta(static_cast<uint8_t>(profile_index)).id + "\"" +
+		       (profile_index ? "," : "");
 	}
 	ids += "]";
-	CHECK(has(r.ask(R"({"id":4,"cmd":"order","ids":)" + ids + "}"), R"("ok":true)"));
-	CHECK(has(r.ask(R"({"id":5,"cmd":"order","ids":["media"]})"), R"("ok":false)"));
+	CHECK(has(rig.ask(R"({"id":4,"cmd":"order","ids":)" + ids + "}"), R"("ok":true)"));
+	CHECK(has(rig.ask(R"({"id":5,"cmd":"order","ids":["media"]})"), R"("ok":false)"));
 }
 
 static void settings_commands() {
-	Rig r;
-	CHECK(has(r.ask(R"({"id":1,"cmd":"get_settings"})"), R"("brightness":80)"));
-	CHECK(has(r.ask(R"({"id":2,"cmd":"set_settings","settings":{"os":"mac","brightness":50}})"), R"("ok":true)"));
-	CHECK(r.settings.os == hidkeys::HostOs::Mac);
-	CHECK_EQ(r.settings.brightness, 50);
-	CHECK_EQ(r.host.settings_calls, 1);
-	CHECK(has(r.ask(R"({"id":3,"cmd":"set_settings","settings":{"brightness":1}})"), R"("error":"validation")"));
+	Rig rig;
+	CHECK(has(rig.ask(R"({"id":1,"cmd":"get_settings"})"), R"("brightness":80)"));
+	CHECK(has(rig.ask(R"({"id":2,"cmd":"set_settings","settings":{"os":"mac","brightness":50}})"), R"("ok":true)"));
+	CHECK(rig.settings.os == hidkeys::HostOs::Mac);
+	CHECK_EQ(rig.settings.brightness, 50);
+	CHECK_EQ(rig.host.settings_calls, 1);
+	CHECK(has(rig.ask(R"({"id":3,"cmd":"set_settings","settings":{"brightness":1}})"), R"("error":"validation")"));
 }
 
 static void activate_test_bootloader_reset() {
-	Rig r;
-	CHECK(has(r.ask(R"({"id":1,"cmd":"activate","profile":"media"})"), R"("ok":true)"));
-	CHECK(r.host.active == "media");
-	CHECK(has(r.ask(R"({"id":2,"cmd":"test","on":true})"), R"("ok":true)"));
-	CHECK(r.host.remote_test);
-	CHECK(!r.host.bootloader);
-	CHECK(has(r.ask(R"({"id":3,"cmd":"bootloader"})"), R"("ok":true)"));
-	CHECK(r.host.bootloader);
-	r.ask(R"({"id":4,"cmd":"put","profile":)" + profile_json("mine") + "}");
-	CHECK(has(r.ask(R"({"id":5,"cmd":"factory_reset"})"), R"("ok":true)"));
-	CHECK_EQ(r.store.index_of("mine", 4), -1);
+	Rig rig;
+	CHECK(has(rig.ask(R"({"id":1,"cmd":"activate","profile":"media"})"), R"("ok":true)"));
+	CHECK(rig.host.active == "media");
+	CHECK(has(rig.ask(R"({"id":2,"cmd":"test","on":true})"), R"("ok":true)"));
+	CHECK(rig.host.remote_test);
+	CHECK(!rig.host.bootloader);
+	CHECK(has(rig.ask(R"({"id":3,"cmd":"bootloader"})"), R"("ok":true)"));
+	CHECK(rig.host.bootloader);
+	rig.ask(R"({"id":4,"cmd":"put","profile":)" + profile_json("mine") + "}");
+	CHECK(has(rig.ask(R"({"id":5,"cmd":"factory_reset"})"), R"("ok":true)"));
+	CHECK_EQ(rig.store.index_of("mine", 4), -1);
 }
 
 static void malformed_requests() {
-	Rig r;
-	CHECK(has(r.ask("garbage"), R"("error":"bad_request")"));
-	CHECK(has(r.ask(R"({"cmd":"info"})"), "id required"));
-	CHECK(has(r.ask(R"({"id":9})"), "cmd required"));
-	CHECK(has(r.ask(R"({"id":9,"cmd":"zzz"})"), R"("error":"unknown_cmd")"));
-	CHECK(has(r.ask(R"({"id":9,"cmd":"get"})"), "bad_request"));
+	Rig rig;
+	CHECK(has(rig.ask("garbage"), R"("error":"bad_request")"));
+	CHECK(has(rig.ask(R"({"cmd":"info"})"), "id required"));
+	CHECK(has(rig.ask(R"({"id":9})"), "cmd required"));
+	CHECK(has(rig.ask(R"({"id":9,"cmd":"zzz"})"), R"("error":"unknown_cmd")"));
+	CHECK(has(rig.ask(R"({"id":9,"cmd":"get"})"), "bad_request"));
 }
 
 static void events_are_formatted() {
 	char      buf[128];
-	HostEvent e;
-	e.kind  = HostEvent::Kind::Key;
-	e.index = 4;
-	e.down  = true;
-	CHECK(format_event(e, buf, sizeof(buf)) > 0);
+	HostEvent host_event;
+	host_event.kind  = HostEvent::Kind::Key;
+	host_event.index = 4;
+	host_event.down  = true;
+	CHECK(format_event(host_event, buf, sizeof(buf)) > 0);
 	CHECK(std::string(buf) == R"({"evt":"key","k":5,"state":"down"})");
-	e.kind = HostEvent::Kind::Encoder;
-	e.dir  = -1;
-	format_event(e, buf, sizeof(buf));
+	host_event.kind = HostEvent::Kind::Encoder;
+	host_event.dir  = -1;
+	format_event(host_event, buf, sizeof(buf));
 	CHECK(std::string(buf) == R"({"evt":"enc","dir":-1})");
-	e.kind = HostEvent::Kind::ProfileChanged;
-	std::strcpy(e.id, "media");
-	format_event(e, buf, sizeof(buf));
+	host_event.kind = HostEvent::Kind::ProfileChanged;
+	std::strcpy(host_event.id, "media");
+	format_event(host_event, buf, sizeof(buf));
 	CHECK(std::string(buf) == R"({"evt":"profile","id":"media"})");
 }
 

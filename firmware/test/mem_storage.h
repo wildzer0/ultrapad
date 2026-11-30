@@ -17,17 +17,17 @@ public:
 	bool                               fail_writes = false;
 
 	int read(const char* path, char* buf, size_t cap) override {
-		auto it = files.find(path);
-		if (it == files.end()) return -1;
-		const size_t n = it->second.size() < cap ? it->second.size() : cap;
-		std::memcpy(buf, it->second.data(), n);
-		return static_cast<int>(n);
+		auto entry = files.find(path);
+		if (entry == files.end()) return -1;
+		const size_t copy_length = entry->second.size() < cap ? entry->second.size() : cap;
+		std::memcpy(buf, entry->second.data(), copy_length);
+		return static_cast<int>(copy_length);
 	}
 	bool write(const char* path, const char* data, size_t len) override {
 		if (fail_writes) return false;
 		size_t used = 0;
-		for (const auto& f : files)
-			used += f.second.size();
+		for (const auto& file : files)
+			used += file.second.size();
 		if (used + len > capacity) return false;
 		files[path] = std::string(data, len);
 		return true;
@@ -36,18 +36,18 @@ public:
 	bool exists(const char* path) override { return files.count(path) > 0; }
 	int  list(const char* dir, char (*names)[32], int max) override {
 		const std::string prefix = std::string(dir) + "/";
-		int               n      = 0;
-		for (const auto& f : files) {
-			if (f.first.compare(0, prefix.size(), prefix) == 0 && n < max) {
-				std::snprintf(names[n++], 32, "%s", f.first.c_str() + prefix.size());
+		int               count  = 0;
+		for (const auto& file : files) {
+			if (file.first.compare(0, prefix.size(), prefix) == 0 && count < max) {
+				std::snprintf(names[count++], 32, "%s", file.first.c_str() + prefix.size());
 			}
 		}
-		return n;
+		return count;
 	}
 	uint32_t free_bytes() override {
 		size_t used = 0;
-		for (const auto& f : files)
-			used += f.second.size();
+		for (const auto& file : files)
+			used += file.second.size();
 		return used >= capacity ? 0 : static_cast<uint32_t>(capacity - used);
 	}
 };

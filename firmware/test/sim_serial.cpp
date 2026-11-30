@@ -24,20 +24,20 @@ struct NullSink : HidSink {
 };
 
 static void print_events(App& app) {
-	HostEvent e;
+	HostEvent host_event;
 	char      line[160];
-	while (app.pop_event(&e)) {
-		if (format_event(e, line, sizeof(line))) std::printf("%s\n", line);
+	while (app.pop_event(&host_event)) {
+		if (format_event(host_event, line, sizeof(line))) std::printf("%s\n", line);
 	}
 	std::fflush(stdout);
 }
 
 int main() {
-	static MemStorage fs;
+	static MemStorage storage;
 	static NullSink   sink;
-	static App        app(fs, sink);
-	uint32_t          t = 1000;
-	app.init(t);
+	static App        app(storage, sink);
+	uint32_t          now_ms = 1000;
+	app.init(now_ms);
 	app.set_host_connected(true);
 
 	std::string line;
@@ -45,26 +45,26 @@ int main() {
 	while (std::getline(std::cin, line)) {
 		if (line.empty()) continue;
 		if (line[0] == '!') {
-			char cmd[16] = {};
-			int  a       = 0;
-			char b[8]    = {};
-			std::sscanf(line.c_str(), "!%15s %d %7s", cmd, &a, b);
+			char cmd[16]       = {};
+			int  argument      = 0;
+			char state_text[8] = {};
+			std::sscanf(line.c_str(), "!%15s %d %7s", cmd, &argument, state_text);
 			if (!std::strcmp(cmd, "key"))
-				app.on_key(static_cast<uint8_t>(a - 1), !std::strcmp(b, "down"), t);
+				app.on_key(static_cast<uint8_t>(argument - 1), !std::strcmp(state_text, "down"), now_ms);
 			else if (!std::strcmp(cmd, "enc"))
-				app.on_encoder_rotate(static_cast<int8_t>(a), t);
+				app.on_encoder_rotate(static_cast<int8_t>(argument), now_ms);
 			else if (!std::strcmp(cmd, "wait")) {
-				for (int i = 0; i < a; ++i)
-					app.tick(++t);
+				for (int tick = 0; tick < argument; ++tick)
+					app.tick(++now_ms);
 			}
 			print_events(app);
 			continue;
 		}
-		const size_t n = app.protocol().handle_line(line.data(), line.size(), out, sizeof(out));
-		std::printf("%.*s\n", static_cast<int>(n), out);
+		const size_t reply_length = app.protocol().handle_line(line.data(), line.size(), out, sizeof(out));
+		std::printf("%.*s\n", static_cast<int>(reply_length), out);
 		std::fflush(stdout);
-		for (int i = 0; i < 5; ++i)
-			app.tick(++t);
+		for (int tick = 0; tick < 5; ++tick)
+			app.tick(++now_ms);
 		print_events(app);
 		if (app.bootloader_requested()) {
 			std::printf("{\"sim\":\"bootloader\"}\n");
