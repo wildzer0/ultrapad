@@ -21,33 +21,33 @@ char          g_file[limits::kMaxProfileBytes + 1];
 
 // Error reply: {"id":..,"ok":false,"error":<code>,"path":<field>,"msg":<text>}.
 // Codes: bad_request, unknown_cmd, not_found, validation, failed, too_large (SPEC.md 7).
-void error(JsonWriter& w, long id, bool has_id, const char* code, const char* msg, const char* path = nullptr) {
-	w.raw("{");
+void error(JsonWriter& writer, long id, bool has_id, const char* code, const char* msg, const char* path = nullptr) {
+	writer.raw("{");
 	if (has_id) {
-		w.raw("\"id\":");
-		w.num(id);
-		w.raw(",");
+		writer.raw("\"id\":");
+		writer.num(id);
+		writer.raw(",");
 	}
-	w.raw("\"ok\":false,\"error\":");
-	w.str(code);
+	writer.raw("\"ok\":false,\"error\":");
+	writer.str(code);
 	if (path) {
-		w.raw(",\"path\":");
-		w.str(path);
+		writer.raw(",\"path\":");
+		writer.str(path);
 	}
-	w.raw(",\"msg\":");
-	w.str(msg);
-	w.raw("}");
+	writer.raw(",\"msg\":");
+	writer.str(msg);
+	writer.raw("}");
 }
 
 // Start a success reply WITHOUT the closing brace, so the caller appends its own fields.
-void ok_open(JsonWriter& w, long id) {
-	w.raw("{\"id\":");
-	w.num(id);
-	w.raw(",\"ok\":true");
+void ok_open(JsonWriter& writer, long id) {
+	writer.raw("{\"id\":");
+	writer.num(id);
+	writer.raw(",\"ok\":true");
 }
 
-void color_hex(uint32_t c, char* out) {
-	std::snprintf(out, 8, "#%06X", static_cast<unsigned>(c & 0xFFFFFF));
+void color_hex(uint32_t rgb, char* out) {
+	std::snprintf(out, 8, "#%06X", static_cast<unsigned>(rgb & 0xFFFFFF));
 }
 
 }  // namespace
@@ -58,211 +58,215 @@ void color_hex(uint32_t c, char* out) {
 // SPEC.md section 7, and add it to webapp/src/protocol/client.ts, tools/macropad.py and the
 // simulator tests (and bump kProto if it changes the meaning of an existing one).
 size_t Protocol::handle_line(const char* line, size_t len, char* out, size_t cap) {
-	JsonWriter  w(out, cap);
+	JsonWriter  writer(out, cap);
 	jsmn_parser parser;
 	jsmn_init(&parser);
-	const int n = jsmn_parse(&parser, line, len, g_tok, kMaxTokens);
-	if (n < 1 || g_tok[0].type != JSMN_OBJECT) {
-		error(w, 0, false, "bad_request", n == JSMN_ERROR_NOMEM ? "request too complex" : "invalid JSON");
-		return w.size();
+	const int token_count = jsmn_parse(&parser, line, len, g_tok, kMaxTokens);
+	if (token_count < 1 || g_tok[0].type != JSMN_OBJECT) {
+		error(writer, 0, false, "bad_request",
+		      token_count == JSMN_ERROR_NOMEM ? "request too complex" : "invalid JSON");
+		return writer.size();
 	}
-	JsonView v(line, g_tok, n);
+	JsonView request(line, g_tok, token_count);
 
-	int32_t    id32   = 0;
-	const int  idt    = v.find(0, "id");
-	const bool has_id = idt >= 0 && v.get_int(idt, &id32);
-	const long id     = id32;
+	int32_t    id32     = 0;
+	const int  id_token = request.find(0, "id");
+	const bool has_id   = id_token >= 0 && request.get_int(id_token, &id32);
+	const long id       = id32;
 	// No id, no way to answer: reply anyway with id 0 so the client sees the problem.
 	if (!has_id) {
-		error(w, 0, false, "bad_request", "id required");
-		return w.size();
+		error(writer, 0, false, "bad_request", "id required");
+		return writer.size();
 	}
 	char      cmd[24];
-	const int ct = v.find(0, "cmd");
-	if (ct < 0 || v.copy_string(ct, cmd, sizeof(cmd)) < 0) {
-		error(w, id, true, "bad_request", "cmd required");
-		return w.size();
+	const int cmd_token = request.find(0, "cmd");
+	if (cmd_token < 0 || request.copy_string(cmd_token, cmd, sizeof(cmd)) < 0) {
+		error(writer, id, true, "bad_request", "cmd required");
+		return writer.size();
 	}
 
 	// --- info -------------------------------------------------------------------------------
 	if (!std::strcmp(cmd, "info")) {
-		ok_open(w, id);
-		w.raw(",\"name\":");
-		w.str(kDeviceName);
-		w.raw(",\"fw\":");
-		w.str(kFwVersion);
-		w.raw(",\"proto\":");
-		w.num(kProto);
-		w.raw(",\"profiles\":");
-		w.num(store_.count());
-		w.raw(",\"max_profiles\":");
-		w.num(static_cast<long>(limits::kMaxProfiles));
-		w.raw(",\"free\":");
-		w.num(static_cast<long>(fs_.free_bytes()));
-		w.raw(",\"icons\":[");
-		for (uint8_t i = 0; i < kIconCount; ++i) {
-			if (i) w.raw(",");
-			w.str(kIconNames[i]);
+		ok_open(writer, id);
+		writer.raw(",\"name\":");
+		writer.str(kDeviceName);
+		writer.raw(",\"fw\":");
+		writer.str(kFwVersion);
+		writer.raw(",\"proto\":");
+		writer.num(kProto);
+		writer.raw(",\"profiles\":");
+		writer.num(store_.count());
+		writer.raw(",\"max_profiles\":");
+		writer.num(static_cast<long>(limits::kMaxProfiles));
+		writer.raw(",\"free\":");
+		writer.num(static_cast<long>(fs_.free_bytes()));
+		writer.raw(",\"icons\":[");
+		for (uint8_t icon_index = 0; icon_index < kIconCount; ++icon_index) {
+			if (icon_index) writer.raw(",");
+			writer.str(kIconNames[icon_index]);
 		}
-		w.raw("]}");
+		writer.raw("]}");
 
 		// --- list -------------------------------------------------------------------------------
 	} else if (!std::strcmp(cmd, "list")) {
-		ok_open(w, id);
-		w.raw(",\"active\":");
-		w.str(host_.active_profile_id());
-		w.raw(",\"profiles\":[");
-		for (uint8_t i = 0; i < store_.count(); ++i) {
-			const ProfileMeta& m = store_.meta(i);
-			char               col[8];
-			color_hex(m.color, col);
-			if (i) w.raw(",");
-			w.raw("{\"id\":");
-			w.str(m.id);
-			w.raw(",\"name\":");
-			w.str(m.name);
-			w.raw(",\"icon\":");
-			w.str(kIconNames[m.icon < kIconCount ? m.icon : 0]);
-			w.raw(",\"color\":");
-			w.str(col);
-			w.raw("}");
+		ok_open(writer, id);
+		writer.raw(",\"active\":");
+		writer.str(host_.active_profile_id());
+		writer.raw(",\"profiles\":[");
+		for (uint8_t profile_index = 0; profile_index < store_.count(); ++profile_index) {
+			const ProfileMeta& meta = store_.meta(profile_index);
+			char               color_text[8];
+			color_hex(meta.color, color_text);
+			if (profile_index) writer.raw(",");
+			writer.raw("{\"id\":");
+			writer.str(meta.id);
+			writer.raw(",\"name\":");
+			writer.str(meta.name);
+			writer.raw(",\"icon\":");
+			writer.str(kIconNames[meta.icon < kIconCount ? meta.icon : 0]);
+			writer.raw(",\"color\":");
+			writer.str(color_text);
+			writer.raw("}");
 		}
-		w.raw("]}");
+		writer.raw("]}");
 
 		// --- get --------------------------------------------------------------------------------
 	} else if (!std::strcmp(cmd, "get")) {
-		char      pid[limits::kIdMax + 2];
-		const int pt = v.find(0, "profile");
-		if (pt < 0 || v.copy_string(pt, pid, sizeof(pid)) < 0) {
-			error(w, id, true, "bad_request", "profile (id string) required");
+		char      profile_id[limits::kIdMax + 2];
+		const int profile_token = request.find(0, "profile");
+		if (profile_token < 0 || request.copy_string(profile_token, profile_id, sizeof(profile_id)) < 0) {
+			error(writer, id, true, "bad_request", "profile (id string) required");
 		} else {
 			// The stored JSON is sent back verbatim (no re-serialisation), so what the web app wrote is what it reads.
-			const int len2 = store_.get_raw(pid, g_file, limits::kMaxProfileBytes);
+			const int len2 = store_.get_raw(profile_id, g_file, limits::kMaxProfileBytes);
 			if (len2 < 0) {
-				error(w, id, true, "not_found", "no such profile");
+				error(writer, id, true, "not_found", "no such profile");
 			} else {
-				ok_open(w, id);
-				w.raw(",\"profile\":");
-				w.raw(g_file, static_cast<size_t>(len2));
-				w.raw("}");
+				ok_open(writer, id);
+				writer.raw(",\"profile\":");
+				writer.raw(g_file, static_cast<size_t>(len2));
+				writer.raw("}");
 			}
 		}
 
 		// --- put --------------------------------------------------------------------------------
 		// put: parse + validate + save atomically. A rejected profile leaves the stored one untouched.
 	} else if (!std::strcmp(cmd, "put")) {
-		const int pt = v.find(0, "profile");
-		if (pt < 0 || !v.is_object(pt)) {
-			error(w, id, true, "bad_request", "profile (object) required");
+		const int profile_token = request.find(0, "profile");
+		if (profile_token < 0 || !request.is_object(profile_token)) {
+			error(writer, id, true, "bad_request", "profile (object) required");
 		} else {
-			ParseError e;
-			if (store_.put(v.raw(pt), v.raw_len(pt), &e)) {
+			ParseError parse_error;
+			if (store_.put(request.raw(profile_token), request.raw_len(profile_token), &parse_error)) {
 				settings_save(fs_, &settings_);
 				host_.profiles_changed();
-				ok_open(w, id);
-				w.raw("}");
+				ok_open(writer, id);
+				writer.raw("}");
 			} else {
-				error(w, id, true, "validation", e.msg, e.path);
+				error(writer, id, true, "validation", parse_error.msg, parse_error.path);
 			}
 		}
 
 		// --- delete -----------------------------------------------------------------------------
 	} else if (!std::strcmp(cmd, "delete")) {
-		char      pid[limits::kIdMax + 2];
-		const int pt = v.find(0, "profile");
-		if (pt < 0 || v.copy_string(pt, pid, sizeof(pid)) < 0) {
-			error(w, id, true, "bad_request", "profile (id string) required");
-		} else if (store_.index_of(pid, std::strlen(pid)) < 0) {
-			error(w, id, true, "not_found", "no such profile");
-		} else if (!store_.remove(pid, std::strlen(pid))) {
-			error(w, id, true, "failed", "cannot delete the last profile");
+		char      profile_id[limits::kIdMax + 2];
+		const int profile_token = request.find(0, "profile");
+		if (profile_token < 0 || request.copy_string(profile_token, profile_id, sizeof(profile_id)) < 0) {
+			error(writer, id, true, "bad_request", "profile (id string) required");
+		} else if (store_.index_of(profile_id, std::strlen(profile_id)) < 0) {
+			error(writer, id, true, "not_found", "no such profile");
+		} else if (!store_.remove(profile_id, std::strlen(profile_id))) {
+			error(writer, id, true, "failed", "cannot delete the last profile");
 		} else {
 			settings_save(fs_, &settings_);
 			host_.profiles_changed();
-			ok_open(w, id);
-			w.raw("}");
+			ok_open(writer, id);
+			writer.raw("}");
 		}
 
 		// --- order ------------------------------------------------------------------------------
 	} else if (!std::strcmp(cmd, "order")) {
-		const int at                                            = v.find(0, "ids");
+		const int ids_token                                     = request.find(0, "ids");
 		char      ids[limits::kMaxProfiles][limits::kIdMax + 1] = {};
 		// order must list EVERY profile exactly once (checked in ProfileStore::set_order).
-		bool    good  = at >= 0 && v.is_array(at) && v.at(at).size <= static_cast<int>(limits::kMaxProfiles);
+		bool    good  = ids_token >= 0 && request.is_array(ids_token) &&
+		                request.at(ids_token).size <= static_cast<int>(limits::kMaxProfiles);
 		uint8_t count = 0;
 		if (good) {
-			int j = at + 1;
-			for (int i = 0; i < v.at(at).size; ++i) {
-				char tmp[limits::kIdMax + 2];
-				if (v.copy_string(j, tmp, sizeof(tmp)) < 0 || std::strlen(tmp) > limits::kIdMax) {
+			int id_cursor = ids_token + 1;
+			for (int id_index = 0; id_index < request.at(ids_token).size; ++id_index) {
+				char id_text[limits::kIdMax + 2];
+				if (request.copy_string(id_cursor, id_text, sizeof(id_text)) < 0 ||
+				    std::strlen(id_text) > limits::kIdMax) {
 					good = false;
 					break;
 				}
-				std::strcpy(ids[count++], tmp);
-				j = v.skip(j);
+				std::strcpy(ids[count++], id_text);
+				id_cursor = request.skip(id_cursor);
 			}
 		}
 		if (!good) {
-			error(w, id, true, "bad_request", "ids (array of profile ids) required");
+			error(writer, id, true, "bad_request", "ids (array of profile ids) required");
 		} else if (!store_.set_order(ids, count)) {
-			error(w, id, true, "failed", "ids must list every profile exactly once");
+			error(writer, id, true, "failed", "ids must list every profile exactly once");
 		} else {
 			settings_save(fs_, &settings_);
 			host_.profiles_changed();
-			ok_open(w, id);
-			w.raw("}");
+			ok_open(writer, id);
+			writer.raw("}");
 		}
 
 		// --- settings ---------------------------------------------------------------------------
 	} else if (!std::strcmp(cmd, "get_settings")) {
 		char      buf[1024];
-		const int sl = settings_to_json(settings_, buf, sizeof(buf));
-		ok_open(w, id);
-		w.raw(",\"settings\":");
-		w.raw(buf, sl > 0 ? static_cast<size_t>(sl) : 0);
-		w.raw("}");
+		const int settings_length = settings_to_json(settings_, buf, sizeof(buf));
+		ok_open(writer, id);
+		writer.raw(",\"settings\":");
+		writer.raw(buf, settings_length > 0 ? static_cast<size_t>(settings_length) : 0);
+		writer.raw("}");
 
 	} else if (!std::strcmp(cmd, "set_settings")) {
-		const int st = v.find(0, "settings");
+		const int settings_token = request.find(0, "settings");
 		char      err[48];
-		if (st < 0 || !v.is_object(st)) {
-			error(w, id, true, "bad_request", "settings (object) required");
-		} else if (!settings_apply_json(&settings_, v.raw(st), v.raw_len(st), false, err, sizeof(err))) {
-			error(w, id, true, "validation", err);
+		if (settings_token < 0 || !request.is_object(settings_token)) {
+			error(writer, id, true, "bad_request", "settings (object) required");
+		} else if (!settings_apply_json(&settings_, request.raw(settings_token), request.raw_len(settings_token), false,
+		                                err, sizeof(err))) {
+			error(writer, id, true, "validation", err);
 		} else {
 			settings_.dirty = true;
 			host_.settings_changed();
-			ok_open(w, id);
-			w.raw("}");
+			ok_open(writer, id);
+			writer.raw("}");
 		}
 
 		// --- activate / test / bootloader / factory_reset ------------------------------------------
 	} else if (!std::strcmp(cmd, "activate")) {
-		char      pid[limits::kIdMax + 2];
-		const int pt = v.find(0, "profile");
-		if (pt < 0 || v.copy_string(pt, pid, sizeof(pid)) < 0) {
-			error(w, id, true, "bad_request", "profile (id string) required");
-		} else if (!host_.activate_profile(pid, std::strlen(pid))) {
-			error(w, id, true, "not_found", "no such profile");
+		char      profile_id[limits::kIdMax + 2];
+		const int profile_token = request.find(0, "profile");
+		if (profile_token < 0 || request.copy_string(profile_token, profile_id, sizeof(profile_id)) < 0) {
+			error(writer, id, true, "bad_request", "profile (id string) required");
+		} else if (!host_.activate_profile(profile_id, std::strlen(profile_id))) {
+			error(writer, id, true, "not_found", "no such profile");
 		} else {
-			ok_open(w, id);
-			w.raw("}");
+			ok_open(writer, id);
+			writer.raw("}");
 		}
 
 	} else if (!std::strcmp(cmd, "test")) {
-		bool      on = false;
-		const int ot = v.find(0, "on");
-		if (ot < 0 || !v.get_bool(ot, &on)) {
-			error(w, id, true, "bad_request", "on (boolean) required");
+		bool      enabled       = false;
+		const int enabled_token = request.find(0, "on");
+		if (enabled_token < 0 || !request.get_bool(enabled_token, &enabled)) {
+			error(writer, id, true, "bad_request", "on (boolean) required");
 		} else {
-			host_.set_remote_test(on);
-			ok_open(w, id);
-			w.raw("}");
+			host_.set_remote_test(enabled);
+			ok_open(writer, id);
+			writer.raw("}");
 		}
 
 	} else if (!std::strcmp(cmd, "bootloader")) {
-		ok_open(w, id);
-		w.raw("}");
+		ok_open(writer, id);
+		writer.raw("}");
 		// Reboot into the UF2 bootloader. Only a REQUEST: the CDC layer reboots after the reply is flushed.
 		host_.request_bootloader();  // the CDC layer reboots after flushing this reply
 
@@ -271,21 +275,21 @@ size_t Protocol::handle_line(const char* line, size_t len, char* out, size_t cap
 			settings_save(fs_, &settings_);
 			host_.profiles_changed();
 			host_.settings_changed();
-			ok_open(w, id);
-			w.raw("}");
+			ok_open(writer, id);
+			writer.raw("}");
 		} else {
-			error(w, id, true, "failed", "could not restore the default profiles");
+			error(writer, id, true, "failed", "could not restore the default profiles");
 		}
 
 	} else {
-		error(w, id, true, "unknown_cmd", cmd);
+		error(writer, id, true, "unknown_cmd", cmd);
 	}
 
 	// The reply did not fit the output buffer: send a short error instead of a truncated JSON.
-	if (w.overflow()) {
-		JsonWriter e(out, cap);
-		error(e, id, true, "too_large", "response does not fit");
-		return e.size();
+	if (writer.overflow()) {
+		JsonWriter short_writer(out, cap);
+		error(short_writer, id, true, "too_large", "response does not fit");
+		return short_writer.size();
 	}
-	return w.size();
+	return writer.size();
 }

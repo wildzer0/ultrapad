@@ -87,19 +87,19 @@ const uint16_t* tud_descriptor_string_cb(uint8_t index, uint16_t langid) {
 		len    = 1;
 	} else {
 		char        serial[2 * PICO_UNIQUE_BOARD_ID_SIZE_BYTES + 1];
-		const char* s;
+		const char* text;
 		if (index == 3) {
 			pico_get_unique_board_id_string(serial, sizeof(serial));
-			s = serial;
+			text = serial;
 		} else if (index < sizeof(string_desc) / sizeof(string_desc[0])) {
-			s = string_desc[index];
+			text = string_desc[index];
 		} else {
 			return NULL;
 		}
-		len = (uint8_t)strlen(s);
+		len = (uint8_t)strlen(text);
 		if (len > 32) len = 32;
-		for (uint8_t i = 0; i < len; ++i)
-			buf[1 + i] = (uint16_t)s[i];
+		for (uint8_t char_index = 0; char_index < len; ++char_index)
+			buf[1 + char_index] = (uint16_t)text[char_index];
 	}
 	buf[0] = (uint16_t)((TUSB_DESC_STRING << 8) | (2 * len + 2));
 	return buf;

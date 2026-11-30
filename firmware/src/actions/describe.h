@@ -15,4 +15,4 @@
  * Describe `a` into `buf` (always NUL-terminated, truncated if needed).
  * @param p  the profile the action belongs to (needed for profile-id targets)
  */
-void describe_action(const Action& a, const Profile& p, char* buf, size_t cap);
+void describe_action(const Action& action, const Profile& profile, char* buf, size_t cap);

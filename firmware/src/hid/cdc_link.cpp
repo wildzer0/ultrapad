@@ -12,8 +12,8 @@
 namespace {
 // TinyUSB calls plain C callbacks, so the one CdcLink is reachable through this pointer.
 CdcLink* g_link = nullptr;
-bool     reached(uint32_t now, uint32_t t) {
-	return static_cast<int32_t>(now - t) >= 0;
+bool     reached(uint32_t now, uint32_t deadline_ms) {
+	return static_cast<int32_t>(now - deadline_ms) >= 0;
 }
 }  // namespace
 
@@ -93,9 +93,9 @@ void CdcLink::task(uint32_t now_ms) {
 
 	// One request at a time: read until the first complete line.
 	while (tud_cdc_available()) {
-		char c;
-		if (tud_cdc_read(&c, 1) != 1) break;
-		if (c == '\n' || c == '\r') {
+		char received_char;
+		if (tud_cdc_read(&received_char, 1) != 1) break;
+		if (received_char == '\n' || received_char == '\r') {
 			if (rx_overflow_) {
 				// A line longer than the buffer is dropped whole and answered with an error: never half-parsed.
 				static const char kErr[] =
@@ -103,8 +103,8 @@ void CdcLink::task(uint32_t now_ms) {
 				start_tx(kErr, sizeof(kErr) - 1);
 			} else if (rx_len_ > 0) {
 				static char  out[kMaxLineLen + 1];
-				const size_t n = app_.protocol().handle_line(rx_, rx_len_, out, sizeof(out));
-				start_tx(out, n);
+				const size_t response_length = app_.protocol().handle_line(rx_, rx_len_, out, sizeof(out));
+				start_tx(out, response_length);
 			}
 			const bool respond = rx_overflow_ || rx_len_ > 0;
 			rx_len_            = 0;
@@ -114,19 +114,19 @@ void CdcLink::task(uint32_t now_ms) {
 				return;
 			}
 		} else if (rx_len_ < kMaxLineLen) {
-			rx_[rx_len_++] = c;
+			rx_[rx_len_++] = received_char;
 		} else {
 			rx_overflow_ = true;
 		}
 	}
 
 	// Events (only while idle, so they never interleave with a response).
-	HostEvent ev;
-	if (app_.pop_event(&ev)) {
+	HostEvent host_event;
+	if (app_.pop_event(&host_event)) {
 		char         line[160];
-		const size_t n = format_event(ev, line, sizeof(line));
-		if (n > 0) {
-			start_tx(line, n);
+		const size_t line_length = format_event(host_event, line, sizeof(line));
+		if (line_length > 0) {
+			start_tx(line, line_length);
 			flush_tx();
 		}
 	}

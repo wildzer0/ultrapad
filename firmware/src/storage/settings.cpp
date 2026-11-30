@@ -12,14 +12,14 @@
 namespace {
 
 // Enum <-> text used in settings.json and in the protocol (get_settings / set_settings).
-const char* os_name(hidkeys::HostOs os) {
-	return os == hidkeys::HostOs::Mac ? "mac" : os == hidkeys::HostOs::Linux ? "linux" : "win";
+const char* os_name(hidkeys::HostOs host_os) {
+	return host_os == hidkeys::HostOs::Mac ? "mac" : host_os == hidkeys::HostOs::Linux ? "linux" : "win";
 }
-const char* layout_name(Layout l) {
-	return l == Layout::ItWin ? "it-win" : l == Layout::ItMac ? "it-mac" : "us";
+const char* layout_name(Layout layout) {
+	return layout == Layout::ItWin ? "it-win" : layout == Layout::ItMac ? "it-mac" : "us";
 }
-const char* home_name(uint8_t h) {
-	return h == 1 ? "name" : h == 2 ? "icon-large" : "icon";
+const char* home_name(uint8_t home_style) {
+	return home_style == 1 ? "name" : home_style == 2 ? "icon-large" : "icon";
 }
 
 // Static tokens: settings.json is small (a few hundred bytes).
@@ -33,122 +33,126 @@ bool set_err(char* err, size_t cap, const char* msg) {
 }  // namespace
 
 // Serialise to the same JSON the web app sees. Returns the length or -1 if `cap` is too small.
-int settings_to_json(const Settings& s, char* out, size_t cap) {
-	int n = std::snprintf(out, cap,
-	                      "{\"os\":\"%s\",\"layout\":\"%s\",\"brightness\":%u,\"dim_s\":%u,"
-	                      "\"off_s\":%u,\"rotation\":%u,\"home\":\"%s\",\"active\":\"%s\",\"order\":[",
-	                      os_name(s.os), layout_name(s.layout), s.brightness, s.dim_s, s.off_s, s.rotation,
-	                      home_name(s.home_style), s.active);
-	if (n < 0 || static_cast<size_t>(n) >= cap) return -1;
-	for (uint8_t i = 0; i < s.norder; ++i) {
-		const int m = std::snprintf(out + n, cap - n, "%s\"%s\"", i ? "," : "", s.order[i]);
-		if (m < 0 || static_cast<size_t>(n + m) >= cap) return -1;
-		n += m;
+int settings_to_json(const Settings& settings, char* out, size_t cap) {
+	int length = std::snprintf(out, cap,
+	                           "{\"os\":\"%s\",\"layout\":\"%s\",\"brightness\":%u,\"dim_s\":%u,"
+	                           "\"off_s\":%u,\"rotation\":%u,\"home\":\"%s\",\"active\":\"%s\",\"order\":[",
+	                           os_name(settings.os), layout_name(settings.layout), settings.brightness, settings.dim_s,
+	                           settings.off_s, settings.rotation, home_name(settings.home_style), settings.active);
+	if (length < 0 || static_cast<size_t>(length) >= cap) return -1;
+	for (uint8_t order_index = 0; order_index < settings.norder; ++order_index) {
+		const int written =
+			std::snprintf(out + length, cap - length, "%s\"%s\"", order_index ? "," : "", settings.order[order_index]);
+		if (written < 0 || static_cast<size_t>(length + written) >= cap) return -1;
+		length += written;
 	}
-	if (static_cast<size_t>(n) + 3 > cap) return -1;
-	out[n++] = ']';
-	out[n++] = '}';
-	out[n]   = '\0';
-	return n;
+	if (static_cast<size_t>(length) + 3 > cap) return -1;
+	out[length++] = ']';
+	out[length++] = '}';
+	out[length]   = '\0';
+	return length;
 }
 
 // Merge a JSON object into `s`: only the fields that are present change, so the web app can send
 // {"os":"mac"} alone. Works on a copy and commits at the end, so ANY error leaves `s` untouched.
 // `include_order` is true only when loading from flash: the protocol must not change active/order
 // through set_settings (it has activate / order for that).
-bool settings_apply_json(Settings* s, const char* json, size_t len, bool include_order, char* err, size_t err_cap) {
-	jsmn_parser p;
-	jsmn_init(&p);
-	const int n = jsmn_parse(&p, json, len, g_tok, 128);
-	if (n < 1 || g_tok[0].type != JSMN_OBJECT) return set_err(err, err_cap, "invalid JSON");
-	JsonView v(json, g_tok, n);
-	Settings t = *s;  // work on a copy so a failure leaves `s` untouched
+bool settings_apply_json(Settings* settings, const char* json, size_t len, bool include_order, char* err,
+                         size_t err_cap) {
+	jsmn_parser parser;
+	jsmn_init(&parser);
+	const int token_count = jsmn_parse(&parser, json, len, g_tok, 128);
+	if (token_count < 1 || g_tok[0].type != JSMN_OBJECT) return set_err(err, err_cap, "invalid JSON");
+	JsonView view(json, g_tok, token_count);
+	Settings updated = *settings;  // work on a copy so a failure leaves `s` untouched
 	char     buf[32];
 	int32_t  num = 0;
-	int      k;
+	int      token;
 
-	if ((k = v.find(0, "os")) >= 0) {
-		if (v.str_equals(k, "win"))
-			t.os = hidkeys::HostOs::Win;
-		else if (v.str_equals(k, "mac"))
-			t.os = hidkeys::HostOs::Mac;
-		else if (v.str_equals(k, "linux"))
-			t.os = hidkeys::HostOs::Linux;
+	if ((token = view.find(0, "os")) >= 0) {
+		if (view.str_equals(token, "win"))
+			updated.os = hidkeys::HostOs::Win;
+		else if (view.str_equals(token, "mac"))
+			updated.os = hidkeys::HostOs::Mac;
+		else if (view.str_equals(token, "linux"))
+			updated.os = hidkeys::HostOs::Linux;
 		else
 			return set_err(err, err_cap, "os: win, mac or linux");
 	}
-	if ((k = v.find(0, "layout")) >= 0) {
-		if (v.str_equals(k, "us"))
-			t.layout = Layout::Us;
-		else if (v.str_equals(k, "it-win"))
-			t.layout = Layout::ItWin;
-		else if (v.str_equals(k, "it-mac"))
-			t.layout = Layout::ItMac;
+	if ((token = view.find(0, "layout")) >= 0) {
+		if (view.str_equals(token, "us"))
+			updated.layout = Layout::Us;
+		else if (view.str_equals(token, "it-win"))
+			updated.layout = Layout::ItWin;
+		else if (view.str_equals(token, "it-mac"))
+			updated.layout = Layout::ItMac;
 		else
 			return set_err(err, err_cap, "layout: us, it-win or it-mac");
 	}
-	if ((k = v.find(0, "brightness")) >= 0) {
-		if (!v.get_int(k, &num) || num < 5 || num > 100) return set_err(err, err_cap, "brightness: 5..100");
-		t.brightness = static_cast<uint8_t>(num);
+	if ((token = view.find(0, "brightness")) >= 0) {
+		if (!view.get_int(token, &num) || num < 5 || num > 100) return set_err(err, err_cap, "brightness: 5..100");
+		updated.brightness = static_cast<uint8_t>(num);
 	}
-	if ((k = v.find(0, "dim_s")) >= 0) {
-		if (!v.get_int(k, &num) || num < 0 || num > 3600) return set_err(err, err_cap, "dim_s: 0..3600");
-		t.dim_s = static_cast<uint16_t>(num);
+	if ((token = view.find(0, "dim_s")) >= 0) {
+		if (!view.get_int(token, &num) || num < 0 || num > 3600) return set_err(err, err_cap, "dim_s: 0..3600");
+		updated.dim_s = static_cast<uint16_t>(num);
 	}
-	if ((k = v.find(0, "off_s")) >= 0) {
-		if (!v.get_int(k, &num) || num < 0 || num > 7200) return set_err(err, err_cap, "off_s: 0..7200");
-		t.off_s = static_cast<uint16_t>(num);
+	if ((token = view.find(0, "off_s")) >= 0) {
+		if (!view.get_int(token, &num) || num < 0 || num > 7200) return set_err(err, err_cap, "off_s: 0..7200");
+		updated.off_s = static_cast<uint16_t>(num);
 	}
-	if ((k = v.find(0, "rotation")) >= 0) {
-		if (!v.get_int(k, &num) || (num != 0 && num != 180)) return set_err(err, err_cap, "rotation: 0 or 180");
-		t.rotation = static_cast<uint16_t>(num);
+	if ((token = view.find(0, "rotation")) >= 0) {
+		if (!view.get_int(token, &num) || (num != 0 && num != 180)) return set_err(err, err_cap, "rotation: 0 or 180");
+		updated.rotation = static_cast<uint16_t>(num);
 	}
-	if ((k = v.find(0, "home")) >= 0) {
-		if (v.str_equals(k, "icon"))
-			t.home_style = 0;
-		else if (v.str_equals(k, "name"))
-			t.home_style = 1;
-		else if (v.str_equals(k, "icon-large"))
-			t.home_style = 2;
+	if ((token = view.find(0, "home")) >= 0) {
+		if (view.str_equals(token, "icon"))
+			updated.home_style = 0;
+		else if (view.str_equals(token, "name"))
+			updated.home_style = 1;
+		else if (view.str_equals(token, "icon-large"))
+			updated.home_style = 2;
 		else
 			return set_err(err, err_cap, "home: icon, name or icon-large");
 	}
 	if (include_order) {
-		if ((k = v.find(0, "active")) >= 0 && v.copy_string(k, buf, sizeof(buf)) >= 0 &&
+		if ((token = view.find(0, "active")) >= 0 && view.copy_string(token, buf, sizeof(buf)) >= 0 &&
 		    std::strlen(buf) <= limits::kIdMax) {
-			std::strcpy(t.active, buf);
+			std::strcpy(updated.active, buf);
 		}
-		if ((k = v.find(0, "order")) >= 0 && v.is_array(k)) {
-			t.norder = 0;
-			int j    = k + 1;
-			for (int i = 0; i < v.at(k).size && t.norder < limits::kMaxProfiles; ++i) {
-				if (v.copy_string(j, buf, sizeof(buf)) >= 0 && std::strlen(buf) <= limits::kIdMax) {
-					std::strcpy(t.order[t.norder++], buf);
+		if ((token = view.find(0, "order")) >= 0 && view.is_array(token)) {
+			updated.norder = 0;
+			int cursor     = token + 1;
+			for (int order_index = 0; order_index < view.at(token).size && updated.norder < limits::kMaxProfiles;
+			     ++order_index) {
+				if (view.copy_string(cursor, buf, sizeof(buf)) >= 0 && std::strlen(buf) <= limits::kIdMax) {
+					std::strcpy(updated.order[updated.norder++], buf);
 				}
-				j = v.skip(j);
+				cursor = view.skip(cursor);
 			}
 		}
 	}
-	*s = t;
+	*settings = updated;
 	return true;
 }
 
 // Load settings.json; a missing or corrupt file just means the defaults.
-void settings_load(Storage& fs, Settings* s) {
-	*s = Settings();
+void settings_load(Storage& storage, Settings* settings) {
+	*settings = Settings();
 	char      buf[1024];
-	const int n = fs.read(kSettingsPath, buf, sizeof(buf));
-	if (n > 0) {
-		if (!settings_apply_json(s, buf, static_cast<size_t>(n), true, nullptr, 0)) *s = Settings();
+	const int bytes_read = storage.read(kSettingsPath, buf, sizeof(buf));
+	if (bytes_read > 0) {
+		if (!settings_apply_json(settings, buf, static_cast<size_t>(bytes_read), true, nullptr, 0))
+			*settings = Settings();
 	}
-	s->dirty = false;
+	settings->dirty = false;
 }
 
 // Write settings.json (a flash write: callers avoid doing it while a macro is typing).
-bool settings_save(Storage& fs, Settings* s) {
+bool settings_save(Storage& storage, Settings* settings) {
 	char      buf[1024];
-	const int n = settings_to_json(*s, buf, sizeof(buf));
-	if (n < 0 || !fs.write(kSettingsPath, buf, static_cast<size_t>(n))) return false;
-	s->dirty = false;
+	const int length = settings_to_json(*settings, buf, sizeof(buf));
+	if (length < 0 || !storage.write(kSettingsPath, buf, static_cast<size_t>(length))) return false;
+	settings->dirty = false;
 	return true;
 }

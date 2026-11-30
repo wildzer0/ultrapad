@@ -24,10 +24,10 @@ public:
    * Draw `s` if it differs from what is on screen. Call every ~30 ms.
    * @param now_ms  monotonic time, used to expire the toast
    */
-	void update(const UiSnapshot& s, uint32_t now_ms);
+	void update(const UiSnapshot& snapshot, uint32_t now_ms);
 
 private:
-	void              render(const UiSnapshot& s);
+	void              render(const UiSnapshot& snapshot);
 	UiSnapshot        shown_;
 	bool              have_shown_     = false;
 	uint32_t          toast_until_    = 0;

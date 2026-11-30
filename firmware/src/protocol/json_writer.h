@@ -18,52 +18,52 @@ public:
 	}
 
 	/** Append raw text (caller guarantees it is valid JSON). */
-	void raw(const char* s) {
-		for (; *s; ++s)
-			put(*s);
+	void raw(const char* text) {
+		for (; *text; ++text)
+			put(*text);
 	}
 	/** Append `len` raw bytes (e.g. an embedded profile). */
-	void raw(const char* s, size_t len) {
-		for (size_t i = 0; i < len; ++i)
-			put(s[i]);
+	void raw(const char* text, size_t len) {
+		for (size_t char_index = 0; char_index < len; ++char_index)
+			put(text[char_index]);
 	}
-	void num(long v) {
-		char t[24];
-		std::snprintf(t, sizeof(t), "%ld", v);
-		raw(t);
+	void num(long number) {
+		char digits[24];
+		std::snprintf(digits, sizeof(digits), "%ld", number);
+		raw(digits);
 	}
 	/** Append a quoted, escaped string. */
-	void str(const char* s) {
+	void str(const char* text) {
 		put('"');
-		for (; *s; ++s) {
-			const unsigned char c = static_cast<unsigned char>(*s);
-			if (c == '"' || c == '\\') {
+		for (; *text; ++text) {
+			const unsigned char character = static_cast<unsigned char>(*text);
+			if (character == '"' || character == '\\') {
 				put('\\');
-				put(static_cast<char>(c));
-			} else if (c == '\n')
+				put(static_cast<char>(character));
+			} else if (character == '\n')
 				raw("\\n");
-			else if (c < 0x20) {
-				char t[8];
-				std::snprintf(t, sizeof(t), "\\u%04x", c);
-				raw(t);
+			else if (character < 0x20) {
+				char escape[8];
+				std::snprintf(escape, sizeof(escape), "\\u%04x", character);
+				raw(escape);
 			} else
-				put(static_cast<char>(c));
+				put(static_cast<char>(character));
 		}
 		put('"');
 	}
-	void boolean(bool b) { raw(b ? "true" : "false"); }
+	void boolean(bool value) { raw(value ? "true" : "false"); }
 
 	bool   overflow() const { return overflow_; }
 	size_t size() const { return len_; }
 
 private:
-	void put(char c) {
+	void put(char character) {
 		if (overflow_) return;
 		if (len_ + 1 >= cap_) {
 			overflow_ = true;
 			return;
 		}
-		buf_[len_++] = c;
+		buf_[len_++] = character;
 		buf_[len_]   = '\0';
 	}
 	char*  buf_;

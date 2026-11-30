@@ -59,18 +59,18 @@ public:
 	Executor(HidSink& hid, ExecHost& host) : hid_(hid), host_(host) {}
 
 	/** Select the profile whose pool/steps Text and Seq actions read, plus OS and layout. */
-	void set_context(const Profile* profile, hidkeys::HostOs os, Layout layout) {
+	void set_context(const Profile* profile, hidkeys::HostOs host_os, Layout layout) {
 		profile_ = profile;
-		os_      = os;
+		os_      = host_os;
 		layout_  = layout;
 	}
 
 	/** Start an action held by `source` (key index or kEncoderSource). */
-	void press(uint8_t source, const Action& a, uint32_t now_ms);
+	void press(uint8_t source, const Action& action, uint32_t now_ms);
 	/** End whatever `source` was holding. Safe to call when it holds nothing. */
 	void release(uint8_t source);
 	/** press() now and release() after kTapPulseMs (used for encoder detents). */
-	void pulse(uint8_t source, const Action& a, uint32_t now_ms);
+	void pulse(uint8_t source, const Action& action, uint32_t now_ms);
 
 	/** Advance pulses and macros. Call every scan. */
 	void tick(uint32_t now_ms);

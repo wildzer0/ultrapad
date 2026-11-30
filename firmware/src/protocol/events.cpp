@@ -8,31 +8,31 @@
 
 // One event as a JSON line (see SPEC.md 7: key, enc, enc_btn, profile). Keys are numbered from 1 for
 // people. Returns 0 if it did not fit (the event is then dropped).
-size_t format_event(const HostEvent& e, char* out, size_t cap) {
-	JsonWriter w(out, cap);
-	switch (e.kind) {
+size_t format_event(const HostEvent& host_event, char* out, size_t cap) {
+	JsonWriter writer(out, cap);
+	switch (host_event.kind) {
 		case HostEvent::Kind::Key:
-			w.raw("{\"evt\":\"key\",\"k\":");
-			w.num(e.index + 1);
-			w.raw(",\"state\":");
-			w.str(e.down ? "down" : "up");
-			w.raw("}");
+			writer.raw("{\"evt\":\"key\",\"k\":");
+			writer.num(host_event.index + 1);
+			writer.raw(",\"state\":");
+			writer.str(host_event.down ? "down" : "up");
+			writer.raw("}");
 			break;
 		case HostEvent::Kind::Encoder:
-			w.raw("{\"evt\":\"enc\",\"dir\":");
-			w.num(e.dir);
-			w.raw("}");
+			writer.raw("{\"evt\":\"enc\",\"dir\":");
+			writer.num(host_event.dir);
+			writer.raw("}");
 			break;
 		case HostEvent::Kind::EncoderButton:
-			w.raw("{\"evt\":\"enc_btn\",\"state\":");
-			w.str(e.down ? "down" : "up");
-			w.raw("}");
+			writer.raw("{\"evt\":\"enc_btn\",\"state\":");
+			writer.str(host_event.down ? "down" : "up");
+			writer.raw("}");
 			break;
 		case HostEvent::Kind::ProfileChanged:
-			w.raw("{\"evt\":\"profile\",\"id\":");
-			w.str(e.id);
-			w.raw("}");
+			writer.raw("{\"evt\":\"profile\",\"id\":");
+			writer.str(host_event.id);
+			writer.raw("}");
 			break;
 	}
-	return w.overflow() ? 0 : w.size();
+	return writer.overflow() ? 0 : writer.size();
 }

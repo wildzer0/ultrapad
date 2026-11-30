@@ -18,8 +18,8 @@ static void setup_input(uint8_t pin) {
 }
 
 void init() {
-	for (uint8_t i = 0; i < cfg::kKeyCount; ++i)
-		setup_input(cfg::kKeyPins[i]);
+	for (uint8_t key_index = 0; key_index < cfg::kKeyCount; ++key_index)
+		setup_input(cfg::kKeyPins[key_index]);
 	setup_input(cfg::kEncoderPinA);
 	setup_input(cfg::kEncoderPinB);
 	setup_input(cfg::kEncoderPinSw);

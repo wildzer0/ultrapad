@@ -10,116 +10,117 @@
 // whole value including nested children, because jsmn lays tokens out depth-first.
 int JsonView::find(int obj, const char* key) const {
 	if (!is_object(obj)) return -1;
-	int j = obj + 1;
-	for (int n = tok_[obj].size; n > 0 && j < ntok_; --n) {
-		const int value = j + 1;
-		if (is_string(j) && str_equals(j, key)) return value < ntok_ ? value : -1;
-		j = skip(j);
+	int cursor = obj + 1;
+	for (int remaining = tok_[obj].size; remaining > 0 && cursor < ntok_; --remaining) {
+		const int value = cursor + 1;
+		if (is_string(cursor) && str_equals(cursor, key)) return value < ntok_ ? value : -1;
+		cursor = skip(cursor);
 	}
 	return -1;
 }
 
-bool JsonView::str_equals(int i, const char* s) const {
-	if (!is_string(i)) return false;
-	return raw_len(i) == std::strlen(s) && std::memcmp(raw(i), s, raw_len(i)) == 0;
+bool JsonView::str_equals(int token_index, const char* text) const {
+	if (!is_string(token_index)) return false;
+	return raw_len(token_index) == std::strlen(text) && std::memcmp(raw(token_index), text, raw_len(token_index)) == 0;
 }
 
 // One hex digit, or -1.
-static int hex(char c) {
-	if (c >= '0' && c <= '9') return c - '0';
-	if (c >= 'a' && c <= 'f') return c - 'a' + 10;
-	if (c >= 'A' && c <= 'F') return c - 'A' + 10;
+static int hex(char character) {
+	if (character >= '0' && character <= '9') return character - '0';
+	if (character >= 'a' && character <= 'f') return character - 'a' + 10;
+	if (character >= 'A' && character <= 'F') return character - 'A' + 10;
 	return -1;
 }
 
 // Copy a JSON string into `dst`, decoding the escapes (\n \t \" \\ \uXXXX -> UTF-8). Returns the length,
 // or -1 if it does not fit / is malformed. Surrogate pairs (emoji) are not supported: the pad only
 // types what a keyboard layout can produce anyway.
-int JsonView::copy_string(int i, char* dst, size_t cap) const {
-	if (!is_string(i) || cap == 0) return -1;
-	const char*  s   = raw(i);
-	const size_t n   = raw_len(i);
-	size_t       o   = 0;
-	auto         put = [&](char c) {
-		if (o + 1 >= cap) return false;
-		dst[o++] = c;
+int JsonView::copy_string(int token_index, char* dst, size_t cap) const {
+	if (!is_string(token_index) || cap == 0) return -1;
+	const char*  text        = raw(token_index);
+	const size_t text_length = raw_len(token_index);
+	size_t       out_length  = 0;
+	auto         put         = [&](char character) {
+		if (out_length + 1 >= cap) return false;
+		dst[out_length++] = character;
 		return true;
 	};
-	for (size_t k = 0; k < n; ++k) {
-		char c = s[k];
-		if (c != '\\') {
-			if (!put(c)) return -1;
+	for (size_t read_pos = 0; read_pos < text_length; ++read_pos) {
+		char character = text[read_pos];
+		if (character != '\\') {
+			if (!put(character)) return -1;
 			continue;
 		}
-		if (++k >= n) return -1;
-		switch (s[k]) {
-			case 'n': c = '\n'; break;
-			case 't': c = '\t'; break;
-			case 'r': c = '\r'; break;
-			case 'b': c = '\b'; break;
-			case 'f': c = '\f'; break;
+		if (++read_pos >= text_length) return -1;
+		switch (text[read_pos]) {
+			case 'n': character = '\n'; break;
+			case 't': character = '\t'; break;
+			case 'r': character = '\r'; break;
+			case 'b': character = '\b'; break;
+			case 'f': character = '\f'; break;
 			case '"':
 			case '\\':
-			case '/': c = s[k]; break;
+			case '/': character = text[read_pos]; break;
 			case 'u': {
-				if (k + 4 >= n) return -1;
-				uint32_t cp = 0;
-				for (int d = 1; d <= 4; ++d) {
-					const int h = hex(s[k + d]);
-					if (h < 0) return -1;
-					cp = (cp << 4) | static_cast<uint32_t>(h);
+				if (read_pos + 4 >= text_length) return -1;
+				uint32_t codepoint = 0;
+				for (int digit_index = 1; digit_index <= 4; ++digit_index) {
+					const int hex_value = hex(text[read_pos + digit_index]);
+					if (hex_value < 0) return -1;
+					codepoint = (codepoint << 4) | static_cast<uint32_t>(hex_value);
 				}
-				k += 4;
-				if (cp < 0x80) {
-					if (!put(static_cast<char>(cp))) return -1;
-				} else if (cp < 0x800) {
-					if (!put(static_cast<char>(0xC0 | (cp >> 6))) || !put(static_cast<char>(0x80 | (cp & 0x3F))))
+				read_pos += 4;
+				if (codepoint < 0x80) {
+					if (!put(static_cast<char>(codepoint))) return -1;
+				} else if (codepoint < 0x800) {
+					if (!put(static_cast<char>(0xC0 | (codepoint >> 6))) ||
+					    !put(static_cast<char>(0x80 | (codepoint & 0x3F))))
 						return -1;
 				} else {
-					if (!put(static_cast<char>(0xE0 | (cp >> 12))) ||
-					    !put(static_cast<char>(0x80 | ((cp >> 6) & 0x3F))) ||
-					    !put(static_cast<char>(0x80 | (cp & 0x3F))))
+					if (!put(static_cast<char>(0xE0 | (codepoint >> 12))) ||
+					    !put(static_cast<char>(0x80 | ((codepoint >> 6) & 0x3F))) ||
+					    !put(static_cast<char>(0x80 | (codepoint & 0x3F))))
 						return -1;
 				}
 				continue;
 			}
 			default: return -1;
 		}
-		if (!put(c)) return -1;
+		if (!put(character)) return -1;
 	}
-	dst[o] = '\0';
-	return static_cast<int>(o);
+	dst[out_length] = '\0';
+	return static_cast<int>(out_length);
 }
 
 // Strict integer: optional '-', digits only, fits in int32. No floats, no exponent.
-bool JsonView::get_int(int i, int32_t* out) const {
-	if (!is_primitive(i)) return false;
-	const char*  s   = raw(i);
-	const size_t n   = raw_len(i);
-	size_t       k   = 0;
-	bool         neg = false;
-	if (k < n && s[k] == '-') {
+bool JsonView::get_int(int token_index, int32_t* out) const {
+	if (!is_primitive(token_index)) return false;
+	const char*  text        = raw(token_index);
+	const size_t text_length = raw_len(token_index);
+	size_t       read_pos    = 0;
+	bool         neg         = false;
+	if (read_pos < text_length && text[read_pos] == '-') {
 		neg = true;
-		++k;
+		++read_pos;
 	}
-	if (k >= n) return false;
-	int64_t v = 0;
-	for (; k < n; ++k) {
-		if (s[k] < '0' || s[k] > '9') return false;
-		v = v * 10 + (s[k] - '0');
-		if (v > 2147483647) return false;
+	if (read_pos >= text_length) return false;
+	int64_t value = 0;
+	for (; read_pos < text_length; ++read_pos) {
+		if (text[read_pos] < '0' || text[read_pos] > '9') return false;
+		value = value * 10 + (text[read_pos] - '0');
+		if (value > 2147483647) return false;
 	}
-	*out = static_cast<int32_t>(neg ? -v : v);
+	*out = static_cast<int32_t>(neg ? -value : value);
 	return true;
 }
 
-bool JsonView::get_bool(int i, bool* out) const {
-	if (!is_primitive(i)) return false;
-	if (raw_len(i) == 4 && std::memcmp(raw(i), "true", 4) == 0) {
+bool JsonView::get_bool(int token_index, bool* out) const {
+	if (!is_primitive(token_index)) return false;
+	if (raw_len(token_index) == 4 && std::memcmp(raw(token_index), "true", 4) == 0) {
 		*out = true;
 		return true;
 	}
-	if (raw_len(i) == 5 && std::memcmp(raw(i), "false", 5) == 0) {
+	if (raw_len(token_index) == 5 && std::memcmp(raw(token_index), "false", 5) == 0) {
 		*out = false;
 		return true;
 	}

@@ -32,7 +32,7 @@
 
 class App : public ExecHost, public ProtocolHost {
 public:
-	App(Storage& fs, HidSink& hid);
+	App(Storage& storage, HidSink& hid);
 
 	/** Load settings and profiles, activate the saved profile. Call once at boot. */
 	void init(uint32_t now_ms);
@@ -63,7 +63,7 @@ public:
 
 	// --- ProtocolHost ------------------------------------------------------------------------
 	bool        activate_profile(const char* id, size_t len) override;
-	void        set_remote_test(bool on) override;
+	void        set_remote_test(bool enabled) override;
 	void        request_bootloader() override { bootloader_requested_ = true; }
 	void        settings_changed() override;
 	void        profiles_changed() override;
@@ -90,18 +90,18 @@ public:
    * of the profile is then ignored, and press+rotate (selector) / long press (menu) are off.
    * Rotation keeps its per-profile actions. See cfg::kEncoderButtonSelectsProfile.
    */
-	void   set_encoder_button_profiles(bool on) { enc_button_profiles_ = on; }
+	void   set_encoder_button_profiles(bool enabled) { enc_button_profiles_ = enabled; }
 	Screen screen() const { return snap_.screen; }
 	bool   busy() const { return exec_.busy(); }
 
 private:
 	void pump(uint32_t now_ms);
-	void dispatch(const GestureEvent& e, uint32_t now_ms);
-	void dispatch_home(const GestureEvent& e, uint32_t now_ms);
-	void dispatch_menu(const GestureEvent& e);
-	void dispatch_settings(const GestureEvent& e);
-	void dispatch_test(const GestureEvent& e);
-	void dispatch_map(const GestureEvent& e);
+	void dispatch(const GestureEvent& gesture, uint32_t now_ms);
+	void dispatch_home(const GestureEvent& gesture, uint32_t now_ms);
+	void dispatch_menu(const GestureEvent& gesture);
+	void dispatch_settings(const GestureEvent& gesture);
+	void dispatch_test(const GestureEvent& gesture);
+	void dispatch_map(const GestureEvent& gesture);
 
 	const Action& key_action(uint8_t key, KeySlot slot) const;
 	const Action& enc_action(EncSlot slot) const;
@@ -111,8 +111,8 @@ private:
 	void step_profile(int dir);
 	void apply_settings();
 	void show_toast(const char* text);
-	void push_event(const HostEvent& e);
-	void go(Screen s);
+	void push_event(const HostEvent& host_event);
+	void go(Screen screen);
 	void settings_row_text(uint8_t row, char* out, size_t cap) const;
 	void settings_edit(uint8_t row, int8_t dir);
 	void update_power(uint32_t now_ms);

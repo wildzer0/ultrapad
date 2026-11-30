@@ -26,7 +26,7 @@ public:
 	/** Make profile `id` the active one. @return false if it does not exist. */
 	virtual bool activate_profile(const char* id, size_t len) = 0;
 	/** Remote test mode: the pad reports events but sends no HID. */
-	virtual void set_remote_test(bool on) = 0;
+	virtual void set_remote_test(bool enabled) = 0;
 	/** Reboot into the USB bootloader after the reply has been flushed. */
 	virtual void request_bootloader() = 0;
 	/** Settings were changed through the protocol (apply and persist them). */
@@ -41,8 +41,8 @@ constexpr size_t kMaxLineLen = 4608;  ///< longest request/response line, in byt
 
 class Protocol {
 public:
-	Protocol(ProfileStore& store, Settings& settings, Storage& fs, ProtocolHost& host)
-		: store_(store), settings_(settings), fs_(fs), host_(host) {}
+	Protocol(ProfileStore& store, Settings& settings, Storage& storage, ProtocolHost& host)
+		: store_(store), settings_(settings), fs_(storage), host_(host) {}
 
 	/**
    * Handle one request line.

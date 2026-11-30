@@ -32,12 +32,12 @@ public:
    * @param b  level of line B (true = high)
    * @return   +1 clockwise detent, -1 counter-clockwise detent, 0 nothing
    */
-	int8_t update(bool a, bool b) {
-		const uint8_t cur = static_cast<uint8_t>((a ? 2 : 0) | (b ? 1 : 0));
-		if (cur == prev_) return 0;
+	int8_t update(bool level_a, bool level_b) {
+		const uint8_t current_state = static_cast<uint8_t>((level_a ? 2 : 0) | (level_b ? 1 : 0));
+		if (current_state == prev_) return 0;
 
-		acc_  = static_cast<int8_t>(acc_ + kTransition[(prev_ << 2) | cur]);
-		prev_ = cur;
+		acc_  = static_cast<int8_t>(acc_ + kTransition[(prev_ << 2) | current_state]);
+		prev_ = current_state;
 
 		int8_t out = 0;
 		if (acc_ >= steps_per_detent_) {
@@ -45,7 +45,7 @@ public:
 		} else if (acc_ <= -steps_per_detent_) {
 			out = -1;
 		}
-		if (out != 0 || cur == kRest) acc_ = 0;  // detent done, or back at rest
+		if (out != 0 || current_state == kRest) acc_ = 0;  // detent done, or back at rest
 
 		return invert_ ? static_cast<int8_t>(-out) : out;
 	}

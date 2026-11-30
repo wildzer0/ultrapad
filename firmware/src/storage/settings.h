@@ -34,7 +34,7 @@ struct Settings {
 };
 
 /** Serialise to JSON. @return length written, or -1 if cap is too small. */
-int settings_to_json(const Settings& s, char* out, size_t cap);
+int settings_to_json(const Settings& settings, char* out, size_t cap);
 
 /**
  * Apply the fields present in `json` (partial updates allowed). Unknown fields are
@@ -42,11 +42,12 @@ int settings_to_json(const Settings& s, char* out, size_t cap);
  * (used when loading from flash, not for web app updates).
  * @return false on invalid JSON or an out-of-range value; `s` is unchanged then.
  */
-bool settings_apply_json(Settings* s, const char* json, size_t len, bool include_order, char* err, size_t err_cap);
+bool settings_apply_json(Settings* settings, const char* json, size_t len, bool include_order, char* err,
+                         size_t err_cap);
 
 /** Load /settings.json (defaults if missing or broken). */
-void settings_load(Storage& fs, Settings* s);
+void settings_load(Storage& storage, Settings* settings);
 /** Save /settings.json and clear `dirty`. @return false if the write failed. */
-bool settings_save(Storage& fs, Settings* s);
+bool settings_save(Storage& storage, Settings* settings);
 
 constexpr const char* kSettingsPath = "/settings.json";

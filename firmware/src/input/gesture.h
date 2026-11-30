@@ -61,11 +61,11 @@ public:
 	};
 
 	GestureEngine() = default;
-	explicit GestureEngine(const Timing& t) : timing_(t) {}
+	explicit GestureEngine(const Timing& timing) : timing_(timing) {}
 
 	/** Tell the engine whether the active profile defines `hold` for key `i`. */
-	void set_key_has_hold(uint8_t i, bool has_hold) {
-		if (i < cfg::kKeyCount) has_hold_[i] = has_hold;
+	void set_key_has_hold(uint8_t key_index, bool has_hold) {
+		if (key_index < cfg::kKeyCount) has_hold_[key_index] = has_hold;
 	}
 
 	/** Debounced key edge. */
@@ -86,7 +86,7 @@ private:
 
 	static constexpr uint8_t kQueueSize = 32;
 
-	void push(const GestureEvent& e);
+	void push(const GestureEvent& gesture);
 	bool any_key_active() const;
 
 	Timing   timing_;

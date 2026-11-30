@@ -22,4 +22,4 @@ struct HostEvent {
  * Format an event as one JSON line (without the newline).
  * @return length written, or 0 if cap is too small.
  */
-size_t format_event(const HostEvent& e, char* out, size_t cap);
+size_t format_event(const HostEvent& host_event, char* out, size_t cap);

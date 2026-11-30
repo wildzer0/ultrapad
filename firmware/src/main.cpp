@@ -53,10 +53,10 @@ int main() {
 	while (!multicore_lockout_victim_is_initialized(1))
 		tight_loop_contents();
 
-	static FlashFs fs;
-	fs.mount();  // formats on first boot; if unusable the app still runs with defaults in RAM-less mode
+	static FlashFs flash_fs;
+	flash_fs.mount();  // formats on first boot; if unusable the app still runs with defaults in RAM-less mode
 	static UsbHidSink hid;
-	static App        app(fs, hid);
+	static App        app(flash_fs, hid);
 	app.set_display_present(cfg::kLcdEnabled);
 	app.set_encoder_button_profiles(cfg::kEncoderButtonSelectsProfile);
 	app.init(now_ms());
@@ -93,23 +93,23 @@ int main() {
 
 		// The encoder is sampled on every iteration (fast), keys and button once per scan period.
 		// Encoder lines are polled on every loop (not once per ms) so fast turns do not skip transitions.
-		const uint8_t ab   = hw_input::encoder_ab();
-		const int8_t  step = enc.update((ab & 2) != 0, (ab & 1) != 0);
+		const uint8_t encoder_ab = hw_input::encoder_ab();
+		const int8_t  step       = enc.update((encoder_ab & 2) != 0, (encoder_ab & 1) != 0);
 		if (step != 0) app.on_encoder_rotate(step, now);
 
 		if (static_cast<int32_t>(now - next_scan) >= 0) {
 			next_scan = now + cfg::kScanPeriodMs;
-			for (uint8_t i = 0; i < cfg::kKeyCount; ++i) {
-				const bool s = keys[i].update(hw_input::key_pressed(i), now);
-				if (s != keys_prev[i]) {
-					keys_prev[i] = s;
-					app.on_key(i, s, now);
+			for (uint8_t key_index = 0; key_index < cfg::kKeyCount; ++key_index) {
+				const bool pressed = keys[key_index].update(hw_input::key_pressed(key_index), now);
+				if (pressed != keys_prev[key_index]) {
+					keys_prev[key_index] = pressed;
+					app.on_key(key_index, pressed, now);
 				}
 			}
-			const bool sw = enc_sw.update(hw_input::encoder_button_pressed(), now);
-			if (sw != enc_sw_prev) {
-				enc_sw_prev = sw;
-				app.on_encoder_button(sw, now);
+			const bool button_pressed = enc_sw.update(hw_input::encoder_button_pressed(), now);
+			if (button_pressed != enc_sw_prev) {
+				enc_sw_prev = button_pressed;
+				app.on_encoder_button(button_pressed, now);
 			}
 			app.set_usb_suspended(tud_suspended());
 			app.tick(now);

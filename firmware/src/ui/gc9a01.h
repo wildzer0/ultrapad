@@ -35,6 +35,6 @@ using FlushDone = void (*)();
  * Start sending a window of RGB565 pixels with DMA (non-blocking).
  * @param px  (x2-x1+1)*(y2-y1+1) pixels; must stay valid until FlushDone is called
  */
-void flush(int x1, int y1, int x2, int y2, const uint16_t* px, FlushDone done);
+void flush(int left, int top, int right, int bottom, const uint16_t* pixels, FlushDone done);
 
 }  // namespace gc9a01

@@ -28,7 +28,7 @@ private:
 		uint8_t data[8];
 	};
 	static constexpr uint8_t kQueue = 32;
-	void                     push(const Report& r);
+	void                     push(const Report& report);
 
 	Report  q_[kQueue];
 	uint8_t head_ = 0, tail_ = 0;

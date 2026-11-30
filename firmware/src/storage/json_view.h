@@ -24,42 +24,44 @@ public:
 	JsonView(const char* src, const jsmntok_t* tok, int ntok) : src_(src), tok_(tok), ntok_(ntok) {}
 
 	int              count() const { return ntok_; }
-	const jsmntok_t& at(int i) const { return tok_[i]; }
-	bool             is_object(int i) const { return tok_[i].type == JSMN_OBJECT; }
-	bool             is_array(int i) const { return tok_[i].type == JSMN_ARRAY; }
-	bool             is_string(int i) const { return tok_[i].type == JSMN_STRING; }
-	bool             is_primitive(int i) const { return tok_[i].type == JSMN_PRIMITIVE; }
+	const jsmntok_t& at(int token_index) const { return tok_[token_index]; }
+	bool             is_object(int token_index) const { return tok_[token_index].type == JSMN_OBJECT; }
+	bool             is_array(int token_index) const { return tok_[token_index].type == JSMN_ARRAY; }
+	bool             is_string(int token_index) const { return tok_[token_index].type == JSMN_STRING; }
+	bool             is_primitive(int token_index) const { return tok_[token_index].type == JSMN_PRIMITIVE; }
 
 	/** Raw (still escaped) text of token i and its length. */
-	const char* raw(int i) const { return src_ + tok_[i].start; }
-	size_t      raw_len(int i) const { return static_cast<size_t>(tok_[i].end - tok_[i].start); }
+	const char* raw(int token_index) const { return src_ + tok_[token_index].start; }
+	size_t      raw_len(int token_index) const {
+		return static_cast<size_t>(tok_[token_index].end - tok_[token_index].start);
+	}
 
 	/** Index of the token just after the subtree rooted at i. */
-	int skip(int i) const {
-		int n = tok_[i].size;
-		int j = i + 1;
-		while (n-- > 0 && j < ntok_)
-			j = skip(j);
-		return j;
+	int skip(int token_index) const {
+		int child_count = tok_[token_index].size;
+		int cursor      = token_index + 1;
+		while (child_count-- > 0 && cursor < ntok_)
+			cursor = skip(cursor);
+		return cursor;
 	}
 
 	/** In object `obj`, return the value token of `key`, or -1. */
 	int find(int obj, const char* key) const;
 
 	/** True if string token i equals `s`. */
-	bool str_equals(int i, const char* s) const;
+	bool str_equals(int token_index, const char* text) const;
 
 	/**
    * Copy string token i into dst (NUL-terminated), resolving JSON escapes and
    * encoding \uXXXX as UTF-8. @return length written, or -1 if it does not fit.
    */
-	int copy_string(int i, char* dst, size_t cap) const;
+	int copy_string(int token_index, char* dst, size_t cap) const;
 
 	/** Read an integer primitive. @return false if not an integer. */
-	bool get_int(int i, int32_t* out) const;
+	bool get_int(int token_index, int32_t* out) const;
 
 	/** Read true/false. @return false if not a boolean. */
-	bool get_bool(int i, bool* out) const;
+	bool get_bool(int token_index, bool* out) const;
 
 private:
 	const char*      src_;

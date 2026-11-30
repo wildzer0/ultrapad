@@ -42,27 +42,27 @@ inline void dc(bool level) {
 }
 
 // Command byte: DC low. SPI is switched to 8-bit frames for commands and parameters.
-void write_cmd(uint8_t c) {
+void write_cmd(uint8_t command) {
 	spi_set_format(kSpi, 8, SPI_CPOL_0, SPI_CPHA_0, SPI_MSB_FIRST);
 	cs(false);
 	dc(false);
-	spi_write_blocking(kSpi, &c, 1);
+	spi_write_blocking(kSpi, &command, 1);
 	cs(true);
 }
 
 // Parameter / small data bytes: DC high.
-void write_data(const uint8_t* d, size_t n) {
-	if (n == 0) return;
+void write_data(const uint8_t* bytes, size_t length) {
+	if (length == 0) return;
 	cs(false);
 	dc(true);
-	spi_write_blocking(kSpi, d, n);
+	spi_write_blocking(kSpi, bytes, length);
 	cs(true);
 }
 
-void cmd(uint8_t c, std::initializer_list<uint8_t> data = {}) {
+void cmd(uint8_t command, std::initializer_list<uint8_t> data = {}) {
 	while (g_busy)
 		tight_loop_contents();  // never touch the bus during a pixel transfer
-	write_cmd(c);
+	write_cmd(command);
 	if (data.size()) write_data(data.begin(), data.size());
 }
 
@@ -78,11 +78,11 @@ void dma_irq_handler() {
 }
 
 // Column / row address window (CASET / RASET) that the next pixel data fills.
-void set_window(int x1, int y1, int x2, int y2) {
-	cmd(0x2A, {static_cast<uint8_t>(x1 >> 8), static_cast<uint8_t>(x1), static_cast<uint8_t>(x2 >> 8),
-	           static_cast<uint8_t>(x2)});
-	cmd(0x2B, {static_cast<uint8_t>(y1 >> 8), static_cast<uint8_t>(y1), static_cast<uint8_t>(y2 >> 8),
-	           static_cast<uint8_t>(y2)});
+void set_window(int left, int top, int right, int bottom) {
+	cmd(0x2A, {static_cast<uint8_t>(left >> 8), static_cast<uint8_t>(left), static_cast<uint8_t>(right >> 8),
+	           static_cast<uint8_t>(right)});
+	cmd(0x2B, {static_cast<uint8_t>(top >> 8), static_cast<uint8_t>(top), static_cast<uint8_t>(bottom >> 8),
+	           static_cast<uint8_t>(bottom)});
 }
 
 }  // namespace
@@ -177,13 +177,13 @@ void init() {
 	sleep_ms(20);
 
 	// DMA channel for pixel data.
-	g_dma                = dma_claim_unused_channel(true);
-	dma_channel_config c = dma_channel_get_default_config(g_dma);
-	channel_config_set_transfer_data_size(&c, DMA_SIZE_16);
-	channel_config_set_dreq(&c, spi_get_dreq(kSpi, true));
-	channel_config_set_read_increment(&c, true);
-	channel_config_set_write_increment(&c, false);
-	dma_channel_configure(g_dma, &c, &spi_get_hw(kSpi)->dr, nullptr, 0, false);
+	g_dma                         = dma_claim_unused_channel(true);
+	dma_channel_config dma_config = dma_channel_get_default_config(g_dma);
+	channel_config_set_transfer_data_size(&dma_config, DMA_SIZE_16);
+	channel_config_set_dreq(&dma_config, spi_get_dreq(kSpi, true));
+	channel_config_set_read_increment(&dma_config, true);
+	channel_config_set_write_increment(&dma_config, false);
+	dma_channel_configure(g_dma, &dma_config, &spi_get_hw(kSpi)->dr, nullptr, 0, false);
 	dma_channel_set_irq0_enabled(g_dma, true);
 	irq_set_exclusive_handler(DMA_IRQ_0, dma_irq_handler);
 	irq_set_enabled(DMA_IRQ_0, true);
@@ -197,10 +197,10 @@ void set_rotation(uint16_t degrees) {
 void set_backlight(uint8_t percent) {
 	if (!cfg::kLcdHasBacklightPin) {
 		// No BL pin: the only "off" is blanking the panel (the glow of the backlight remains).
-		static int8_t on   = -1;  // unknown until the first call
-		const int8_t  want = percent > 0 ? 1 : 0;
-		if (want != on) {
-			on = want;
+		static int8_t is_on = -1;  // unknown until the first call
+		const int8_t  want  = percent > 0 ? 1 : 0;
+		if (want != is_on) {
+			is_on = want;
 			cmd(want ? 0x29 : 0x28);  // display on / display off
 		}
 		return;
@@ -217,10 +217,10 @@ static void draw_test_pattern() {
 	constexpr uint16_t kBands[4] = {0xF800, 0x07E0, 0x001F, 0xFFFF};  // R, G, B, white (RGB565)
 	for (int y = 0; y < kHeight; ++y) {
 		for (int x = 0; x < kWidth; ++x) {
-			uint16_t c = kBands[y * 4 / kHeight];
-			if (x == 0 || y == 0 || x == kWidth - 1 || y == kHeight - 1) c = 0xFFFF;  // border
-			if (x < 24 && y < 24) c = 0xFFFF;                                         // corner marker
-			row[x] = c;
+			uint16_t color = kBands[y * 4 / kHeight];
+			if (x == 0 || y == 0 || x == kWidth - 1 || y == kHeight - 1) color = 0xFFFF;  // border
+			if (x < 24 && y < 24) color = 0xFFFF;                                         // corner marker
+			row[x] = color;
 		}
 		flush(0, y, kWidth - 1, y, row, nullptr);
 		while (g_busy)
@@ -235,8 +235,8 @@ void self_test() {
 	// follows the picture is a firmware/RAM problem; one that stays on the same physical spot of
 	// the glass is a panel/flex problem.
 	constexpr uint8_t kOrient[4] = {0x48, 0x08, 0x88, 0xC8};
-	for (int i = 0;; i = (i + 1) % 4) {
-		cmd(0x36, {kOrient[i]});
+	for (int band_index = 0;; band_index = (band_index + 1) % 4) {
+		cmd(0x36, {kOrient[band_index]});
 		draw_test_pattern();
 		sleep_ms(3000);
 	}
@@ -244,16 +244,16 @@ void self_test() {
 
 // Send an RGB565 strip by DMA in 16-bit SPI frames (so no byte swapping is needed). Returns at once;
 // `done` is called from the DMA interrupt. Commands wait for g_busy so they never interleave.
-void flush(int x1, int y1, int x2, int y2, const uint16_t* px, FlushDone done) {
+void flush(int left, int top, int right, int bottom, const uint16_t* pixels, FlushDone done) {
 	g_done = done;
-	set_window(x1, y1, x2, y2);
+	set_window(left, top, right, bottom);
 	write_cmd(0x2C);  // memory write
 	g_busy               = true;
-	const uint32_t count = static_cast<uint32_t>(x2 - x1 + 1) * static_cast<uint32_t>(y2 - y1 + 1);
+	const uint32_t count = static_cast<uint32_t>(right - left + 1) * static_cast<uint32_t>(bottom - top + 1);
 	spi_set_format(kSpi, 16, SPI_CPOL_0, SPI_CPHA_0, SPI_MSB_FIRST);
 	cs(false);
 	dc(true);
-	dma_channel_set_read_addr(g_dma, px, false);
+	dma_channel_set_read_addr(g_dma, pixels, false);
 	dma_channel_set_trans_count(g_dma, count, true);  // starts the transfer
 }
 

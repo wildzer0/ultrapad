@@ -22,7 +22,7 @@
 
 class ProfileStore {
 public:
-	ProfileStore(Storage& fs, Settings& settings) : fs_(fs), settings_(settings) {}
+	ProfileStore(Storage& storage, Settings& settings) : fs_(storage), settings_(settings) {}
 
 	/**
    * Scan the file system, drop invalid files from the list, install the default
@@ -52,7 +52,7 @@ public:
 	bool remove(const char* id, size_t len);
 
 	/** Set the display order. `ids` must be a permutation of the existing ids. */
-	bool set_order(const char (*ids)[limits::kIdMax + 1], uint8_t n);
+	bool set_order(const char (*ids)[limits::kIdMax + 1], uint8_t id_count);
 
 	/** Delete every profile and install the defaults again. */
 	bool factory_reset();

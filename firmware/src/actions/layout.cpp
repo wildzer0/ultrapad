@@ -17,45 +17,45 @@ struct Entry {
 };
 
 // Linear search: tables are tiny and this runs only while typing a text (one char per 6 ms).
-bool find(const Entry* t, size_t n, uint32_t cp, KeyStroke* out) {
-	for (size_t i = 0; i < n; ++i) {
-		if (t[i].cp == cp) {
-			*out = {t[i].mods, t[i].usage};
+bool find(const Entry* table, size_t entry_count, uint32_t codepoint, KeyStroke* out) {
+	for (size_t entry_index = 0; entry_index < entry_count; ++entry_index) {
+		if (table[entry_index].cp == codepoint) {
+			*out = {table[entry_index].mods, table[entry_index].usage};
 			return true;
 		}
 	}
 	return false;
 }
-#define COUNT(a) (sizeof(a) / sizeof((a)[0]))
+#define COUNT(array) (sizeof(array) / sizeof((array)[0]))
 
 // Characters that are the same on every layout we support (letters, digits, white space).
 // Letters, digits and white space are the same on every layout we support.
-bool common(uint32_t cp, KeyStroke* out) {
-	if (cp >= 'a' && cp <= 'z') {
-		*out = {0, static_cast<uint8_t>(0x04 + (cp - 'a'))};
+bool common(uint32_t codepoint, KeyStroke* out) {
+	if (codepoint >= 'a' && codepoint <= 'z') {
+		*out = {0, static_cast<uint8_t>(0x04 + (codepoint - 'a'))};
 		return true;
 	}
-	if (cp >= 'A' && cp <= 'Z') {
-		*out = {kShift, static_cast<uint8_t>(0x04 + (cp - 'A'))};
+	if (codepoint >= 'A' && codepoint <= 'Z') {
+		*out = {kShift, static_cast<uint8_t>(0x04 + (codepoint - 'A'))};
 		return true;
 	}
-	if (cp >= '1' && cp <= '9') {
-		*out = {0, static_cast<uint8_t>(0x1E + (cp - '1'))};
+	if (codepoint >= '1' && codepoint <= '9') {
+		*out = {0, static_cast<uint8_t>(0x1E + (codepoint - '1'))};
 		return true;
 	}
-	if (cp == '0') {
+	if (codepoint == '0') {
 		*out = {0, 0x27};
 		return true;
 	}
-	if (cp == ' ') {
+	if (codepoint == ' ') {
 		*out = {0, 0x2C};
 		return true;
 	}
-	if (cp == '\n') {
+	if (codepoint == '\n') {
 		*out = {0, 0x28};
 		return true;
 	}
-	if (cp == '\t') {
+	if (codepoint == '\t') {
 		*out = {0, 0x2B};
 		return true;
 	}
@@ -133,59 +133,60 @@ const Entry kItWinAltGr[] = {
 // Which key press types the Unicode code point `cp` on `layout`. Returns false if it cannot be
 // typed there: the macro runner then skips the character. To add a layout: add its tables above,
 // a Layout enum value (layout.h), the "layout" names in storage/settings.cpp, the web app Settings.
-bool char_to_stroke(Layout layout, uint32_t cp, KeyStroke* out) {
-	if (common(cp, out)) return true;
+bool char_to_stroke(Layout layout, uint32_t codepoint, KeyStroke* out) {
+	if (common(codepoint, out)) return true;
 	switch (layout) {
-		case Layout::Us: return find(kUs, COUNT(kUs), cp, out);
+		case Layout::Us: return find(kUs, COUNT(kUs), codepoint, out);
 		case Layout::ItWin:
-			return find(kItBase, COUNT(kItBase), cp, out) || find(kItWinAltGr, COUNT(kItWinAltGr), cp, out);
+			return find(kItBase, COUNT(kItBase), codepoint, out) ||
+			       find(kItWinAltGr, COUNT(kItWinAltGr), codepoint, out);
 		case Layout::ItMac:
 			// Symbols that need Option on the Italian Mac layout ([ ] { } @ # ~ \ | ` and the euro
 			// sign) are intentionally NOT mapped until verified on a real Mac (docs/test-hardware.md).
-			return find(kItBase, COUNT(kItBase), cp, out);
+			return find(kItBase, COUNT(kItBase), codepoint, out);
 	}
 	return false;
 }
 
 // Decode one UTF-8 sequence. Malformed input yields U+FFFD and consumes ONE byte, so a bad byte
 // can never make the text runner loop or skip valid characters.
-size_t utf8_next(const char* s, size_t n, uint32_t* cp) {
-	if (n == 0) {
-		*cp = 0;
+size_t utf8_next(const char* text, size_t length, uint32_t* codepoint) {
+	if (length == 0) {
+		*codepoint = 0;
 		return 0;
 	}
-	const uint8_t c = static_cast<uint8_t>(s[0]);
-	if (c < 0x80) {
-		*cp = c;
+	const uint8_t lead_byte = static_cast<uint8_t>(text[0]);
+	if (lead_byte < 0x80) {
+		*codepoint = lead_byte;
 		return 1;
 	}
-	size_t   len = 0;
-	uint32_t v   = 0;
-	if ((c & 0xE0) == 0xC0) {
-		len = 2;
-		v   = c & 0x1F;
-	} else if ((c & 0xF0) == 0xE0) {
-		len = 3;
-		v   = c & 0x0F;
-	} else if ((c & 0xF8) == 0xF0) {
-		len = 4;
-		v   = c & 0x07;
+	size_t   len   = 0;
+	uint32_t value = 0;
+	if ((lead_byte & 0xE0) == 0xC0) {
+		len   = 2;
+		value = lead_byte & 0x1F;
+	} else if ((lead_byte & 0xF0) == 0xE0) {
+		len   = 3;
+		value = lead_byte & 0x0F;
+	} else if ((lead_byte & 0xF8) == 0xF0) {
+		len   = 4;
+		value = lead_byte & 0x07;
 	} else {
-		*cp = 0xFFFD;
+		*codepoint = 0xFFFD;
 		return 1;
 	}
-	if (n < len) {
-		*cp = 0xFFFD;
+	if (length < len) {
+		*codepoint = 0xFFFD;
 		return 1;
 	}
-	for (size_t i = 1; i < len; ++i) {
-		const uint8_t cc = static_cast<uint8_t>(s[i]);
-		if ((cc & 0xC0) != 0x80) {
-			*cp = 0xFFFD;
+	for (size_t byte_index = 1; byte_index < len; ++byte_index) {
+		const uint8_t continuation_byte = static_cast<uint8_t>(text[byte_index]);
+		if ((continuation_byte & 0xC0) != 0x80) {
+			*codepoint = 0xFFFD;
 			return 1;
 		}
-		v = (v << 6) | (cc & 0x3F);
+		value = (value << 6) | (continuation_byte & 0x3F);
 	}
-	*cp = v;
+	*codepoint = value;
 	return len;
 }

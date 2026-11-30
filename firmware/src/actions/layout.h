@@ -39,4 +39,4 @@ bool char_to_stroke(Layout layout, uint32_t codepoint, KeyStroke* out);
  * @param cp  receives the code point (0xFFFD on malformed input)
  * @return    bytes consumed (>= 1 when n > 0)
  */
-size_t utf8_next(const char* s, size_t n, uint32_t* cp);
+size_t utf8_next(const char* text, size_t length, uint32_t* codepoint);

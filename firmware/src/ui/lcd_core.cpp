@@ -38,10 +38,10 @@ void flush_cb(lv_display_t* disp, const lv_area_t* area, uint8_t* px_map) {
 }
 
 // Backlight level wanted for the power state (without a BL pin only 0 / non-0 matters: see cfg::kLcdHasBacklightPin).
-uint8_t backlight_for(const UiSnapshot& s) {
-	switch (s.power) {
-		case Power::Active: return s.brightness;
-		case Power::Dim: return static_cast<uint8_t>(s.brightness > 30 ? s.brightness / 6 : 4);
+uint8_t backlight_for(const UiSnapshot& snapshot) {
+	switch (snapshot.power) {
+		case Power::Active: return snapshot.brightness;
+		case Power::Dim: return static_cast<uint8_t>(snapshot.brightness > 30 ? snapshot.brightness / 6 : 4);
 		default: return 0;
 	}
 }
@@ -93,10 +93,10 @@ void lcd_core_run(App* app) {
 			lv_timer_handler();
 			first = false;
 		}
-		const uint8_t bl = backlight_for(snap);
-		if (bl != backlight) {
-			backlight = bl;
-			gc9a01::set_backlight(bl);
+		const uint8_t wanted_backlight = backlight_for(snap);
+		if (wanted_backlight != backlight) {
+			backlight = wanted_backlight;
+			gc9a01::set_backlight(wanted_backlight);
 		}
 		sleep_ms(10);
 	}

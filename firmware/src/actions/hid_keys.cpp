@@ -49,15 +49,15 @@ const Media kMediaCodes[] = {
 };
 
 // ASCII-only upper-casing: names are case-insensitive, and no <cctype>/locale dependency.
-char upper(char c) {
-	return (c >= 'a' && c <= 'z') ? static_cast<char>(c - 'a' + 'A') : c;
+char upper(char character) {
+	return (character >= 'a' && character <= 'z') ? static_cast<char>(character - 'a' + 'A') : character;
 }
 
 // Compare a (not NUL-terminated) token with an UPPER-CASE name.
-bool equals_ci(const char* a, size_t alen, const char* b) {
-	if (std::strlen(b) != alen) return false;
-	for (size_t i = 0; i < alen; ++i) {
-		if (upper(a[i]) != b[i]) return false;
+bool equals_ci(const char* token, size_t token_length, const char* name) {
+	if (std::strlen(name) != token_length) return false;
+	for (size_t char_index = 0; char_index < token_length; ++char_index) {
+		if (upper(token[char_index]) != name[char_index]) return false;
 	}
 	return true;
 }
@@ -68,42 +68,42 @@ bool equals_ci(const char* a, size_t alen, const char* b) {
 // F1-F12 are 0x3A-0x45 and F13-F24 are 0x68-0x73; everything else is in kNamedKeys.
 bool lookup_key(const char* name, size_t len, uint8_t* usage) {
 	if (len == 0) return false;
-	const char c = upper(name[0]);
+	const char first_letter = upper(name[0]);
 	if (len == 1) {
-		if (c >= 'A' && c <= 'Z') {
-			*usage = static_cast<uint8_t>(0x04 + (c - 'A'));
+		if (first_letter >= 'A' && first_letter <= 'Z') {
+			*usage = static_cast<uint8_t>(0x04 + (first_letter - 'A'));
 			return true;
 		}
-		if (c >= '1' && c <= '9') {
-			*usage = static_cast<uint8_t>(0x1E + (c - '1'));
+		if (first_letter >= '1' && first_letter <= '9') {
+			*usage = static_cast<uint8_t>(0x1E + (first_letter - '1'));
 			return true;
 		}
-		if (c == '0') {
+		if (first_letter == '0') {
 			*usage = 0x27;
 			return true;
 		}
 	}
-	if (c == 'F' && len >= 2 && len <= 3) {
-		int n = 0;
-		for (size_t i = 1; i < len; ++i) {
-			if (name[i] < '0' || name[i] > '9') {
-				n = -1;
+	if (first_letter == 'F' && len >= 2 && len <= 3) {
+		int number = 0;
+		for (size_t digit_index = 1; digit_index < len; ++digit_index) {
+			if (name[digit_index] < '0' || name[digit_index] > '9') {
+				number = -1;
 				break;
 			}
-			n = n * 10 + (name[i] - '0');
+			number = number * 10 + (name[digit_index] - '0');
 		}
-		if (n >= 1 && n <= 12) {
-			*usage = static_cast<uint8_t>(0x3A + (n - 1));
+		if (number >= 1 && number <= 12) {
+			*usage = static_cast<uint8_t>(0x3A + (number - 1));
 			return true;
 		}
-		if (n >= 13 && n <= 24) {
-			*usage = static_cast<uint8_t>(0x68 + (n - 13));
+		if (number >= 13 && number <= 24) {
+			*usage = static_cast<uint8_t>(0x68 + (number - 13));
 			return true;
 		}
 	}
-	for (const Named& k : kNamedKeys) {
-		if (equals_ci(name, len, k.name)) {
-			*usage = k.usage;
+	for (const Named& named_key : kNamedKeys) {
+		if (equals_ci(name, len, named_key.name)) {
+			*usage = named_key.usage;
 			return true;
 		}
 	}
@@ -111,9 +111,9 @@ bool lookup_key(const char* name, size_t len, uint8_t* usage) {
 }
 
 bool lookup_modifier(const char* name, size_t len, uint8_t* mod) {
-	for (const Named& m : kModifierNames) {
-		if (equals_ci(name, len, m.name)) {
-			*mod = m.usage;
+	for (const Named& modifier : kModifierNames) {
+		if (equals_ci(name, len, modifier.name)) {
+			*mod = modifier.usage;
 			return true;
 		}
 	}
@@ -121,9 +121,9 @@ bool lookup_modifier(const char* name, size_t len, uint8_t* mod) {
 }
 
 bool lookup_media(const char* name, size_t len, uint16_t* usage) {
-	for (const Media& m : kMediaCodes) {
-		if (equals_ci(name, len, m.name)) {
-			*usage = m.usage;
+	for (const Media& media : kMediaCodes) {
+		if (equals_ci(name, len, media.name)) {
+			*usage = media.usage;
 			return true;
 		}
 	}
@@ -133,35 +133,35 @@ bool lookup_media(const char* name, size_t len, uint16_t* usage) {
 // Split "PRIMARY+SHIFT+P" on '+': modifiers are OR-ed, other tokens become keys (up to
 // kMaxComboKeys). Any unknown or empty token rejects the whole combo, and modifiers alone are not
 // an action. The special token PLUS is the '+' character (EQUAL key; needs Shift on a US layout).
-bool parse_combo(const char* s, size_t len, KeyCombo* out) {
-	KeyCombo r;
+bool parse_combo(const char* text, size_t len, KeyCombo* out) {
+	KeyCombo combo;
 	size_t   start = 0;
 	while (start <= len) {
 		size_t end = start;
-		while (end < len && s[end] != '+')
+		while (end < len && text[end] != '+')
 			++end;
-		const size_t n = end - start;
-		if (n == 0) return false;  // empty token: "A++B", "+A", "A+"
+		const size_t token_length = end - start;
+		if (token_length == 0) return false;  // empty token: "A++B", "+A", "A+"
 
 		uint8_t mod   = 0;
 		uint8_t usage = 0;
-		if (equals_ci(s + start, n, "PLUS")) {
+		if (equals_ci(text + start, token_length, "PLUS")) {
 			usage = 0x2E;  // '+' lives on the EQUAL key (shifted) on a US layout
-			if (r.nkeys >= kMaxComboKeys) return false;
-			r.keys[r.nkeys++] = usage;
-		} else if (lookup_modifier(s + start, n, &mod)) {
-			r.mods = static_cast<uint8_t>(r.mods | mod);
-		} else if (lookup_key(s + start, n, &usage)) {
-			if (r.nkeys >= kMaxComboKeys) return false;
-			r.keys[r.nkeys++] = usage;
+			if (combo.nkeys >= kMaxComboKeys) return false;
+			combo.keys[combo.nkeys++] = usage;
+		} else if (lookup_modifier(text + start, token_length, &mod)) {
+			combo.mods = static_cast<uint8_t>(combo.mods | mod);
+		} else if (lookup_key(text + start, token_length, &usage)) {
+			if (combo.nkeys >= kMaxComboKeys) return false;
+			combo.keys[combo.nkeys++] = usage;
 		} else {
 			return false;
 		}
 		if (end >= len) break;
 		start = end + 1;
 	}
-	if (r.nkeys == 0) return false;  // modifiers alone are not an action
-	*out = r;
+	if (combo.nkeys == 0) return false;  // modifiers alone are not an action
+	*out = combo;
 	return true;
 }
 
@@ -169,29 +169,29 @@ bool parse_combo(const char* s, size_t len, KeyCombo* out) {
 void key_name(uint8_t usage, char* buf, size_t cap) {
 	if (cap == 0) return;
 	const char* out = nullptr;
-	char        tmp[8];
+	char        name_buffer[8];
 	if (usage >= 0x04 && usage <= 0x1D) {
-		tmp[0] = static_cast<char>('A' + (usage - 0x04));
-		tmp[1] = 0;
-		out    = tmp;
+		name_buffer[0] = static_cast<char>('A' + (usage - 0x04));
+		name_buffer[1] = 0;
+		out            = name_buffer;
 	} else if (usage >= 0x1E && usage <= 0x26) {
-		tmp[0] = static_cast<char>('1' + (usage - 0x1E));
-		tmp[1] = 0;
-		out    = tmp;
+		name_buffer[0] = static_cast<char>('1' + (usage - 0x1E));
+		name_buffer[1] = 0;
+		out            = name_buffer;
 	} else if (usage == 0x27) {
-		tmp[0] = '0';
-		tmp[1] = 0;
-		out    = tmp;
+		name_buffer[0] = '0';
+		name_buffer[1] = 0;
+		out            = name_buffer;
 	} else if (usage >= 0x3A && usage <= 0x45) {
-		std::snprintf(tmp, sizeof(tmp), "F%d", usage - 0x3A + 1);
-		out = tmp;
+		std::snprintf(name_buffer, sizeof(name_buffer), "F%d", usage - 0x3A + 1);
+		out = name_buffer;
 	} else if (usage >= 0x68 && usage <= 0x73) {
-		std::snprintf(tmp, sizeof(tmp), "F%d", usage - 0x68 + 13);
-		out = tmp;
+		std::snprintf(name_buffer, sizeof(name_buffer), "F%d", usage - 0x68 + 13);
+		out = name_buffer;
 	} else {
-		for (const Named& k : kNamedKeys) {
-			if (k.usage == usage) {
-				out = k.name;
+		for (const Named& named_key : kNamedKeys) {
+			if (named_key.usage == usage) {
+				out = named_key.name;
 				break;
 			}  // first entry wins (canonical name)
 		}
@@ -200,17 +200,17 @@ void key_name(uint8_t usage, char* buf, size_t cap) {
 }
 
 const char* media_name(uint16_t usage) {
-	for (const Media& m : kMediaCodes) {
-		if (m.usage == usage) return m.name;
+	for (const Media& media : kMediaCodes) {
+		if (media.usage == usage) return media.name;
 	}
 	return "?";
 }
 
 // PRIMARY -> GUI (macOS) or Ctrl (Windows, Linux): this is what makes one profile work on every OS.
-uint8_t resolve_mods(uint8_t mods, HostOs os) {
+uint8_t resolve_mods(uint8_t mods, HostOs host_os) {
 	if (!(mods & kModPrimary)) return mods;
 	const uint8_t base = static_cast<uint8_t>(mods & ~kModPrimary);
-	return static_cast<uint8_t>(base | (os == HostOs::Mac ? kModGui : kModCtrl));
+	return static_cast<uint8_t>(base | (host_os == HostOs::Mac ? kModGui : kModCtrl));
 }
 
 }  // namespace hidkeys
