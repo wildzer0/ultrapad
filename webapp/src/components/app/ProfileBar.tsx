@@ -6,7 +6,8 @@ import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Kbd } from '@/components/ui/kbd';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { DEFAULT_COLOR, ICON_GLYPHS, ICONS } from '@/model/profile';
+import { ProfileIcon } from '@/components/app/ProfileIcon';
+import { DEFAULT_COLOR, ICONS } from '@/model/profile';
 import {
   activateProfile, askConfirm, discardChanges, duplicateDraft, edit, exportDraft, isDirty, saveDraft, useStore,
 } from '@/store';
@@ -31,7 +32,7 @@ export function ProfileBar() {
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
-          {ICONS.map((i) => <SelectItem key={i} value={i}>{ICON_GLYPHS[i]} {i}</SelectItem>)}
+          {ICONS.map((i) => <SelectItem key={i} value={i}><ProfileIcon name={i} /> {i}</SelectItem>)}
         </SelectContent>
       </Select>
       <input

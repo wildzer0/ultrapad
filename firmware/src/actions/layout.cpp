@@ -128,6 +128,20 @@ const Entry kItWinAltGr[] = {
     {0x20AC /*€*/, kModAltGr, 0x08},
 };
 
+// Italian macOS layout: symbols typed with Option (left Alt, HID modifier bit 0x04) on the accented keys.
+// Only the ones that are certain are mapped. NOT mapped on purpose, until checked on a real Mac
+// (docs/test-hardware.md): ~ \ | ` and the euro sign. A wrong table would type the wrong character
+// silently, while an unmapped character is skipped.
+constexpr uint8_t kOption        = 0x04;
+const Entry       kItMacOption[] = {
+    {'@', kOption, 0x33},           // Option + ò
+    {'#', kOption, 0x34},           // Option + à
+    {'[', kOption, 0x2F},           // Option + è
+    {']', kOption, 0x30},           // Option + +
+    {'{', kOption | kShift, 0x2F},  // Option + Shift + è
+    {'}', kOption | kShift, 0x30},  // Option + Shift + +
+};
+
 }  // namespace
 
 // Which key press types the Unicode code point `cp` on `layout`. Returns false if it cannot be
@@ -141,9 +155,8 @@ bool char_to_stroke(Layout layout, uint32_t codepoint, KeyStroke* out) {
             return find(kItBase, COUNT(kItBase), codepoint, out) ||
                    find(kItWinAltGr, COUNT(kItWinAltGr), codepoint, out);
         case Layout::ItMac:
-            // Symbols that need Option on the Italian Mac layout ([ ] { } @ # ~ \ | ` and the euro
-            // sign) are intentionally NOT mapped until verified on a real Mac (docs/test-hardware.md).
-            return find(kItBase, COUNT(kItBase), codepoint, out);
+            return find(kItBase, COUNT(kItBase), codepoint, out) ||
+                   find(kItMacOption, COUNT(kItMacOption), codepoint, out);
     }
     return false;
 }

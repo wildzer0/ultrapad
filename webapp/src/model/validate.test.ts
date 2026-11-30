@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { DEFAULT_PROFILES } from '../protocol/mockPad';
+import { LIBRARY_PROFILES } from './library';
 import { newProfile, normalizeProfile, slugify, uniqueId } from './profile';
 import type { Profile } from './types';
 import { validateProfile } from './validate';
@@ -10,6 +11,19 @@ describe('shipped profiles', () => {
     expect(DEFAULT_PROFILES.length).toBeGreaterThanOrEqual(5);
   });
   for (const p of DEFAULT_PROFILES) {
+    it(`${p.id} is valid`, () => {
+      expect(validateProfile(p)).toEqual([]);
+    });
+  }
+});
+
+describe('library profiles', () => {
+  it('there are at least 5, with ids that do not clash with the shipped ones', () => {
+    expect(LIBRARY_PROFILES.length).toBeGreaterThanOrEqual(5);
+    const shipped = new Set(DEFAULT_PROFILES.map((p) => p.id));
+    expect(LIBRARY_PROFILES.every((p) => !shipped.has(p.id))).toBe(true);
+  });
+  for (const p of LIBRARY_PROFILES) {
     it(`${p.id} is valid`, () => {
       expect(validateProfile(p)).toEqual([]);
     });

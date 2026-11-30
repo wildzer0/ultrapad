@@ -11,6 +11,7 @@
 #include <cstring>
 
 #include "lvgl.h"
+#include "ui/icon_bitmaps.h"
 #include "ui/icons.h"
 
 namespace {
@@ -57,6 +58,25 @@ lv_obj_t* make_label(lv_obj_t* parent, const char* text, const lv_font_t* font, 
     }
     lv_obj_align(label, LV_ALIGN_CENTER, x, y);
     return label;
+}
+
+// A profile icon about `size_px` tall: a bitmap (recoloured) when the icon has one, otherwise a font glyph.
+// Glyph sizes are the three fonts we have (20, 28, 40 px); anything bigger scales the 40 px glyph.
+lv_obj_t* make_icon(lv_obj_t* parent, uint8_t icon, uint32_t color, int size_px, int x, int y) {
+    const lv_image_dsc_t* image = icon_image(icon);
+    if (image) {
+        lv_obj_t* picture = lv_image_create(parent);
+        lv_image_set_src(picture, image);
+        lv_image_set_scale(picture, static_cast<uint32_t>(256 * size_px / kIconBitmapSize));
+        lv_obj_set_style_image_recolor(picture, C(color), 0);
+        lv_obj_set_style_image_recolor_opa(picture, LV_OPA_COVER, 0);
+        lv_obj_align(picture, LV_ALIGN_CENTER, x, y);
+        return picture;
+    }
+    const lv_font_t* font  = size_px >= 36 ? font_icon() : size_px >= 24 ? font_large() : font_medium();
+    lv_obj_t*        glyph = make_label(parent, icon_glyph(icon), font, color, x, y);
+    if (size_px > 40) lv_obj_set_style_transform_scale(glyph, static_cast<int32_t>(256 * size_px / 40), 0);
+    return glyph;
 }
 
 lv_obj_t* make_box(lv_obj_t* parent, int width, int height, uint32_t background, int radius, int x, int y) {
@@ -111,9 +131,8 @@ void build_home(lv_obj_t* root, const UiSnapshot& snapshot, bool toast) {
     const bool show_icon = snapshot.home_style != 1;
     const bool show_name = snapshot.home_style != 2;
     if (show_icon) {
-        lv_obj_t* icon = make_label(root, icon_glyph(snapshot.icon), font_icon(), snapshot.color, 0,
-                                    snapshot.home_style == 2 ? 0 : -28);
-        if (snapshot.home_style == 2) lv_obj_set_style_transform_scale(icon, 400, 0);  // 400 = 1.56x
+        make_icon(root, snapshot.icon, snapshot.color, snapshot.home_style == 2 ? 62 : 40, 0,
+                  snapshot.home_style == 2 ? 0 : -28);
     }
     if (show_name) {
         const bool long_name = std::strlen(snapshot.name) > 10;
@@ -136,11 +155,10 @@ void build_selector(lv_obj_t* root, const UiSnapshot& snapshot) {
         const int     x     = static_cast<int>((lv_trigo_cos(static_cast<int16_t>(angle)) * kRadius) >> 15);
         const int     y     = static_cast<int>((lv_trigo_sin(static_cast<int16_t>(angle)) * kRadius) >> 15);
         const bool    sel   = profile_index == snapshot.sel_index;
-        make_label(root, icon_glyph(snapshot.sel_icons[profile_index]), sel ? font_large() : font_medium(),
-                   sel ? kColorText : snapshot.sel_colors[profile_index], x, y);
+        make_icon(root, snapshot.sel_icons[profile_index], sel ? kColorText : snapshot.sel_colors[profile_index],
+                  sel ? 28 : 20, x, y);
     }
-    make_label(root, icon_glyph(snapshot.sel_icons[snapshot.sel_index]), font_icon(),
-               snapshot.sel_colors[snapshot.sel_index], 0, -14);
+    make_icon(root, snapshot.sel_icons[snapshot.sel_index], snapshot.sel_colors[snapshot.sel_index], 40, 0, -14);
     make_label(root, snapshot.sel_name, font_medium(), kColorText, 0, 34, 150);
 }
 

@@ -110,11 +110,12 @@ static void pool_overflow_is_reported() {
     CHECK(std::strstr(parse_error.msg, "pool") != nullptr);
 }
 
-static void shipped_profiles_are_valid() {
-    const std::string dir       = std::string(REPO_DIR) + "/profiles";
+// Every .json file of `folder` (under the repository) must be accepted by the firmware parser. Returns how many.
+static int parse_folder(const char* folder) {
+    const std::string dir       = std::string(REPO_DIR) + "/" + folder;
     DIR*              directory = opendir(dir.c_str());
     CHECK(directory != nullptr);
-    if (!directory) return;
+    if (!directory) return 0;
     int count = 0;
     while (dirent* ent = readdir(directory)) {
         const std::string name = ent->d_name;
@@ -135,7 +136,12 @@ static void shipped_profiles_are_valid() {
         ++count;
     }
     closedir(directory);
-    CHECK(count >= 5);
+    return count;
+}
+
+static void shipped_profiles_are_valid() {
+    CHECK(parse_folder("profiles") >= 5);          // installed at first boot
+    CHECK(parse_folder("profiles/library") >= 5);  // offered by the web app
 }
 
 int main() {

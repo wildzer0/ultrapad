@@ -2,6 +2,7 @@
 import { useState } from 'react';
 
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { ICON_BITMAPS } from '@/model/iconBitmaps';
 import { DEFAULT_COLOR, ICON_GLYPHS } from '@/model/profile';
 import { useStore } from '@/store';
 
@@ -15,6 +16,10 @@ export function DisplayPreview() {
   const color = d.color ?? DEFAULT_COLOR;
   const style = s.settings?.home ?? 'icon';
   const fnLayer = view === 'fn';
+  const iconName = d.icon ?? 'keyboard';
+  const bitmap = ICON_BITMAPS[iconName];
+  const iconSize = style === 'icon-large' ? 62 : 40; // same sizes as the pad (px on its 240 px screen)
+  const iconCenterY = style === 'icon-large' ? 120 : 92;
 
   return (
     <div className="mx-auto flex w-full max-w-[560px] items-center gap-5 rounded-xl border bg-card p-4">
@@ -23,9 +28,19 @@ export function DisplayPreview() {
         <circle cx="120" cy="120" r="116" fill="none" stroke={fnLayer ? '#F2A93B' : color} strokeWidth="7" />
         {view === 'home' ? (
           <g textAnchor="middle" fill="#fff" fontFamily="system-ui, sans-serif">
-            {style !== 'name' && (
+            {style !== 'name' && bitmap && (
+              <>
+                <defs>
+                  <mask id="icon-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="240" height="240">
+                    <image href={bitmap} x={120 - iconSize / 2} y={iconCenterY - iconSize / 2} width={iconSize} height={iconSize} />
+                  </mask>
+                </defs>
+                <rect x="0" y="0" width="240" height="240" fill={color} mask="url(#icon-mask)" />
+              </>
+            )}
+            {style !== 'name' && !bitmap && (
               <text x="120" y={style === 'icon-large' ? 138 : 108} fontSize={style === 'icon-large' ? 74 : 46} fill={color}>
-                {ICON_GLYPHS[d.icon ?? 'keyboard'] ?? '⌨'}
+                {ICON_GLYPHS[iconName] ?? '⌨'}
               </text>
             )}
             {style !== 'icon-large' && (

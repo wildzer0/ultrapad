@@ -1,0 +1,86 @@
+{
+  "id": "terminal",
+  "name": "Terminal",
+  "icon": "terminal",
+  "color": "#3DDC84",
+  "keys": [
+    {
+      "label": "Ctrl+C",
+      "tap": {
+        "type": "keys",
+        "keys": "CTRL+C"
+      }
+    },
+    {
+      "label": "Ctrl+D",
+      "tap": {
+        "type": "keys",
+        "keys": "CTRL+D"
+      }
+    },
+    {
+      "label": "Clear",
+      "tap": {
+        "type": "keys",
+        "keys": "CTRL+L"
+      }
+    },
+    {
+      "label": "History",
+      "tap": {
+        "type": "keys",
+        "keys": "UP"
+      }
+    },
+    {
+      "label": "Search",
+      "tap": {
+        "type": "keys",
+        "keys": "CTRL+R"
+      }
+    },
+    {
+      "label": "Tab",
+      "tap": {
+        "type": "keys",
+        "keys": "TAB"
+      }
+    },
+    {
+      "label": "ls -la",
+      "tap": {
+        "type": "text",
+        "text": "ls -la\n"
+      }
+    },
+    {
+      "label": "cd ..",
+      "tap": {
+        "type": "text",
+        "text": "cd ..\n"
+      }
+    },
+    {
+      "label": "Profile",
+      "fn": {
+        "type": "profile",
+        "target": "next"
+      }
+    }
+  ],
+  "encoder": {
+    "label": "History",
+    "cw": {
+      "type": "keys",
+      "keys": "DOWN"
+    },
+    "ccw": {
+      "type": "keys",
+      "keys": "UP"
+    },
+    "click": {
+      "type": "keys",
+      "keys": "ENTER"
+    }
+  }
+}

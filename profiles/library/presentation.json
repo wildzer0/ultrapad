@@ -1,0 +1,86 @@
+{
+  "id": "presentation",
+  "name": "Presentation",
+  "icon": "play",
+  "color": "#B66DFF",
+  "keys": [
+    {
+      "label": "Prev",
+      "tap": {
+        "type": "keys",
+        "keys": "LEFT"
+      }
+    },
+    {
+      "label": "Next",
+      "tap": {
+        "type": "keys",
+        "keys": "RIGHT"
+      }
+    },
+    {
+      "label": "Blank",
+      "tap": {
+        "type": "keys",
+        "keys": "B"
+      }
+    },
+    {
+      "label": "First",
+      "tap": {
+        "type": "keys",
+        "keys": "HOME"
+      }
+    },
+    {
+      "label": "Last",
+      "tap": {
+        "type": "keys",
+        "keys": "END"
+      }
+    },
+    {
+      "label": "Esc",
+      "tap": {
+        "type": "keys",
+        "keys": "ESC"
+      }
+    },
+    {
+      "label": "Pause",
+      "tap": {
+        "type": "keys",
+        "keys": "SPACE"
+      }
+    },
+    {
+      "label": "Black",
+      "tap": {
+        "type": "keys",
+        "keys": "PERIOD"
+      }
+    },
+    {
+      "label": "Profile",
+      "fn": {
+        "type": "profile",
+        "target": "next"
+      }
+    }
+  ],
+  "encoder": {
+    "label": "Slides",
+    "cw": {
+      "type": "keys",
+      "keys": "RIGHT"
+    },
+    "ccw": {
+      "type": "keys",
+      "keys": "LEFT"
+    },
+    "click": {
+      "type": "keys",
+      "keys": "SPACE"
+    }
+  }
+}

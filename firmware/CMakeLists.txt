@@ -63,6 +63,7 @@ add_executable(macropad
   src/ui/lcd_core.cpp
   src/ui/gc9a01.cpp
   src/ui/icons.cpp
+  src/ui/icon_bitmaps.cpp
   src/ui/screens.cpp
   ${DEFAULTS_CPP}
 )

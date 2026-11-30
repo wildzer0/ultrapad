@@ -15,6 +15,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { cn } from '@/lib/utils';
 import type { ProfileMeta } from '@/model/types';
+import { LIBRARY_PROFILES } from '@/model/library';
 import { DEFAULT_PROFILES } from '@/protocol/mockPad';
 import {
   activateProfile, askConfirm, createProfile, guard, importFile, openExternal, reorder, selectProfile, useStore,
@@ -77,8 +78,13 @@ function NewProfileMenu({ onFile }: { onFile: () => void }) {
         <DropdownMenuItem onSelect={() => guard(() => createProfile())}><Plus />Profilo vuoto</DropdownMenuItem>
         <DropdownMenuItem onSelect={onFile}><FileUp />Da file…</DropdownMenuItem>
         <DropdownMenuSeparator />
-        <DropdownMenuLabel><Library className="mr-1 inline size-3" />Dalla libreria</DropdownMenuLabel>
+        <DropdownMenuLabel><Library className="mr-1 inline size-3" />Profili di fabbrica</DropdownMenuLabel>
         {DEFAULT_PROFILES.map((p) => (
+          <DropdownMenuItem key={p.id} onSelect={() => guard(() => openExternal(p))}>{p.name}</DropdownMenuItem>
+        ))}
+        <DropdownMenuSeparator />
+        <DropdownMenuLabel>Altri profili pronti</DropdownMenuLabel>
+        {LIBRARY_PROFILES.map((p) => (
           <DropdownMenuItem key={p.id} onSelect={() => guard(() => openExternal(p))}>{p.name}</DropdownMenuItem>
         ))}
       </DropdownMenuContent>

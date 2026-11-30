@@ -1,0 +1,86 @@
+{
+  "id": "reader",
+  "name": "Reader",
+  "icon": "edit",
+  "color": "#4ECDC4",
+  "keys": [
+    {
+      "label": "Page up",
+      "tap": {
+        "type": "keys",
+        "keys": "PAGEUP"
+      }
+    },
+    {
+      "label": "Up",
+      "tap": {
+        "type": "keys",
+        "keys": "UP"
+      }
+    },
+    {
+      "label": "Home",
+      "tap": {
+        "type": "keys",
+        "keys": "HOME"
+      }
+    },
+    {
+      "label": "Page dn",
+      "tap": {
+        "type": "keys",
+        "keys": "PAGEDOWN"
+      }
+    },
+    {
+      "label": "Down",
+      "tap": {
+        "type": "keys",
+        "keys": "DOWN"
+      }
+    },
+    {
+      "label": "End",
+      "tap": {
+        "type": "keys",
+        "keys": "END"
+      }
+    },
+    {
+      "label": "Zoom -",
+      "tap": {
+        "type": "keys",
+        "keys": "PRIMARY+MINUS"
+      }
+    },
+    {
+      "label": "Zoom +",
+      "tap": {
+        "type": "keys",
+        "keys": "PRIMARY+PLUS"
+      }
+    },
+    {
+      "label": "Profile",
+      "fn": {
+        "type": "profile",
+        "target": "next"
+      }
+    }
+  ],
+  "encoder": {
+    "label": "Scroll",
+    "cw": {
+      "type": "mouse",
+      "scroll": -1
+    },
+    "ccw": {
+      "type": "mouse",
+      "scroll": 1
+    },
+    "click": {
+      "type": "keys",
+      "keys": "PRIMARY+0"
+    }
+  }
+}

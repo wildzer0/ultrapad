@@ -1,0 +1,86 @@
+{
+  "id": "git",
+  "name": "Git",
+  "icon": "code",
+  "color": "#F1502F",
+  "keys": [
+    {
+      "label": "status",
+      "tap": {
+        "type": "text",
+        "text": "git status\n"
+      }
+    },
+    {
+      "label": "diff",
+      "tap": {
+        "type": "text",
+        "text": "git diff\n"
+      }
+    },
+    {
+      "label": "log",
+      "tap": {
+        "type": "text",
+        "text": "git log --oneline -15\n"
+      }
+    },
+    {
+      "label": "add -A",
+      "tap": {
+        "type": "text",
+        "text": "git add -A\n"
+      }
+    },
+    {
+      "label": "commit",
+      "tap": {
+        "type": "text",
+        "text": "git commit -m \""
+      }
+    },
+    {
+      "label": "push",
+      "tap": {
+        "type": "text",
+        "text": "git push\n"
+      }
+    },
+    {
+      "label": "pull",
+      "tap": {
+        "type": "text",
+        "text": "git pull\n"
+      }
+    },
+    {
+      "label": "stash",
+      "tap": {
+        "type": "text",
+        "text": "git stash\n"
+      }
+    },
+    {
+      "label": "Profile",
+      "fn": {
+        "type": "profile",
+        "target": "next"
+      }
+    }
+  ],
+  "encoder": {
+    "label": "Git",
+    "cw": {
+      "type": "keys",
+      "keys": "DOWN"
+    },
+    "ccw": {
+      "type": "keys",
+      "keys": "UP"
+    },
+    "click": {
+      "type": "keys",
+      "keys": "ENTER"
+    }
+  }
+}

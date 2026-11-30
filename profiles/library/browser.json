@@ -1,0 +1,86 @@
+{
+  "id": "browser",
+  "name": "Browser",
+  "icon": "window",
+  "color": "#F5A623",
+  "keys": [
+    {
+      "label": "New tab",
+      "tap": {
+        "type": "keys",
+        "keys": "PRIMARY+T"
+      }
+    },
+    {
+      "label": "Close tab",
+      "tap": {
+        "type": "keys",
+        "keys": "PRIMARY+W"
+      }
+    },
+    {
+      "label": "Undo tab",
+      "tap": {
+        "type": "keys",
+        "keys": "PRIMARY+SHIFT+T"
+      }
+    },
+    {
+      "label": "Prev tab",
+      "tap": {
+        "type": "keys",
+        "keys": "CTRL+SHIFT+TAB"
+      }
+    },
+    {
+      "label": "Reload",
+      "tap": {
+        "type": "keys",
+        "keys": "PRIMARY+R"
+      }
+    },
+    {
+      "label": "Next tab",
+      "tap": {
+        "type": "keys",
+        "keys": "CTRL+TAB"
+      }
+    },
+    {
+      "label": "Address",
+      "tap": {
+        "type": "keys",
+        "keys": "PRIMARY+L"
+      }
+    },
+    {
+      "label": "Find",
+      "tap": {
+        "type": "keys",
+        "keys": "PRIMARY+F"
+      }
+    },
+    {
+      "label": "Profile",
+      "fn": {
+        "type": "profile",
+        "target": "next"
+      }
+    }
+  ],
+  "encoder": {
+    "label": "Tabs",
+    "cw": {
+      "type": "keys",
+      "keys": "CTRL+TAB"
+    },
+    "ccw": {
+      "type": "keys",
+      "keys": "CTRL+SHIFT+TAB"
+    },
+    "click": {
+      "type": "keys",
+      "keys": "PRIMARY+R"
+    }
+  }
+}

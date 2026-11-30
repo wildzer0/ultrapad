@@ -184,8 +184,21 @@ static void text_italian_windows() {
 }
 
 static void text_skips_untypeable_characters() {
-    auto typed_reports = typed(Layout::ItMac, "a@b");  // '@' not mapped on it-mac (yet)
+    // The backslash needs a key we have not verified on the Italian Mac layout, so it is skipped.
+    auto typed_reports = typed(Layout::ItMac, "a\\\\b");  // JSON for a\b
     CHECK_EQ(typed_reports.size(), 2u);
+}
+
+static void italian_mac_option_symbols() {
+    // @ # [ ] { }: Option (0x04) on ò à è + ; the braces add Shift.
+    auto typed_reports = typed(Layout::ItMac, "@#[]{}");
+    CHECK_EQ(typed_reports.size(), 6u);
+    CHECK(typed_reports[0] == S(0x04, 0x33));
+    CHECK(typed_reports[1] == S(0x04, 0x34));
+    CHECK(typed_reports[2] == S(0x04, 0x2F));
+    CHECK(typed_reports[3] == S(0x04, 0x30));
+    CHECK(typed_reports[4] == S(0x06, 0x2F));
+    CHECK(typed_reports[5] == S(0x06, 0x30));
 }
 
 static void seq_runs_steps_in_order_with_delay() {
@@ -246,6 +259,7 @@ int main() {
     text_us();
     text_italian_windows();
     text_skips_untypeable_characters();
+    italian_mac_option_symbols();
     seq_runs_steps_in_order_with_delay();
     second_macro_is_ignored_while_busy();
     release_all_clears_everything();
