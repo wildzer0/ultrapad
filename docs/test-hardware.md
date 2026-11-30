@@ -75,6 +75,7 @@ Apri un editor di testo con la tastiera a vista o un "key tester" (es. https://k
 
 Se il display resta nero o mostra rumore, prova in quest'ordine e dimmi cosa vedi:
 
+0. [ ] **Primo avvio con il modulo nuovo** (`kLcdEnabled = true`, `kLcdSpiHz` = 10 MHz): compare la Home, dritta e senza righe? Se compaiono righe verticali colorate o pixel sporchi, riporta `kLcdSpiHz` a 4 MHz in `config.h`. Se invece vuoi controllare il modulo, metti `kLcdSelfTest = true` (quattro bande di colore, bordo bianco, quadrato nell'angolo): deve essere pulito su tutto il cerchio, senza la fascia morta del modulo vecchio.
 1. [ ] Retroilluminazione accesa? Il tuo modulo non ha il pin BL: la retroilluminazione è sempre accesa da VCC. Se resta tutto nero, controlla VCC/GND. La luminosità non è regolabile e "schermo spento" cancella solo l'immagine.
 2. [ ] Immagine presente ma **colori invertiti** (nero ↔ bianco): togli o aggiungi il comando `cmd(0x21)` in `firmware/src/ui/gc9a01.cpp`.
 3. [ ] **Rosso e blu scambiati**: cambia `kMadctl0` da `0x08` a `0x00` (e `kMadctl180` da `0xC8` a `0xC0`).
@@ -131,7 +132,7 @@ Sul PC: `pip install pyserial`, poi dalla radice del repository.
 - [ ] `python3 tools/macropad.py list` → 5 profili, quello attivo con `*`.
 - [ ] `python3 tools/macropad.py get media` → JSON del profilo.
 - [ ] `python3 tools/macropad.py put profiles/media.json` → `ok`; un file errato (es. con 3 tasti) dà un errore con il **percorso del campo** (`keys`).
-- [ ] `python3 tools/macropad.py settings os=mac brightness=60` → il display cambia luminosità subito.
+- [ ] `python3 tools/macropad.py settings os=mac rotation=180` → il display si gira subito (la luminosità non cambia: il modulo non ha il pin BL).
 - [ ] `python3 tools/macropad.py activate editing` → il profilo cambia sul display.
 - [ ] `python3 tools/macropad.py watch --no-hid` → premendo tasti e ruotando compaiono gli eventi e **nulla** arriva al PC.
 - [ ] `python3 tools/macropad.py export backup/` poi `factory-reset` poi `import backup/` ripristina i profili e l'ordine.

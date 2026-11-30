@@ -57,7 +57,7 @@ Il core 1 non tocca mai input, USB né flash. Tutto lo stato dell'interfaccia (q
 | invertire il verso dell'encoder o cambiare gli scatti per click | `kEncoderInvert`, `kEncoderStepsPerDetent` in `config.h` |
 | cambiare un gesto (es. doppio click) | `input/gesture.cpp` + un test in `test/test_gesture.cpp` |
 | cambiare cosa fa il pulsante della manopola (profilo successivo/precedente, oppure i gesti completi con selettore e menu) | `kEncoderButtonSelectsProfile` in `config.h`, logica in `App::dispatch_home` |
-| lavorare senza display (modulo guasto o non montato) | `kLcdEnabled = false` in `config.h` |
+| lavorare senza display (modulo guasto o non montato) | `kLcdEnabled = false` e `kEncoderButtonSelectsProfile = true` in `config.h` |
 | spegnere o cambiare i lampeggi del LED verde | `kProfileBlinkEnabled`, `kHeartbeatEnabled` in `config.h` |
 | aggiungere un tipo di azione | `actions/action.h` (enum), `storage/profile_parser.cpp` (lettura), `actions/executor.cpp` (esecuzione), `actions/describe.cpp`, `schema/profile.schema.json`, test |
 | aggiungere un tasto con nome (es. `KP_ENTER`) | `kNamedKeys` in `actions/hid_keys.cpp` |
@@ -99,7 +99,7 @@ La build fallisce (`tools/check_flash_size.py`) se il firmware invade l'area dei
 
 ## Aggiornare il firmware senza BOOTSEL
 
-Tre modi, tutti implementati (SPEC.md §6.4): comando `bootloader` (`python3 tools/macropad.py bootloader` o la web app), apertura della seriale a 1200 baud, oppure encoder premuto mentre colleghi l'USB (controllato in `main()` prima di tutto il resto). Con `kEncoderButtonSelectsProfile = false` e un display c'è anche Settings → Update FW (due click); nella modalità predefinita il menu non è raggiungibile.
+Tre modi, tutti implementati (SPEC.md §6.4): comando `bootloader` (`python3 tools/macropad.py bootloader` o la web app), apertura della seriale a 1200 baud, oppure encoder premuto mentre colleghi l'USB (controllato in `main()` prima di tutto il resto). Con `kEncoderButtonSelectsProfile = false` e un display c'è anche Settings → Update FW (due click); con `kEncoderButtonSelectsProfile = true` (senza display) il menu non è raggiungibile.
 
 Se il firmware si blocca prima di `main()` il bootloader software non è raggiungibile: serve il tasto BOOTSEL.
 

@@ -6,12 +6,14 @@ Guida per chi ha il pad in mano. La configurazione si fa dalla web app: https://
 
 - **Nove tasti**, ognuno con tre momenti: **tocco**, **pressione lunga** (se impostata, il tocco parte al rilascio e la lunga dopo 0,4 s) e **con manopola** (tieni premuta la manopola e premi il tasto).
 - **La manopola** ruota in due versi, e per ciascuno puoi assegnare un'azione per scatto (volume, scorrimento, zoom…).
-- **Il pulsante della manopola** serve solo a cambiare profilo, e non si configura:
+- **Il pulsante della manopola**, con il display montato, ha i gesti completi:
 
 | Gesto | Effetto |
 |---|---|
-| un click | profilo **successivo** |
-| pressione lunga (0,6 s) | profilo **precedente** |
+| ruota | azione del profilo (volume, scorrimento…) |
+| click | azione **Click** del profilo (se impostata) |
+| premi e ruota | selettore dei profili: rilasciando si attiva quello scelto |
+| pressione lunga (0,6 s) senza ruotare | menu del display (Settings, Update FW) |
 
 Dall'ultimo profilo si torna al primo, e viceversa.
 

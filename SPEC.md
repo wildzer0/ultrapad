@@ -83,8 +83,8 @@ K7 K8 K9
 
 | Gesto | Effetto |
 |---|---|
-| **Modalità predefinita (`kEncoderButtonSelectsProfile = true`)** | Il **pulsante** dell'encoder è fisso: **click = profilo successivo**, **pressione lunga = profilo precedente** (giro continuo). Niente selettore, niente menu, `encoder.click` ignorato. La rotazione resta configurabile. È il comportamento da usare senza display: nessuna combinazione da ricordare. |
-| *Gesti completi (con la costante a `false`, per quando c'è un display)* | Le righe qui sotto |
+| **Con il display montato (`kEncoderButtonSelectsProfile = false`, predefinito dal 2026-11-30)** | Valgono i gesti completi nelle righe qui sotto. |
+| *Senza display (`kEncoderButtonSelectsProfile = true`)* | Il **pulsante** dell'encoder è fisso: **click = profilo successivo**, **pressione lunga = profilo precedente** (giro continuo). Niente selettore, niente menu, `encoder.click` ignorato. La rotazione resta configurabile. |
 | Rotazione | Azione del profilo (`encoder.cw` / `encoder.ccw`) |
 | Click (rilascio < 600 ms, senza rotazione) | Azione del profilo (`encoder.click`) |
 | **Premi + ruota** | Apre il **selettore profili**; al rilascio conferma il profilo scelto |
@@ -130,7 +130,7 @@ Etichette: massimo 10 caratteri (8 nella griglia della mappa). Icone: set fisso 
 
 Personalizzazione dal pad e dalla web app: per profilo nome, icona, colore ed etichetta dell'encoder; globali OS, layout, luminosità, tempi di attenuazione e spegnimento, rotazione (0/180) e stile della Home (`icon`, `name`, `icon-large`).
 
-> La web app (§8) espone solo ciò che serve senza display: nome e azioni di tasti e rotazione, OS e layout. Icona, colore, luminosità, tempi, rotazione e stile della Home restano nel formato e nel firmware (per un display futuro) ma la web app non li mostra e li conserva intatti quando salva.
+> La web app (§8) espone nome, icona, colore, azioni di tasti e manopola (rotazione e click), OS, layout, stile della Home, rotazione e spegnimento del display, con un'anteprima. **Luminosità e attenuazione non compaiono**: il modulo non ha il pin BL e non hanno effetto (restano nel formato e vengono conservate intatte).
 
 ---
 
@@ -328,11 +328,12 @@ Il protocollo è versionato (`proto: 1`). Ogni modifica va fatta insieme su firm
   - A destra una colonna di ~44 mm: **display in alto** (verso il retro, dove il cuneo lo rende più alto e quindi più leggibile) ed **encoder in basso**, vicino alla mano.
   - Parametro `mirror` per invertire le due zone (encoder a sinistra, per mancini).
   - La profondità dipende soprattutto dalla colonna destra (diametro del modulo display + manopola + spazi): verificata con le misure reali (§9.4). L'appendice dei pin del display è rivolta **verso il basso** (verso l'encoder) e sporge 26,7 mm dal centro del display: la distanza centro display → centro encoder deve essere ≥ ~35 mm. Con 75 mm di profondità resta spazio sufficiente; ingombro 115 × 75 mm confermato in via provvisoria.
-- **Cuneo fisso di 8°** rivolto verso l'utente: dietro ~20 mm, davanti ~12 mm (tasti esclusi). Verifica (2026-11-28): sotto la piastra, all'encoder, servono ~6,2 (corpo) + 1,5 (PCB del modulo) + ~2 (saldature) ≈ 10 mm di spazio interno, e il Pico (a faccia in giù, su colonnine da 5,5 mm) non deve toccare il modulo encoder. Il parametro `front_h` vale 16 mm (dietro ~26 mm).
+- **Cuneo fisso di 12°** rivolto verso l'utente (era 8°; decisione 2026-11-30): davanti 16 mm, dietro ~32 mm (tasti esclusi). Sotto la piastra, all'encoder, servono ~6,2 (corpo) + 1,5 (PCB del modulo) + ~2 (saldature) ≈ 10 mm di spazio interno. Il parametro `front_h` vale 16 mm.
+- **Pico sotto la griglia dei tasti** (decisione 2026-11-30, non più sotto display ed encoder: sospetta causa del vetro del display rotto), a faccia in su, con la presa USB sul lato posteriore. Si fissa alla base con **4 viti M2 autofilettanti da 6 mm** in colonnine da Ø5,5 mm (foro guida Ø1,7 mm), niente più perni a incastro.
 - Due parti: **piastra superiore** (1,5 mm nella zona degli switch, fori 14,0 × 14,0 mm) e **guscio inferiore**, unite da viti nei quattro angoli.
-- Presa micro-USB del Pico sul **lato posteriore**, con apertura 12 × 9 mm centrata sull'asse del connettore (una spina micro-USB comune ha il corpo di ~10–11 × 7–8 mm; decisione 2026-11-29).
+- Presa micro-USB del Pico sul **lato posteriore**, sotto la colonna centrale dei tasti, con apertura 11,5 × 8,5 mm centrata sull'asse del connettore (la spina del cavo misura 10,5 × 7,5 mm + 1 mm di gioco; decisione 2026-11-30).
 - Sedi per i piedini in gomma. Nessun foro per il BOOTSEL: si raggiunge aprendo il case.
-  - Forme morbide (decisione 2026-11-29): spigoli verticali esterni raccordati a 6 mm, bordi inferiori e superiori a 2–3 mm. Logo sulla piastra: griglia 3 × 3 di puntini incisi, con i puntini che formano una U più profondi.
+  - Forme morbide (decisione 2026-11-29): spigoli verticali esterni raccordati a 6 mm, bordi inferiori e superiori a 2–3 mm. Dal 2026-11-30 il raccordo inferiore della base (2 mm) gira su tutto il perimetro, angoli compresi, così segue il contorno arrotondato della piastra. Logo sulla piastra: griglia 3 × 3 di puntini incisi, con i puntini che formano una U più profondi.
 - Display: inserito da sotto, schermo verso la piastra. Alloggio **semplice e generoso**: tasca rettangolare (PCB + 0,5 mm di gioco) che non segue il contorno del PCB; il PCB è posizionato da **due perni stampati** nei suoi fori (uno tondo Ø1,5, uno a lama 1,0 × 1,7 mm che assorbe l'errore sull'interasse), da fissare con colla o nastro. Il PCB poggia su un risalto di 1,3 mm sotto la piastra. Il pannello entra in una tasca Ø36,0 mm coperta da una cornice di ~0,6 mm con finestra visibile Ø33,4 mm (area attiva Ø32,4 + 1 mm). Sopra il PCB ci sono tre incavi rettangolari semplici: uno largo come la tasca del vetro, con le pareti laterali dritte (tangenti al cerchio) che scendono verso il connettore, senza seguirne la forma (altezza come la tasca del vetro), uno per il connettore FPC (17 mm, sporge 3,5 mm dal cerchio del pannello, alto 1,9 mm) e uno per le punte saldate dei pin (~1,5 mm). La piastra di prova verifica tutto questo.
 - Encoder (modulo KY-040): foro da 7,0 + 0,2 + `tol` = 7,35 mm (era 7,2 mm; il parametro è `encoder_hole_d`); linguetta antirotazione non visibile nelle foto. Il PCB del modulo (26 × 19 mm) resta sotto il corpo e si fissa con i suoi due fori (misure da prendere, 6b).
 - Regola di tolleranza: ogni foro o tasca stampata = misura nominale + `tol` (0,15 mm totali: verificato con la stampa per switch ed encoder; per il display `display_tol` = 0,4 mm per vetro e FPC, `display_pcb_tol` = 0,5 mm per PCB e linguetta, provvisori).
