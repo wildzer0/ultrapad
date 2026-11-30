@@ -50,6 +50,7 @@ jobs:
           VERSION="${GITHUB_REF_NAME:-dev}"
           cp build/macropad.uf2 "dist/macropad-${VERSION}.uf2"
           cp build/macropad.elf "dist/macropad-${VERSION}.elf"
+          cp build/lcd_test.uf2 "dist/lcd_test-${VERSION}.uf2"
 
       - uses: actions/upload-artifact@v4
         with:

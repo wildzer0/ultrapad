@@ -189,6 +189,19 @@ void init() {
     irq_set_enabled(DMA_IRQ_0, true);
 }
 
+uint32_t set_spi_hz(uint32_t hz) {
+    while (g_busy)
+        tight_loop_contents();  // never change the clock in the middle of a pixel transfer
+    return spi_set_baudrate(kSpi, hz);
+}
+
+void raw_command(uint8_t command, const uint8_t* params, size_t count) {
+    while (g_busy)
+        tight_loop_contents();
+    write_cmd(command);
+    write_data(params, count);
+}
+
 // MADCTL: scan direction. NOTE it only changes how data is WRITTEN: after a change the screen must be redrawn.
 void set_rotation(uint16_t degrees) {
     cmd(0x36, {degrees == 180 ? kMadctl180 : kMadctl0});

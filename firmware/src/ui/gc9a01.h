@@ -25,6 +25,15 @@ void set_rotation(uint16_t degrees);
 /** Backlight brightness in percent (0 = off). */
 void set_backlight(uint8_t percent);
 
+/**
+ * Change the SPI clock at run time (used by the lcd_test firmware to find the fastest stable speed).
+ * @return the clock actually set, which can differ a little from `hz`
+ */
+uint32_t set_spi_hz(uint32_t hz);
+
+/** Send a raw controller command with parameters (diagnostics). Waits for any pixel transfer to finish. */
+void raw_command(uint8_t command, const uint8_t* params = nullptr, size_t count = 0);
+
 /** Draws the diagnostic pattern (see cfg::kLcdSelfTest) and never returns. Core 1 only. */
 void self_test();
 

@@ -89,3 +89,16 @@ add_custom_command(TARGET macropad POST_BUILD
   COMMAND python3 ${REPO}/tools/check_flash_size.py $<TARGET_FILE:macropad>
           "${PICO_FLASH_SIZE_BYTES}" ${FS_SIZE} ${CMAKE_OBJCOPY}
   VERBATIM)
+
+# --- LCD test firmware -------------------------------------------------------------------------------
+# Tiny stand-alone image to try the display on a breadboard (no keys, no HID, no LVGL): see lcd_test/README.md.
+# Output: build/lcd_test.uf2
+add_executable(lcd_test lcd_test/lcd_test.cpp src/ui/gc9a01.cpp)
+target_include_directories(lcd_test PRIVATE src)
+target_compile_options(lcd_test PRIVATE -Wall -Wextra -Wno-format-truncation
+  $<$<COMPILE_LANGUAGE:CXX>:-fno-exceptions -fno-rtti>)
+target_link_libraries(lcd_test PRIVATE
+  pico_stdlib pico_bootrom hardware_gpio hardware_spi hardware_dma hardware_pwm hardware_irq)
+pico_enable_stdio_usb(lcd_test 1)  # a serial port to drive the tests; the macropad image has its own USB stack
+pico_enable_stdio_uart(lcd_test 0)
+pico_add_extra_outputs(lcd_test)

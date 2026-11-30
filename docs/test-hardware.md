@@ -73,6 +73,8 @@ Apri un editor di testo con la tastiera a vista o un "key tester" (es. https://k
 
 ## 5. Display
 
+Prima di provare il display nel pad, controllalo da solo con il firmware di prova **`lcd_test`** (`firmware/lcd_test/README.md`): pattern, velocità SPI, orientamento e colori, senza tasti né LVGL.
+
 Se il display resta nero o mostra rumore, prova in quest'ordine e dimmi cosa vedi:
 
 0. [ ] **Primo avvio con il modulo nuovo** (`kLcdEnabled = true`, `kLcdSpiHz` = 10 MHz): compare la Home, dritta e senza righe? Se compaiono righe verticali colorate o pixel sporchi, riporta `kLcdSpiHz` a 4 MHz in `config.h`. Se invece vuoi controllare il modulo, metti `kLcdSelfTest = true` (quattro bande di colore, bordo bianco, quadrato nell'angolo): deve essere pulito su tutto il cerchio, senza la fascia morta del modulo vecchio.

@@ -5,7 +5,7 @@ Profili configurabili dal pad e da una web app (WebSerial). La specifica complet
 
 ## Struttura del repository
 ```
-firmware/   Pico SDK 2.x + TinyUSB + LVGL 9 + littlefs (C/C++17, CMake)
+firmware/   Pico SDK 2.x + TinyUSB + LVGL 9 + littlefs (C/C++17, CMake); lcd_test/ = firmware di prova solo per il display
 webapp/     Vite + TypeScript (pagina statica, WebSerial)
 schema/     profile.schema.json, unica fonte di verità per il formato dei profili
 profiles/   profili predefiniti (JSON), inclusi nel firmware al build
@@ -41,7 +41,7 @@ cd webapp && npm run build && npm test       # build e test
 ## Convenzioni
 - Codice, identificatori e commenti nel codice: **inglese**.
 - Documentazione per l'utente (README, docs/), messaggi di commit e comunicazioni: **italiano**.
-- **Stile del firmware** (decisione utente, 2026-11-30): rientri di **4 spazi** (il tasto TAB inserisce 4 spazi, mai il carattere tab), nomi **significativi**, mai variabili di una lettera (`a`, `b`, `c`, `i`, `e`, `s`…: `key_index`, `gesture`, `snapshot`…; unica eccezione, le coordinate `x` e `y`), assegnazioni, dichiarazioni e commenti a fine riga **allineati**, 120 colonne. Lo stile è in `firmware/.clang-format`: dopo ogni modifica `clang-format -i` sui file toccati (esclusi `external/` e `ui/lv_conf.h`).
+- **Stile del firmware** (decisione utente, 2026-11-30): rientri di **4 spazi** (il tasto TAB inserisce 4 spazi, mai il carattere tab), nomi **significativi**, mai variabili di una lettera (`a`, `b`, `c`, `i`, `e`, `s`…: `key_index`, `gesture`, `snapshot`…; unica eccezione, le coordinate `x` e `y`), assegnazioni, dichiarazioni e commenti a fine riga **allineati**, 120 colonne. Lo stile è in `firmware/.clang-format`: dopo ogni modifica `clang-format -i` sui file toccati (`src/`, `test/`, `lcd_test/`; esclusi `external/` e `ui/lv_conf.h`).
 - Commit piccoli, uno per argomento.
 - Si procede per fasi (SPEC.md §10): non iniziare una fase prima che l'utente abbia confermato i criteri di accettazione di quella precedente.
 
