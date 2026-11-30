@@ -86,7 +86,7 @@ Poi verifica:
 
 - [ ] La Home è centrata nel cerchio, nulla è tagliato dal bordo.
 - [ ] Il nome lungo (> 10 caratteri, es. "Eclipse Debug") si legge intero.
-- [ ] Le icone sono leggibili. Nota: "bug", "star" e "terminal" usano simboli segnaposto (occhio, campana, cartella), perché LVGL non ha il simbolo vero.
+- [ ] Le icone sono leggibili. "bug", "star" e "terminal" sono bitmap (non glifi): si vedono nitide e **nel colore del profilo**, sia nella Home (anche con la Home "icona grande") sia nel selettore dei profili. Se compaiono quadrati pieni o nulla, il formato A8 non viene disegnato: dimmelo.
 - [ ] Menu → **Map**: griglia 3×3 con le etichette. Tenendo premuta la manopola compare il livello Fn (celle arancioni). Il click esce; la pressione lunga **non** esce (è voluto: serve per vedere il livello Fn).
 - [ ] Menu → **Test**: premendo un tasto o ruotando compare es. "K3 Into" / "F11" e **non** arriva niente al PC (verifica nell'editor). Pressione lunga: torna al menu.
 - [ ] Menu → **Settings**: si scorrono le righe, il click entra in modifica (compaiono `< >`), si ruota per cambiare, click per uscire.
@@ -99,7 +99,10 @@ Poi verifica:
 ## 6. Impostazioni, sistema operativo e layout
 
 - [ ] Settings → **OS = mac**: K7 (PRIMARY+Shift+P) invia **Cmd**+Shift+P invece di Ctrl. Con **win**/**linux** invia Ctrl.
-- [ ] Spegni e riaccendi il pad (scollega USB): il sistema operativo, la luminosità e il profilo attivo sono **ricordati** (il salvataggio avviene 2 s dopo l'ultima modifica).
+- [ ] Spegni e riaccendi il pad (scollega USB): il sistema operativo, il layout e il profilo attivo sono **ricordati** (il salvataggio avviene 2 s dopo l'ultima modifica).
+- [ ] Settings sul pad: **non** compaiono le righe Bright e Dim (il modulo non ha il pin BL).
+- [ ] Web app → Impostazioni → **Pressione lunga della manopola** a 300 ms: tenendo premuta la manopola il menu si apre più in fretta (a 600 ms di prima ci vuole di più). **Pressione lunga dei tasti** a 200 ms: un tasto con azione "Lunga" la esegue dopo 0,2 s.
+- [ ] **Inverti il verso della manopola**: attivando l'interruttore il verso di rotazione si inverte subito, senza ricompilare (il predefinito è quello verificato sul tuo cablaggio).
 - [ ] Con il profilo **Windows**: Alt+Tab, Win+D, Win+Shift+S ecc. funzionano su Windows (su Mac hanno altri effetti: è previsto).
 - [ ] macOS: F5/F10/F11 possono essere intercettati dal sistema → Impostazioni di Sistema → Tastiera → Abbreviazioni.
 
@@ -113,7 +116,7 @@ Hello, World! 0123456789 @ # [ ] { } \ | ~ ` " ' ? / - _ = + * % & $ ( ) < > ; :
 
 - [ ] `layout = us` su un PC con tastiera **US**: tutti i caratteri ASCII escono giusti.
 - [ ] `layout = it-win` su un PC Windows con tastiera **italiana**: tutto corretto, compresi `@ # [ ] { } \ | ~ è é à ò ù ì €`.
-- [ ] `it-mac` su un Mac con tastiera italiana: **i simboli che richiedono Option** (`@ # [ ] { } \ | ~ ` €`) sono volutamente **non implementati** (saltati) finché non li verifichi. Annotami quali combinazioni Option servono sul tuo Mac e li aggiungo.
+- [ ] `it-mac` su un Mac con tastiera italiana: con un'azione testo `@ # [ ] { }` devono comparire esattamente quei caratteri (Option sui tasti ò à è +; le graffe con Maiusc). I simboli `~ \ | ` €` sono volutamente **non implementati** (saltati): annotami le combinazioni Option che servono sul tuo Mac e li aggiungo.
 - [ ] Il testo lungo (120 caratteri) arriva intero, senza caratteri persi o doppi.
 - [ ] Mentre il testo si scrive il pad risponde ancora (non si blocca) e un secondo tocco sullo stesso tasto viene ignorato fino alla fine.
 
@@ -135,6 +138,7 @@ Sul PC: `pip install pyserial`, poi dalla radice del repository.
 - [ ] `python3 tools/macropad.py settings os=mac rotation=180` → il display si gira subito (la luminosità non cambia: il modulo non ha il pin BL).
 - [ ] `python3 tools/macropad.py activate editing` → il profilo cambia sul display.
 - [ ] `python3 tools/macropad.py watch --no-hid` → premendo tasti e ruotando compaiono gli eventi e **nulla** arriva al PC.
+- [ ] **Cambio automatico** (facoltativo): `pip install pyserial`, poi `python3 tools/autoswitch.py --print-active` (porta davanti VS Code: stampa il suo nome); con `~/.config/macropad/autoswitch.json` copiato dall'esempio, `python3 tools/autoswitch.py` cambia profilo sul pad quando cambi app in primo piano. Su macOS la prima volta chiede il permesso Automazione per `osascript`.
 - [ ] `python3 tools/macropad.py export backup/` poi `factory-reset` poi `import backup/` ripristina i profili e l'ordine.
 - [ ] Un profilo grande (≈ 4 KB, con molti `text`) viene accettato; uno più grande viene rifiutato con un messaggio chiaro.
 - [ ] Salvare 16 profili: il 17° viene rifiutato. Cancellare l'ultimo profilo rimasto viene rifiutato.
@@ -148,6 +152,7 @@ Per ognuno, il Pico deve ricomparire come unità **RPI-RP2** senza toccare il ta
 - [ ] Menu → Settings → **Update FW** (due click: il primo chiede "Sure? click").
 - [ ] Apertura a 1200 baud. Su macOS: `stty -f /dev/cu.usbmodemXXXX 1200` (trova il nome con `ls /dev/cu.usbmodem*`).
 - [ ] Dopo ognuno, riscrivi `macropad.uf2` e verifica che profili e impostazioni siano **ancora presenti** (la flash dei dati non viene toccata).
+- [ ] **Aggiornamento dal browser (WebUSB)**: dalla web app, menu Collegato → Firmware → *Riavvia per aggiornare*; poi, nella stessa finestra, *Scegli il file .uf2* (deve dire "valido per il Pico"), *Scrivi sul pad* e scegli "RP2 Boot" nell'elenco USB. La barra avanza, poi il pad si riavvia da solo e riparte con **profili e impostazioni intatti**. Prova anche con il pad già in BOOTSEL e la pagina appena aperta (link "Il pad è in modalità aggiornamento?" nella schermata iniziale). Su Windows il driver WinUSB dovrebbe installarsi da solo; se l'elenco USB non mostra il pad, dimmi il messaggio.
 
 ## 11. Robustezza
 
@@ -200,8 +205,9 @@ Apri https://wildzer0.github.io/ultrapad/ (oppure `cd webapp && npm install && n
 ## Punti noti non verificati (dove è più probabile trovare problemi)
 
 1. **Sequenza di inizializzazione del GC9A01**: è quella comune dei moduli da 1,28", ma non provata su questo esemplare (sezione 5).
-2. **Layout `it-mac`**: simboli con Option non implementati; il backtick (`` ` ``) e la tilde su `it-win` (AltGr+`'` e AltGr+`ì`) vanno verificati.
-3. **Icone**: "bug", "star", "terminal" sono segnaposto.
-4. **Scritture in flash con il core LCD attivo** (`flash_safe_execute`): possibile un breve congelamento del display; da osservare.
-5. **Campionamento dell'encoder** a ogni giro del ciclo principale, senza condensatori: se perde scatti o ne aggiunge, aggiungi i due condensatori da 10 nF (CLK e DT verso GND).
-6. **Spazio in RAM**: la build occupa circa 160 KB di 264 KB; nessun problema atteso.
+2. **Layout `it-mac`**: `@ # [ ] { }` sono mappati ma mai provati su un Mac; `~ \ | ` €` non implementati; il backtick (`` ` ``) e la tilde su `it-win` (AltGr+`'` e AltGr+`ì`) vanno verificati.
+3. **Icone bitmap**: "bug", "star", "terminal" sono immagini A8 colorate da LVGL, mai viste sul display vero.
+4. **Aggiornamento WebUSB (PICOBOOT)**: il protocollo è quello della ROM del Pico ma non l'ho provato su un Pico vero (nei test c'è un bootrom simulato); in caso di errore il pad resta in BOOTSEL e si può trascinare il file.
+5. **Scritture in flash con il core LCD attivo** (`flash_safe_execute`): possibile un breve congelamento del display; da osservare.
+6. **Campionamento dell'encoder** a ogni giro del ciclo principale, senza condensatori: se perde scatti o ne aggiunge, aggiungi i due condensatori da 10 nF (CLK e DT verso GND).
+7. **Spazio in RAM**: la build occupa circa 160 KB di 264 KB; nessun problema atteso.

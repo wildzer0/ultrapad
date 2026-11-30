@@ -13,7 +13,7 @@ Macropad USB portatile con 9 tasti meccanici, un encoder con pulsante e un displ
 Principi: interfaccia del display minimale, nessun driver da installare, nessun software residente sul PC, oggetto compatto e trasportabile.
 
 ### Fuori ambito (per ora)
-- Cambio automatico del profilo in base all'app attiva
+- Cambio automatico del profilo in base all'app attiva **dentro il pad o la web app** (nessun software residente obbligatorio). Esiste uno strumento facoltativo, `tools/autoswitch.py`, per chi lo vuole: guarda l'app in primo piano e manda `activate` al pad
 - Programma residente sul PC / estensione per VS Code
 - LED, Wi-Fi, Bluetooth, bottoni extra
 
@@ -126,7 +126,7 @@ Vincoli: l'area utile per il testo è il quadrato inscritto, circa 170×170 px. 
 | **Impostazioni** | Sistema operativo (Win/Mac/Linux), layout della tastiera del PC, luminosità, tempi di attenuazione e spegnimento, info firmware | da menu |
 | **Connesso** | Indicatore discreto quando la web app è collegata | automatica |
 
-Etichette: massimo 10 caratteri (8 nella griglia della mappa). Icone: set fisso incluso nel firmware, 19 nomi (`keyboard, bug, play, pause, step-over, step-into, step-out, stop, breakpoint, media, window, code, home, settings, edit, copy, star, volume, terminal`), disegnati con i simboli LVGL (`firmware/src/ui/icons.cpp`; `bug`, `star` e `terminal` sono segnaposto). Le icone personalizzate caricate dalla web app sono rimandate a dopo la Fase 5 (richiedono `proto` 2).
+Etichette: massimo 10 caratteri (8 nella griglia della mappa). Icone: set fisso incluso nel firmware, 19 nomi (`keyboard, bug, play, pause, step-over, step-into, step-out, stop, breakpoint, media, window, code, home, settings, edit, copy, star, volume, terminal`), disegnati con i simboli LVGL (`firmware/src/ui/icons.cpp`), tranne `bug`, `star` e `terminal` che LVGL non ha: sono bitmap 48×48 (maschere di trasparenza, colorate con il colore del profilo) generate da `tools/gen_icons.py` per firmware e web app insieme (`icon_bitmaps.cpp`, `iconBitmaps.ts`). Le icone personalizzate caricate dall'utente restano fuori ambito.
 
 Personalizzazione dal pad e dalla web app: per profilo nome, icona, colore ed etichetta dell'encoder; globali OS, layout, luminosità, tempi di attenuazione e spegnimento, rotazione (0/180) e stile della Home (`icon`, `name`, `icon-large`), tempo della pressione lunga (manopola e tasti) e verso di rotazione (`proto` 2).
 
@@ -188,7 +188,7 @@ Personalizzazione dal pad e dalla web app: per profilo nome, icona, colore ed et
 ### 5.4 Differenze tra sistemi operativi e layout
 - **`PRIMARY`** diventa `CTRL` se l'impostazione `os` è `win` o `linux`, e `GUI` (Cmd) se è `mac`. È ciò che rende i profili portabili tra sistemi.
 - Le azioni `keys` inviano **codici fisici** (HID usage), indipendenti dal layout. L'editor della web app li registra con `KeyboardEvent.code`.
-- Le azioni `text` dipendono dal layout del PC: l'impostazione `host_layout` sceglie la tabella di conversione. Da supportare almeno `us`, `it-win` e `it-mac`.
+- Le azioni `text` dipendono dal layout del PC: l'impostazione `host_layout` sceglie la tabella di conversione. Da supportare almeno `us`, `it-win` e `it-mac`. Su `it-mac` sono mappati `@ # [ ] { }` (Option sui tasti `ò à è +`); `~ \ | ` €` non lo sono finché non verificati su un Mac (un carattere non mappato viene saltato, uno mappato male verrebbe scritto sbagliato).
 
 ### 5.5 Profili predefiniti (in `profiles/`)
 1. **VS Code Debug** (sopra)
@@ -250,7 +250,7 @@ Dopo il primo flash il tasto BOOTSEL non serve più. Si entra in modalità UF2 (
 2. apertura della porta seriale a **1200 baud** (compatibile con gli strumenti standard);
 3. **encoder premuto all'accensione**, controllato prima di ogni altra inizializzazione (serve se UI o protocollo sono difettosi).
 
-Poi si trascina il file `.uf2` sull'unità `RPI-RP2`. L'aggiornamento diretto dalla web app (WebUSB/PICOBOOT) è rimandato a dopo la Fase 5.
+Poi si trascina il file `.uf2` sull'unità `RPI-RP2`. L'aggiornamento diretto dalla web app c'è (WebUSB, interfaccia PICOBOOT della ROM del Pico, `webapp/src/firmware/`): si sceglie il file `.uf2` e si scrive solo l'area del firmware (mai quella dei profili). Funziona dal pad in modalità aggiornamento; resta valido il trascinamento del file.
 - Limite: se il firmware si blocca prima di `main()`, il bootloader software non è raggiungibile e serve BOOTSEL: si apre il case (4 viti M3, la piastra con il display si toglie) e lo si preme, a Pico a faccia in su. Nessun foro sul fondo (decisione 2026-11-29). Un filo dal pad TP6 a un foro o a un pulsante sarà valutato a case chiuso.
 
 ---

@@ -66,4 +66,7 @@ find_package(Python3 COMPONENTS Interpreter)
 if(Python3_FOUND)
   add_test(NAME client_sim
     COMMAND ${Python3_EXECUTABLE} ${REPO}/tools/test_client_sim.py $<TARGET_FILE:sim_serial>)
+  add_test(NAME autoswitch
+    COMMAND ${Python3_EXECUTABLE} ${REPO}/tools/test_autoswitch.py $<TARGET_FILE:sim_serial>
+    WORKING_DIRECTORY ${REPO}/tools)
 endif()

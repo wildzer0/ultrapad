@@ -1,0 +1,10 @@
+{
+    "rules": [
+        { "app": "^Code$|Visual Studio Code", "profile": "vscode-debug" },
+        { "app": "Eclipse", "profile": "eclipse-debug" },
+        { "app": "chrome|firefox|safari|edge", "profile": "browser" },
+        { "app": "Terminal|iTerm|WindowsTerminal|gnome-terminal", "profile": "terminal" },
+        { "app": "PowerPoint|Keynote|impress", "profile": "presentation" }
+    ],
+    "default": "media"
+}

@@ -15,14 +15,14 @@ WebSerial richiede una pagina servita da `https://` o da `localhost`. Per pubbli
 ## Come si usa
 
 1. **Collega il pad** (o **Prova senza il pad**, una demo nel browser).
-2. A sinistra i profili: clicca per aprirlo, trascina la maniglia per riordinarli, `⋯` per attivarlo o eliminarlo. **Nuovo** crea un profilo vuoto, ne importa uno da file o parte dalla libreria dei profili di fabbrica.
+2. A sinistra i profili: clicca per aprirlo, trascina la maniglia per riordinarli, `⋯` per attivarlo o eliminarlo. **Nuovo** crea un profilo vuoto, ne importa uno da file o parte dai profili di fabbrica e dalla libreria (`profiles/library/`: Browser, Terminal, Git, Presentation, Reader).
 3. Al centro il pad com'è fatto. Clicca un tasto o la manopola: a destra scegli il tipo di azione (scorciatoia, testo, sequenza, media, mouse, profilo) e le sue opzioni. I tasti hanno tre momenti: **Tocco**, **Lunga** e **Con manopola** (tieni premuta la manopola e premi il tasto); la manopola ha **Orario**, **Antiorario** e **Click**. Accanto al nome del profilo scegli **icona** e **colore**; sotto il pad c'è l'**anteprima del display**.
 4. **Registra** una scorciatoia premendola sulla tastiera del PC. Con "Funziona su Windows, Mac e Linux" il profilo si adatta al sistema scelto nelle Impostazioni.
 5. Una barra in basso compare quando ci sono modifiche: **Salva sul pad** (`⌘S` / `Ctrl+S`) o **Annulla**. Se provi a cambiare profilo con modifiche non salvate, la pagina chiede cosa fare.
 6. `⌘K` / `Ctrl+K` apre la **ricerca comandi**: cambia profilo, crea, salva, esporta, impostazioni, tema.
 7. **Test dal vivo**: il pad non scrive nulla sul PC e i tasti premuti si illuminano nella pagina.
 
-Il **pulsante della manopola** ha i gesti completi (SPEC.md §3.1): click configurabile, premi e ruota per scegliere il profilo, pressione lunga per il menu del display. Dal menu "Collegato": Impostazioni (sistema operativo, layout, Home, rotazione e spegnimento del display), Backup e ripristino, Firmware. La luminosità non compare: il modulo non ha il pin BL.
+Il **pulsante della manopola** ha i gesti completi (SPEC.md §3.1): click configurabile, premi e ruota per scegliere il profilo, pressione lunga per il menu del display. Dal menu "Collegato": Impostazioni (sistema operativo, layout, Home, rotazione e spegnimento del display, tempi della pressione lunga, verso della manopola), Backup e ripristino, Firmware (con scrittura diretta del `.uf2` via WebUSB, `src/firmware/`). La luminosità non compare: il modulo non ha il pin BL.
 
 ## Scelte di interfaccia
 
