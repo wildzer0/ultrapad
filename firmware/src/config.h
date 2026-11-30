@@ -52,13 +52,13 @@ constexpr bool kLcdHasBacklightPin = false;
  * must still run: flash writes need it), no LCD pin is touched, everything else (keys, encoder, profiles, web app) works as usual.
  * Note: with the module still powered, its backlight stays lit; unplug VCC to turn it off.
  */
-constexpr bool kLcdEnabled = false;  // module defective, replacement ordered: set true when it arrives
+constexpr bool kLcdEnabled = true;  // new module fitted (2026-11-30); set false to run without a display
 
 /**
  * SPI clock of the display. The GC9A01 accepts 40+ MHz, but hand-soldered flying wires do not:
  * corrupted pixels (coloured vertical lines) show up. Start low; raise it step by step.
  */
-constexpr uint32_t kLcdSpiHz = 4 * 1000 * 1000;
+constexpr uint32_t kLcdSpiHz = 10 * 1000 * 1000;  // worked on these wires before; if coloured vertical lines appear, go back to 4 MHz
 
 /**
  * Diagnostic: when true the LCD core skips LVGL and just draws a fixed test pattern (four
@@ -73,7 +73,7 @@ constexpr bool kLcdSelfTest = false;
  * profile. Set to false for the full gesture set (button action, press+rotate selector, menu
  * on long press), which is what you want once a display is fitted.
  */
-constexpr bool kEncoderButtonSelectsProfile = true;
+constexpr bool kEncoderButtonSelectsProfile = false;  // display fitted: full gestures (selector, menu)
 
 /** Blink the on-board LED N times when profile N (1-based) becomes active, and at power-up. */
 constexpr bool kProfileBlinkEnabled = true;
