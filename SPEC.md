@@ -384,3 +384,23 @@ Ogni fase si chiude solo quando i criteri di accettazione sono verificati sull'h
 | **5. Web app** | Tutte le funzioni del §8 | un profilo creato nel browser funziona sul pad senza toccare il codice |
 | **6. Case** | Script Fusion, prima stampa, correzioni | tutto si monta; il coperchio si chiude e fa da supporto |
 | **7. Rifinitura** | README, guida al montaggio con foto, release del firmware `.uf2` | un'altra persona può costruirlo dal repository |
+
+---
+
+## 11. Estensioni (Fase 8, decisa il 2026-12-02)
+
+Richieste dall'utente a pad funzionante. Si procede **una alla volta, nell'ordine sotto**; ogni passo ha test sul PC, aggiornamento di schema/protocollo/web app/`tools/` e una checklist per la prova su scheda in `docs/test-hardware.md`. Ogni passo che cambia formato dei profili o comandi aumenta `proto`.
+
+| # | Funzione | Cosa cambia | `proto` |
+|---|---|---|---|
+| 8.1 | **Import/export e libreria** | Solo web app: file `.macropad.json` (uno o più profili, validati con lo schema), esportazione di un profilo o di tutti, importazione con anteprima e scelta di cosa sovrascrivere, link condivisibile (profilo compresso nel frammento `#`). Nessuna modifica al firmware. | 3 |
+| 8.2 | **Timer e pomodoro** | Firmware + schermata: nuova schermata Timer (menu), timer a conto alla rovescia e modalità pomodoro (lavoro/pausa, cicli), segnale visivo a fine tempo, il conto continua in Home (anello sul bordo). Nuovo tipo di azione `timer` (`start`, `pause`, `reset`, `toggle`, con `seconds` o `preset`) per comandarlo da un tasto. Il tempo viene da `time_us_64()`, quindi funziona anche a PC bloccato. | 4 |
+| 8.3 | **Combo e tap-dance** | Motore dei gesti: `combos` nel profilo (coppie di tasti premuti entro `combo_ms`, predefinito 50 ms, che eseguono un'azione al posto delle due) e `taps` per tasto (`tap2`, `tap3`: doppio e triplo tocco entro `tap_ms`). Con `tap2` definito il singolo tocco viene ritardato di `tap_ms` (come in QMK); senza, nessuna attesa. Compatibile con `hold` e `release_trigger`. | 4 |
+| 8.4 | **Macro avanzate** | Nuovi passi dentro `seq`: `repeat` (n volte), azione `toggle` (primo tocco avvia la ripetizione, il secondo la ferma), `while_held` (ripete finché il tasto è premuto). Registratore di macro nella web app (tasti reali con i tempi, riusando il registratore di scorciatoie). Limiti di passi e memoria come nel §7, nessuna allocazione dinamica. | 4 |
+| 8.5 | **Icone e colori per tasto** | Ogni tasto può avere `icon` (stessa lista delle icone di profilo) e `color`; Mappa e anteprima li mostrano. Niente bitmap caricate dall'utente (spazio e tempo di scrittura in flash). | 4 |
+| 8.6 | **Dati dal PC sul display** | Comando `host` (il PC invia `{time, mic_muted, volume, cpu, app}`, tutti opzionali) e orologio nella Home con data; stato "mic muto" e simili usabili come **indicatore sul tasto** (`status` per tasto, colore diverso se attivo). Il pad non ha RTC: senza dati dal PC l'orologio non compare. Lo invia la web app finché è aperta e `tools/hostbridge.py` in background (`autoswitch.py` ci confluisce). Dati non persistenti. | 5 |
+
+Decisioni di fondo:
+- Nessuna dipendenza nuova sul firmware; ogni funzione sta in moduli senza SDK con test sul PC.
+- Le funzioni nuove sono **disattivate o invisibili** nei profili che non le usano: i profili esistenti restano validi.
+- Il passo 8.6 richiede un modello dei permessi minimo: il pad accetta `host` solo dalla seriale con DTR attivo e non lo salva.
