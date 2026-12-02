@@ -176,4 +176,12 @@ describe('web app', () => {
     await user.click(screen.getByRole('button', { name: /elimina/i }));
     await waitFor(() => expect(getState().draft?.combos ?? []).toHaveLength(0));
   });
+
+  it('sets how a sequence repeats and offers the macro recorder', async () => {
+    const user = await openDemo();
+    await user.click(screen.getByRole('radio', { name: /^sequenza/i }));
+    expect(screen.getByRole('button', { name: /registra una macro/i })).toBeTruthy();
+    expect(screen.getByRole('combobox', { name: /ripetizione/i })).toBeTruthy();
+    expect(getState().draft?.keys[0].tap).toEqual({ type: 'seq', steps: [{ type: 'keys', keys: '' }] });
+  });
 });

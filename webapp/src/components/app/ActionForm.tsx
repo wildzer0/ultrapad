@@ -5,6 +5,7 @@
 import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react';
 
 import { KeyRecorder } from '@/components/app/KeyRecorder';
+import { MacroRecorder } from '@/components/app/MacroRecorder';
 import { Button } from '@/components/ui/button';
 import { Input, Textarea } from '@/components/ui/input';
 import { Kbd } from '@/components/ui/kbd';
@@ -132,7 +133,7 @@ export function ActionForm({ action, onChange, inSeq }: Props) {
         </div>
       )}
 
-      {a.type === 'seq' && <SeqFields steps={a.steps} onChange={(steps) => onChange({ type: 'seq', steps })} />}
+      {a.type === 'seq' && <SeqFields a={a} onChange={onChange} />}
     </div>
   );
 }
@@ -226,16 +227,67 @@ function MouseFields({ a, onChange }: { a: Extract<SimpleAction, { type: 'mouse'
   );
 }
 
-function SeqFields({ steps, onChange }: { steps: Step[]; onChange: (s: Step[]) => void }) {
+type SeqAction = Extract<Action, { type: 'seq' }>;
+
+/** Keep `repeat` and `loop` exclusive and drop the defaults, so the JSON stays minimal. */
+function withRepeat(a: SeqAction, mode: 'once' | 'repeat' | 'toggle' | 'held', times = a.repeat ?? 2): SeqAction {
+  const { repeat: _repeat, loop: _loop, ...rest } = a;
+  void _repeat; void _loop;
+  if (mode === 'repeat') return { ...rest, repeat: Math.max(2, Math.min(255, times)) };
+  if (mode === 'toggle' || mode === 'held') return { ...rest, loop: mode };
+  return rest;
+}
+
+function SeqFields({ a, onChange }: { a: SeqAction; onChange: (a: AnyAction) => void }) {
+  const s = useStore();
+  const steps = a.steps;
+  const setSteps = (next: Step[]) => onChange({ ...a, steps: next });
   const move = (i: number, d: number) => {
     const j = i + d;
     if (j < 0 || j >= steps.length) return;
     const next = [...steps];
     [next[i], next[j]] = [next[j], next[i]];
-    onChange(next);
+    setSteps(next);
   };
+  const mode = a.loop ?? (a.repeat && a.repeat > 1 ? 'repeat' : 'once');
+  const placeholder = steps.length === 1 && steps[0].type === 'keys' && steps[0].keys === '';
   return (
     <div className="flex flex-col gap-2">
+      <div className="flex flex-col gap-2 rounded-lg border bg-muted/30 p-2.5">
+        <Label htmlFor="seq-mode">Ripetizione</Label>
+        <div className="flex flex-wrap items-center gap-2">
+          <Select value={mode} onValueChange={(m) => onChange(withRepeat(a, m as 'once' | 'repeat' | 'toggle' | 'held'))}>
+            <SelectTrigger id="seq-mode" className="w-64"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="once">Una volta</SelectItem>
+              <SelectItem value="repeat">Ripeti un numero di volte</SelectItem>
+              <SelectItem value="held">Finché tieni premuto il tasto</SelectItem>
+              <SelectItem value="toggle">Avvia e ferma (premi di nuovo)</SelectItem>
+            </SelectContent>
+          </Select>
+          {mode === 'repeat' && (
+            <>
+              <Input
+                type="number" min={2} max={255} value={a.repeat ?? 2} className="w-24 tabular" aria-label="Quante volte"
+                onChange={(e) => onChange(withRepeat(a, 'repeat', Number(e.target.value) || 2))}
+              />
+              <span className="text-sm text-muted-foreground">volte</span>
+            </>
+          )}
+        </div>
+        {(mode === 'held' || mode === 'toggle') && (
+          <p className="text-xs text-muted-foreground">
+            Ogni giro lascia una pausa di 20 ms. {mode === 'toggle' ? 'Si ferma anche premendo la manopola o cambiando profilo.' : 'Con “Esegui al rilascio” e con il doppio/triplo tocco gira una volta sola.'}
+          </p>
+        )}
+      </div>
+
+      <MacroRecorder
+        usePrimary={s.usePrimary}
+        room={LIMITS.maxSeqLen - (placeholder ? 0 : steps.length)}
+        onResult={(recorded) => setSteps(placeholder ? recorded : [...steps, ...recorded])}
+      />
+
       {steps.map((st, i) => (
         <div key={i} className="rounded-lg border bg-muted/30 p-2.5">
           <div className="mb-2 flex items-center gap-2">
@@ -243,12 +295,12 @@ function SeqFields({ steps, onChange }: { steps: Step[]; onChange: (s: Step[]) =
             <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">{st.type === 'delay' ? `${st.ms} ms` : summary(st as Action)}</span>
             <Button variant="ghost" size="icon-sm" aria-label="Sposta su" disabled={i === 0} onClick={() => move(i, -1)}><ArrowUp /></Button>
             <Button variant="ghost" size="icon-sm" aria-label="Sposta giù" disabled={i === steps.length - 1} onClick={() => move(i, 1)}><ArrowDown /></Button>
-            <Button variant="ghost" size="icon-sm" aria-label="Elimina passo" disabled={steps.length === 1} onClick={() => onChange(steps.filter((_, k) => k !== i))}><Trash2 /></Button>
+            <Button variant="ghost" size="icon-sm" aria-label="Elimina passo" disabled={steps.length === 1} onClick={() => setSteps(steps.filter((_, k) => k !== i))}><Trash2 /></Button>
           </div>
-          <ActionForm inSeq action={st} onChange={(a) => onChange(steps.map((x, k) => (k === i ? (a as Step) : x)))} />
+          <ActionForm inSeq action={st} onChange={(x) => setSteps(steps.map((y, k) => (k === i ? (x as Step) : y)))} />
         </div>
       ))}
-      <Button variant="outline" size="sm" disabled={steps.length >= LIMITS.maxSeqLen} onClick={() => onChange([...steps, { type: 'keys', keys: '' }])}>
+      <Button variant="outline" size="sm" disabled={steps.length >= LIMITS.maxSeqLen} onClick={() => setSteps([...steps, { type: 'keys', keys: '' }])}>
         <Plus /> Aggiungi passo <span className="tabular text-muted-foreground">({steps.length}/{LIMITS.maxSeqLen})</span>
       </Button>
     </div>

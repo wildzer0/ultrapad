@@ -72,7 +72,7 @@ export function describeAction(a: Action | undefined): string {
   switch (a.type) {
     case 'keys': return a.keys;
     case 'text': return `testo “${a.text.length > 14 ? a.text.slice(0, 13) + '…' : a.text}”`;
-    case 'seq': return `sequenza (${a.steps.length})`;
+    case 'seq': return `sequenza (${a.steps.length})${a.loop ? ` ${a.loop}` : a.repeat && a.repeat > 1 ? ` ×${a.repeat}` : ''}`;
     case 'media': return a.code;
     case 'mouse':
       if (a.click) return `click ${a.click}`;

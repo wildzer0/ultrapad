@@ -48,7 +48,7 @@ export function summary(a: Action | undefined): string {
   switch (a.type) {
     case 'keys': return prettyKeys(a.keys).join(' + ');
     case 'text': return a.text.length > 18 ? `“${a.text.slice(0, 17)}…”` : `“${a.text}”`;
-    case 'seq': return `${a.steps.length} passi`;
+    case 'seq': return `${a.steps.length} passi${a.loop === 'toggle' ? ' · avvia/ferma' : a.loop === 'held' ? ' · finché premuto' : a.repeat && a.repeat > 1 ? ` · ×${a.repeat}` : ''}`;
     case 'media': return MEDIA_LABELS[a.code] ?? a.code;
     case 'mouse':
       if (a.click) return `Click ${a.click === 'left' ? 'sinistro' : a.click === 'right' ? 'destro' : 'centrale'}`;

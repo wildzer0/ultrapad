@@ -15,9 +15,9 @@ const validateSchema = ajv.compile(schema);
 // Firmware limits (firmware/src/storage/profile.h, namespace limits).
 export const LIMITS = {
   maxProfileBytes: 4096,
-  maxSteps: 24,
+  maxSteps: 64,
   maxPoolBytes: 512,
-  maxSeqLen: 12,
+  maxSeqLen: 24,
   maxTextLen: 120,
 } as const;
 

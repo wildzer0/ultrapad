@@ -20,7 +20,10 @@ export type TimerOp = 'toggle' | 'start' | 'pause' | 'reset';
 
 export type Step = SimpleAction | { type: 'delay'; ms: number };
 
-export type Action = SimpleAction | { type: 'seq'; steps: Step[] };
+/** How a sequence repeats: `repeat` rounds, or `loop`: "toggle" runs until the key is pressed again, "held" while it is held. */
+export type SeqLoop = 'toggle' | 'held';
+
+export type Action = SimpleAction | { type: 'seq'; steps: Step[]; repeat?: number; loop?: SeqLoop };
 
 export interface KeyBinding {
   label: string;
@@ -108,4 +111,4 @@ export type PadEvent =
   | { evt: 'profile'; id: string };
 
 /** Protocol version this web app speaks (firmware/src/version.h kProto). */
-export const PROTO = 5;
+export const PROTO = 6;

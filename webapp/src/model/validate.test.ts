@@ -88,6 +88,30 @@ describe('double taps and combos', () => {
   });
 });
 
+describe('repeating sequences', () => {
+  const withSeq = (extra: object, count = 1): Profile => {
+    const p = newProfile('t', 'T');
+    p.keys[0].tap = { type: 'seq', steps: Array.from({ length: count }, () => ({ type: 'keys' as const, keys: 'A' })), ...extra } as never;
+    return p;
+  };
+  it('accepts repeat or loop, not both, and up to 24 steps', () => {
+    expect(validateProfile(withSeq({ repeat: 5 }))).toEqual([]);
+    expect(validateProfile(withSeq({ loop: 'toggle' }))).toEqual([]);
+    expect(validateProfile(withSeq({ loop: 'held' }, 24))).toEqual([]);
+    expect(validateProfile(withSeq({ repeat: 2, loop: 'held' })).length).toBeGreaterThan(0);
+    expect(validateProfile(withSeq({ repeat: 0 })).length).toBeGreaterThan(0);
+    expect(validateProfile(withSeq({ repeat: 256 })).length).toBeGreaterThan(0);
+    expect(validateProfile(withSeq({ loop: 'forever' })).length).toBeGreaterThan(0);
+    expect(validateProfile(withSeq({}, 25)).length).toBeGreaterThan(0);
+  });
+  it('counts all the steps of a profile against 64', () => {
+    const p = withSeq({}, 24);
+    p.keys[1].tap = { type: 'seq', steps: Array.from({ length: 24 }, () => ({ type: 'keys' as const, keys: 'B' })) };
+    p.keys[2].tap = { type: 'seq', steps: Array.from({ length: 17 }, () => ({ type: 'keys' as const, keys: 'C' })) };
+    expect(validateProfile(p).some((i) => /troppi passi/.test(i.message))).toBe(true);
+  });
+});
+
 describe('validateProfile', () => {
   const base = (): Profile => newProfile('t', 'T');
 
