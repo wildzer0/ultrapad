@@ -1094,6 +1094,24 @@ static void the_old_way_still_works() {
     CHECK_EQ(sim.app.active_index(), (before + 1) % sim.snap().sel_count);
 }
 
+static void custom_timers_appear_on_the_timer_page() {
+    Sim sim("vscode-debug", R"(,"timer_presets":[240])", nullptr);
+    sim.long_press();
+    sim.rotate(+1);
+    sim.rotate(+1);
+    sim.rotate(+1);
+    sim.click();  // Timer page
+    CHECK(sim.snap().screen == Screen::Timer);
+    CHECK(std::strcmp(sim.snap().timer_time, "25:00") == 0);  // pomodoro first
+    for (int step = 0; step < 4; ++step)
+        sim.rotate(+1);  // 1, 2, 3, 4 minutes
+    CHECK(std::strcmp(sim.snap().timer_time, "4:00") == 0);
+    CHECK(std::strcmp(sim.snap().timer_caption, "Timer") == 0);
+    sim.click();
+    CHECK(sim.app.timer().state() == Timer::State::Running);
+    CHECK_EQ(sim.app.timer().total_s(), 240u);
+}
+
 int main() {
     boot_state();
     key_sends_hid_and_releases();
@@ -1106,6 +1124,7 @@ int main() {
     timer_finish_wakes_the_display_and_any_input_dismisses_it();
     timer_screen_choose_start_and_leave();
     timer_dismissing_click_does_not_restart();
+    custom_timers_appear_on_the_timer_page();
     timer_long_press_cancels_then_leaves();
     a_running_timer_keeps_the_display_awake();
     a_paused_timer_lets_the_screensaver_in();

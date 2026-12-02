@@ -20,7 +20,8 @@
 #include "storage/profile.h"
 #include "storage/storage.h"
 
-constexpr size_t kStandbyTextMax = 12;
+constexpr size_t kStandbyTextMax  = 12;
+constexpr size_t kTimerPresetsMax = 6;  // Timer::kMaxCustom
 
 struct Settings {
     hidkeys::HostOs os             = hidkeys::HostOs::Win;
@@ -44,9 +45,12 @@ struct Settings {
     uint32_t standby_color                   = 0xFFFFFF;  ///< 0xRRGGBB, drawn at `standby_level` percent
     uint8_t  standby_level                   = 15;        ///< 5..60
     // Timer colours (0 = default: the profile colour for work, green for rests, red for "Time!")
-    uint32_t timer_work  = 0;
-    uint32_t timer_rest  = 0x2EB67D;
-    uint32_t timer_done  = 0xE5484D;
+    uint32_t timer_work = 0;
+    uint32_t timer_rest = 0x2EB67D;
+    uint32_t timer_done = 0xE5484D;
+    // The user's own countdowns for the Timer page (seconds), up to kTimerPresetsMax
+    uint32_t timer_presets[kTimerPresetsMax] = {};
+    uint8_t  ntimer_presets                  = 0;
     bool release_trigger = false;  ///< keys fire when released (a preview shows while held; turning the knob cancels)
     char active[limits::kIdMax + 1]                      = {};
     char order[limits::kMaxProfiles][limits::kIdMax + 1] = {};

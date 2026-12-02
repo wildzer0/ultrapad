@@ -69,7 +69,7 @@ static void toggle_and_start_use_the_selected_preset() {
 static void presets_wrap_around() {
     Timer timer;
     timer.step_preset(-1);
-    CHECK_EQ(timer.preset(), Timer::kPresetCount - 1);
+    CHECK_EQ(timer.preset(), timer.preset_count() - 1);
     timer.step_preset(1);
     CHECK_EQ(timer.preset(), 0);
 }
@@ -126,12 +126,76 @@ static void fraction_and_limits() {
     CHECK_EQ(timer.remaining_s(0), 0u);
 }
 
+// ---- the user's own countdowns ---------------------------------------------------------------------------------------
+
+static void custom_timers_join_the_list_in_order_of_length() {
+    Timer timer;
+    CHECK_EQ(timer.preset_count(), 1 + Timer::kBuiltinCount);
+    const uint32_t mine[] = {240, 90, 7200};
+    timer.set_custom(mine, 3);
+    CHECK_EQ(timer.preset_count(), 1 + Timer::kBuiltinCount + 3);
+    CHECK_EQ(timer.preset_seconds(0), 0u);  // pomodoro stays first
+    CHECK_EQ(timer.preset_seconds(1), 60u);
+    CHECK_EQ(timer.preset_seconds(2), 90u);  // 1:30
+    CHECK_EQ(timer.preset_seconds(3), 120u);
+    CHECK_EQ(timer.preset_seconds(4), 180u);
+    CHECK_EQ(timer.preset_seconds(5), 240u);  // 4:00 between 3 and 5 minutes
+    CHECK_EQ(timer.preset_seconds(6), 300u);
+    CHECK_EQ(timer.preset_seconds(timer.preset_count() - 1), 7200u);
+    // and the knob walks through them
+    timer.step_preset(1);
+    timer.step_preset(1);
+    timer.step_preset(1);
+    timer.step_preset(1);
+    timer.step_preset(1);
+    CHECK_EQ(timer.selected_seconds(), 240u);
+    timer.apply(Timer::Op::Toggle, false, 0, 0);
+    CHECK_EQ(timer.remaining_s(0), 240u);
+    CHECK_EQ(timer.total_s(), 240u);
+}
+
+static void duplicates_and_bad_values_are_dropped() {
+    Timer          timer;
+    const uint32_t mine[] = {300, 4, 99999999, 240, 240};  // 300 exists already, 4 s too short, one too long
+    timer.set_custom(mine, 5);
+    CHECK_EQ(timer.preset_count(), 1 + Timer::kBuiltinCount + 1);  // only 240 is new
+    bool found = false;
+    for (uint8_t index = 0; index < timer.preset_count(); ++index)
+        found = found || timer.preset_seconds(index) == 240u;
+    CHECK(found);
+}
+
+static void the_selection_survives_a_change_of_list() {
+    Timer          timer;
+    const uint32_t first[] = {240};
+    timer.set_custom(first, 1);
+    while (timer.selected_seconds() != 240u)
+        timer.step_preset(1);
+    const uint32_t second[] = {240, 45};
+    timer.set_custom(second, 2);
+    CHECK_EQ(timer.selected_seconds(), 240u);  // still the 4 minutes, at its new index
+    timer.set_custom(nullptr, 0);              // the user's timers are removed
+    CHECK_EQ(timer.selected_seconds(), 0u);    // back to the pomodoro
+}
+
+static void the_list_is_capped() {
+    Timer          timer;
+    const uint32_t many[] = {10, 20, 30, 40, 50, 61, 62, 63, 64};
+    timer.set_custom(many, 9);
+    CHECK_EQ(timer.preset_count(), 1 + Timer::kBuiltinCount + Timer::kMaxCustom);
+    CHECK(timer.preset_count() <= Timer::kMaxPresets);
+}
+
 int main() {
     countdown_runs_and_finishes();
     finished_clears_by_itself();
     pause_and_resume_keep_the_time_left();
     start_resumes_a_paused_timer_but_explicit_start_restarts();
     toggle_and_start_use_the_selected_preset();
+    custom_timers_join_the_list_in_order_of_length();
+    duplicates_and_bad_values_are_dropped();
+    the_selection_survives_a_change_of_list();
+    the_list_is_capped();
     presets_wrap_around();
     pomodoro_cycles_with_a_long_break();
     late_tick_does_not_lose_time();

@@ -579,7 +579,7 @@ void App::fill_timer(uint32_t now_ms) {
     snap_.timer_phase        = static_cast<uint8_t>(timer_.phase());
     snap_.timer_fraction     = timer_.fraction_left(now_ms);
     if (state == Timer::State::Idle) {
-        const uint32_t preset_s = Timer::kPresetsS[timer_.preset()];
+        const uint32_t preset_s = timer_.selected_seconds();
         format_clock(preset_s ? preset_s : cfg::kPomodoroWorkS, snap_.timer_time, sizeof(snap_.timer_time));
         copy_str(snap_.timer_caption, sizeof(snap_.timer_caption), preset_s ? "Timer" : "Pomodoro");
         return;
@@ -729,9 +729,10 @@ void App::apply_settings() {
     timing.combo_ms      = settings_.combo_ms;
     timing.tap_ms        = settings_.tap_ms;
     gestures_.set_timing(timing);
-    snap_.brightness       = settings_.brightness;
-    snap_.rotation         = settings_.rotation;
-    snap_.home_style       = settings_.home_style;
+    snap_.brightness = settings_.brightness;
+    snap_.rotation   = settings_.rotation;
+    snap_.home_style = settings_.home_style;
+    timer_.set_custom(settings_.timer_presets, settings_.ntimer_presets);
     snap_.timer_color_work = settings_.timer_work;
     snap_.timer_color_rest = settings_.timer_rest;
     snap_.timer_color_done = settings_.timer_done;

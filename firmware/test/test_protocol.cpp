@@ -57,7 +57,7 @@ static void info_and_list() {
     Rig               rig;
     const std::string info = rig.ask(R"({"id":1,"cmd":"info"})");
     CHECK(has(info, R"("id":1,"ok":true)"));
-    CHECK(has(info, R"("proto":8)"));
+    CHECK(has(info, R"("proto":9)"));
     CHECK(has(info, R"("icons":[)"));
     const std::string list = rig.ask(R"({"id":2,"cmd":"list"})");
     CHECK(has(list, R"("id":"vscode-debug")"));
@@ -220,6 +220,26 @@ static void screensaver_and_timer_colour_settings() {
     CHECK_EQ(rig.settings.timer_work, 0x123456u);
 }
 
+static void custom_timer_settings() {
+    Rig rig;
+    CHECK(has(rig.ask(R"({"id":1,"cmd":"get_settings"})"), R"("timer_presets":[])"));
+    CHECK(has(rig.ask(R"({"id":2,"cmd":"set_settings","settings":{"timer_presets":[240,90,43200]}})"), R"("ok":true)"));
+    CHECK_EQ(rig.settings.ntimer_presets, 3);
+    CHECK_EQ(rig.settings.timer_presets[0], 240u);
+    CHECK_EQ(rig.settings.timer_presets[2], 43200u);
+    CHECK(has(rig.ask(R"({"id":3,"cmd":"get_settings"})"), R"("timer_presets":[240,90,43200])"));
+    CHECK(has(rig.ask(R"({"id":4,"cmd":"set_settings","settings":{"timer_presets":[]}})"), R"("ok":true)"));
+    CHECK_EQ(rig.settings.ntimer_presets, 0);
+    rig.ask(R"({"id":5,"cmd":"set_settings","settings":{"timer_presets":[100]}})");
+    for (const char* bad :
+         {R"("timer_presets":[4])", R"("timer_presets":[43201])", R"("timer_presets":[1,2,3,4,5,6,7])",
+          R"("timer_presets":"240")", R"("timer_presets":["a"])", R"("timer_presets":[10.5])"}) {
+        CHECK(has(rig.ask(std::string(R"({"id":9,"cmd":"set_settings","settings":{)") + bad + "}}"), R"("ok":false)"));
+    }
+    CHECK_EQ(rig.settings.ntimer_presets, 1);  // rejected values changed nothing
+    CHECK_EQ(rig.settings.timer_presets[0], 100u);
+}
+
 // The settings file must hold the worst case (16 long profile ids, every text at its longest) and read back the same.
 static void settings_file_worst_case_round_trips() {
     Settings settings;
@@ -230,7 +250,10 @@ static void settings_file_worst_case_round_trips() {
     std::strcpy(settings.standby_text, "123456789012");
     settings.standby_icon = kIconCustom;
     std::strcpy(settings.standby_icon_id, "twelve_chars");
-    settings.timer_work = 0x112233;
+    settings.timer_work     = 0x112233;
+    settings.ntimer_presets = 6;
+    for (int index = 0; index < 6; ++index)
+        settings.timer_presets[index] = 43200 - index;
     static char json[1536];
     const int   length = settings_to_json(settings, json, sizeof(json));
     CHECK(length > 0);
@@ -242,6 +265,8 @@ static void settings_file_worst_case_round_trips() {
     CHECK(std::strcmp(back.standby_text, "123456789012") == 0);
     CHECK(std::strcmp(back.standby_icon_id, "twelve_chars") == 0);
     CHECK_EQ(back.timer_work, 0x112233u);
+    CHECK_EQ(back.ntimer_presets, 6);
+    CHECK_EQ(back.timer_presets[5], 43195u);
 }
 
 // ---- icons ---------------------------------------------------------------------------------------------------
@@ -357,6 +382,7 @@ int main() {
     release_trigger_and_home_timeout_settings();
     gesture_time_settings();
     screensaver_and_timer_colour_settings();
+    custom_timer_settings();
     settings_file_worst_case_round_trips();
     settings_commands();
     activate_test_bootloader_reset();

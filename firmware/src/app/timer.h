@@ -11,7 +11,8 @@
  * Pomodoro: Work -> Break -> Work -> ... and a long break after cfg::kPomodoroCycles work phases; it keeps
  * running until reset. A countdown ends in Finished (the display shows "Time!") until acknowledged.
  *
- * WHERE TO TOUCH: presets -> kPresetsS; pomodoro lengths -> config.h (cfg::kPomodoro*).
+ * WHERE TO TOUCH: built-in presets -> kBuiltinPresetsS; the user's own ones come from the settings (set_custom);
+ * pomodoro lengths -> config.h (cfg::kPomodoro*).
  */
 #pragma once
 
@@ -38,16 +39,25 @@ public:
     /** What a tick() changed that the user should notice. */
     enum class Event : uint8_t { None, PhaseChanged, Finished };
 
-    /** Knob presets: 0 = pomodoro, otherwise a countdown of this many seconds. */
-    static constexpr uint32_t kPresetsS[]    = {0, 60, 120, 180, 300, 600, 900, 1200, 1500, 1800, 2700, 3600, 5400};
-    static constexpr uint8_t  kPresetCount   = sizeof(kPresetsS) / sizeof(kPresetsS[0]);
-    static constexpr uint8_t  kDefaultPreset = 0;
+    /** Built-in countdowns of the knob list (seconds); the list also starts with the pomodoro and holds the user's own. */
+    static constexpr uint32_t kBuiltinPresetsS[] = {60, 120, 180, 300, 600, 900, 1200, 1500, 1800, 2700, 3600, 5400};
+    static constexpr uint8_t  kBuiltinCount      = sizeof(kBuiltinPresetsS) / sizeof(kBuiltinPresetsS[0]);
+    static constexpr uint8_t  kMaxCustom         = 6;  ///< user timers (Settings::timer_presets)
+    static constexpr uint32_t kMinCustomS        = 5;  ///< shortest countdown a user can ask for
+    static constexpr uint8_t  kMaxPresets        = 1 + kBuiltinCount + kMaxCustom;
 
-    State    state() const { return state_; }
-    Phase    phase() const { return phase_; }
-    bool     active() const { return state_ != State::Idle; }
-    bool     pomodoro() const { return phase_ != Phase::Countdown; }
-    uint8_t  preset() const { return preset_; }
+    Timer() { rebuild(); }
+
+    State state() const { return state_; }
+    Phase phase() const { return phase_; }
+    bool  active() const { return state_ != State::Idle; }
+    bool  pomodoro() const { return phase_ != Phase::Countdown; }
+    /** The knob list: index 0 is the pomodoro, then every countdown (built-in and the user's) from short to long. */
+    uint8_t preset() const { return preset_; }
+    uint8_t preset_count() const { return preset_count_; }
+    /** Seconds of preset `index`; 0 for the pomodoro. */
+    uint32_t preset_seconds(uint8_t index) const { return index < preset_count_ ? presets_[index] : 0; }
+    uint32_t selected_seconds() const { return presets_[preset_]; }
     uint8_t  cycle() const { return cycle_; }  ///< completed work phases in the current pomodoro round (0..3)
     uint32_t total_s() const { return total_s_; }
 
@@ -69,7 +79,7 @@ public:
     /** Knob on the Timer screen (only while idle): move through the presets, wrapping around. */
     void step_preset(int dir) {
         if (state_ != State::Idle) return;
-        preset_ = static_cast<uint8_t>((preset_ + kPresetCount + (dir > 0 ? 1 : kPresetCount - 1)) % kPresetCount);
+        preset_ = static_cast<uint8_t>((preset_ + preset_count_ + (dir > 0 ? 1 : preset_count_ - 1)) % preset_count_);
     }
 
     /**
@@ -135,7 +145,47 @@ public:
         return Event::PhaseChanged;
     }
 
+    /**
+     * The user's own countdowns (seconds, up to kMaxCustom; values below kMinCustomS or above cfg::kTimerMaxS are
+     * ignored). They join the knob list in order of length. The selected entry stays selected if it still exists.
+     */
+    void set_custom(const uint32_t* seconds, uint8_t count) {
+        const uint32_t selected = presets_[preset_];
+        custom_count_           = 0;
+        for (uint8_t index = 0; index < count && custom_count_ < kMaxCustom; ++index) {
+            if (seconds[index] >= kMinCustomS && seconds[index] <= cfg::kTimerMaxS)
+                custom_[custom_count_++] = seconds[index];
+        }
+        rebuild();
+        preset_ = 0;
+        for (uint8_t index = 0; index < preset_count_; ++index)
+            if (presets_[index] == selected) preset_ = index;
+    }
+
 private:
+    // pomodoro (0) first, then built-in and custom countdowns sorted ascending, without duplicates
+    void rebuild() {
+        uint32_t all[kBuiltinCount + kMaxCustom];
+        uint8_t  total = 0;
+        for (uint8_t index = 0; index < kBuiltinCount; ++index)
+            all[total++] = kBuiltinPresetsS[index];
+        for (uint8_t index = 0; index < custom_count_; ++index)
+            all[total++] = custom_[index];
+        for (uint8_t outer = 1; outer < total; ++outer) {  // insertion sort
+            const uint32_t value = all[outer];
+            uint8_t        inner = outer;
+            while (inner > 0 && all[inner - 1] > value) {
+                all[inner] = all[inner - 1];
+                --inner;
+            }
+            all[inner] = value;
+        }
+        preset_count_             = 0;
+        presets_[preset_count_++] = 0;
+        for (uint8_t index = 0; index < total; ++index)
+            if (index == 0 || all[index] != all[index - 1]) presets_[preset_count_++] = all[index];
+    }
+
     int32_t left_ms(uint32_t now_ms) const {
         const int32_t left = static_cast<int32_t>(end_ms_ - now_ms);
         return left > 0 ? left : 0;
@@ -161,7 +211,7 @@ private:
     }
 
     void begin(bool pomodoro_request, uint32_t seconds, uint32_t now_ms) {
-        if (!pomodoro_request && seconds == 0 && kPresetsS[preset_] != 0) seconds = kPresetsS[preset_];
+        if (!pomodoro_request && seconds == 0 && presets_[preset_] != 0) seconds = presets_[preset_];
         if (seconds > cfg::kTimerMaxS) seconds = cfg::kTimerMaxS;
         cycle_ = 0;
         if (seconds > 0)
@@ -187,12 +237,16 @@ private:
         }
     }
 
-    State    state_          = State::Idle;
-    Phase    phase_          = Phase::Countdown;
-    uint8_t  preset_         = kDefaultPreset;
-    uint8_t  cycle_          = 0;
-    uint32_t total_s_        = 0;
-    uint32_t end_ms_         = 0;
-    uint32_t paused_left_ms_ = 0;
-    uint32_t finished_at_ms_ = 0;
+    State    state_                = State::Idle;
+    Phase    phase_                = Phase::Countdown;
+    uint8_t  preset_               = 0;
+    uint8_t  preset_count_         = 0;
+    uint32_t presets_[kMaxPresets] = {};
+    uint32_t custom_[kMaxCustom]   = {};
+    uint8_t  custom_count_         = 0;
+    uint8_t  cycle_                = 0;
+    uint32_t total_s_              = 0;
+    uint32_t end_ms_               = 0;
+    uint32_t paused_left_ms_       = 0;
+    uint32_t finished_at_ms_       = 0;
 };
