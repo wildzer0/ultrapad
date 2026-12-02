@@ -6,7 +6,7 @@ name: Web app
 on:
   push:
     branches: [main]
-    paths: ['webapp/**', 'schema/**', 'profiles/**', '.github/workflows/pages.yml']
+    paths: ['webapp/**', 'schema/**', 'profiles/**', 'docs/manual.md', 'docs/cheatsheet.md', '.github/workflows/pages.yml']
   workflow_dispatch:
 
 permissions:

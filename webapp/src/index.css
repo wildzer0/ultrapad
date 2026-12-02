@@ -132,3 +132,36 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Printing the manual or the cheatsheet: plain black on white, no app chrome. */
+@media print {
+  header,
+  .no-print {
+    display: none !important;
+  }
+  html,
+  body,
+  .manual-page {
+    background: #fff !important;
+    color: #000 !important;
+  }
+  .manual-page * {
+    border-color: #999 !important;
+    color: inherit;
+    box-shadow: none !important;
+  }
+  .manual-page a {
+    text-decoration: none;
+  }
+  .cheatsheet {
+    padding-top: 0 !important;
+    font-size: 9pt;
+  }
+  .cheatsheet > div {
+    column-count: 3;
+  }
+  @page {
+    size: A4 landscape;
+    margin: 8mm;
+  }
+}

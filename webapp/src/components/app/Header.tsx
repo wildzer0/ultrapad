@@ -1,4 +1,4 @@
-import { Command as CommandIcon, Download, HardDriveDownload, Moon, Plug, Settings2, Sun, Unplug } from 'lucide-react';
+import { BookOpen, Command as CommandIcon, Download, HardDriveDownload, Moon, Plug, Settings2, Sun, Unplug } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import {
@@ -39,6 +39,9 @@ export function Header() {
               <CommandIcon />Cerca o esegui<Kbd className="ml-2 h-5 min-w-5 text-[10px]">⌘K</Kbd>
             </Button>
           )}
+          <Button asChild variant="ghost" size="sm" className="text-muted-foreground">
+            <a href="#manual" aria-label="Manual"><BookOpen /><span className="hidden sm:inline">Manual</span></a>
+          </Button>
           <Button variant="ghost" size="icon" onClick={toggle} aria-label={dark ? 'Tema chiaro' : 'Tema scuro'}>
             {dark ? <Sun /> : <Moon />}
           </Button>

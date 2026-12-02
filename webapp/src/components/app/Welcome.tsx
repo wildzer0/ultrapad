@@ -44,6 +44,7 @@ export function Welcome() {
         <Button variant="ghost" onClick={() => void connectDemo()}>
           <MousePointerClick />Prova senza il pad
         </Button>
+        <Button asChild variant="link" size="sm" className="text-muted-foreground"><a href="#manual">Manual and cheatsheet (in English)</a></Button>
         <Button variant="link" size="sm" className="text-muted-foreground" onClick={() => setDialog('firmware')}>
           Il pad è in modalità aggiornamento? Aggiorna il firmware
         </Button>

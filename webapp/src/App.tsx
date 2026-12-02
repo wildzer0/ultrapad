@@ -7,9 +7,11 @@ import { Header } from '@/components/app/Header';
 import { PadBoard } from '@/components/app/PadBoard';
 import { ProfileBar, SaveBar } from '@/components/app/ProfileBar';
 import { ProfileChips, Sidebar } from '@/components/app/Sidebar';
+import { Manual } from '@/components/app/Manual';
 import { Welcome } from '@/components/app/Welcome';
 import { Drawer, DrawerContent, DrawerDescription, DrawerTitle } from '@/components/ui/drawer';
 import { TooltipProvider } from '@/components/ui/tooltip';
+import { useManualRoute } from '@/lib/route';
 import { useMediaQuery } from '@/lib/useMediaQuery';
 import { useTheme } from '@/lib/theme';
 import { getState, isDirty, openShareFromLocation, saveDraft, setDialog, useStore } from '@/store';
@@ -40,6 +42,7 @@ export function App() {
   const wide = useMediaQuery('(min-width: 1024px)');
   const [sheet, setSheet] = useState(false);
   useShortcuts();
+  const route = useManualRoute();
   useEffect(() => { void openShareFromLocation(); }, []);
 
   // On small screens the editor opens as a bottom sheet when a key is picked.
@@ -50,7 +53,9 @@ export function App() {
   return (
     <TooltipProvider>
       <Header />
-      {s.link !== 'on' || !s.draft ? (
+      {route ? (
+        <Manual route={route} />
+      ) : s.link !== 'on' || !s.draft ? (
         <Welcome />
       ) : (
         <div className="mx-auto grid max-w-[1400px] gap-6 px-4 py-6 pb-28 lg:grid-cols-[260px_minmax(0,1fr)_380px]">
@@ -74,7 +79,7 @@ export function App() {
           )}
         </div>
       )}
-      <SaveBar />
+      {!route && <SaveBar />}
       <Dialogs />
       <Toaster theme={dark ? 'dark' : 'light'} position="bottom-right" offset={{ bottom: 88 }} />
     </TooltipProvider>
