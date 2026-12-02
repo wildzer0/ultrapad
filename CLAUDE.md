@@ -12,7 +12,7 @@ profiles/   profili predefiniti (JSON), inclusi nel firmware al build
 case/       script Python per l'API di Fusion 360 (case parametrico)
 hardware/   schema dei collegamenti, piedinatura, distinta componenti
 tools/      script di supporto (es. client Python per testare il protocollo)
-docs/       guide di montaggio e d'uso
+docs/       guide di montaggio e d'uso; manual.md e cheatsheet.md (manuale e promemoria in inglese, mostrati anche nella web app su #manual)
 ```
 
 ## Comandi

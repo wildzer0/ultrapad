@@ -317,6 +317,8 @@ Il protocollo è versionato (`proto: 8`). Ogni modifica va fatta insieme su firm
 
 ## 8. Web app
 
+> **Manuale** (2026-12-02): `docs/manual.md` e `docs/cheatsheet.md` (inglese, un'unica fonte per GitHub e per la web app) sono inclusi nella web app all'indirizzo `#manual` (`#manual/cheatsheet`, `#manual/<sezione>`): indice, ricerca nel testo e cheatsheet stampabile (A4 orizzontale). Vanno tenuti aggiornati insieme alle funzioni; un test controlla sezioni, collegamenti interni e limiti citati.
+
 - Pagina statica: **Vite + TypeScript**, framework leggero (Preact o Svelte) o nessuno. Si pubblica su GitHub Pages.
 - **WebSerial**: funziona su Chrome, Edge e Opera, non su Safari e Firefox. La pagina lo rileva e lo spiega.
 - Funzioni:

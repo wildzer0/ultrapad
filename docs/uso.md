@@ -1,5 +1,7 @@
 # Usare UltraPad
 
+> Il manuale completo (in inglese) e il cheatsheet stampabile sono nella web app (pulsante **Manual** in alto) e in [manual.md](manual.md) / [cheatsheet.md](cheatsheet.md). Questa pagina è la guida breve.
+
 Guida per chi ha il pad in mano. La configurazione si fa dalla web app: https://wildzer0.github.io/ultrapad/ (Chrome, Edge o Opera su computer).
 
 ## Cosa fa il pad
