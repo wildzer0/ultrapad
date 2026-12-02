@@ -86,8 +86,11 @@ int IconStore::free_slots() const {
 
 // Clearing the first page (bits can only go from 1 to 0) destroys the magic: the slot is free again.
 bool IconStore::invalidate(uint8_t slot) {
-    static const uint8_t kZeros[kPage] = {};
-    return flash_.program(static_cast<uint32_t>(slot) * kSlotSize, kZeros, kPage);
+    // The zeros must live in RAM (a local array), never in a `static const`: that would sit in flash, which cannot
+    // be read while it is being programmed (the device hangs).
+    uint8_t zeros[kPage];
+    std::memset(zeros, 0, sizeof(zeros));
+    return flash_.program(static_cast<uint32_t>(slot) * kSlotSize, zeros, kPage);
 }
 
 bool IconStore::put(const char* id, Format format, uint8_t width, uint8_t height, const uint8_t* data, size_t size) {
