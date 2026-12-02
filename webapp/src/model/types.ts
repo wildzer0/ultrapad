@@ -65,6 +65,10 @@ export interface Settings {
   hold_ms: number;
   /** Swap the rotation direction. */
   enc_invert: boolean;
+  /** Seconds of inactivity before any other screen returns to Home (0 = never). */
+  home_timeout_s: number;
+  /** Keys fire when released; the display previews the key while held and turning the knob cancels. */
+  release_trigger: boolean;
   active?: string;
   order?: string[];
 }
@@ -86,4 +90,4 @@ export type PadEvent =
   | { evt: 'profile'; id: string };
 
 /** Protocol version this web app speaks (firmware/src/version.h kProto). */
-export const PROTO = 2;
+export const PROTO = 3;

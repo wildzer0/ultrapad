@@ -25,6 +25,7 @@ const secs = (v: number) => (v === 0 ? 'mai' : v >= 60 ? `${v / 60} min` : `${v}
 
 /** Choices offered for the gesture timings, in milliseconds (the pad accepts any value in range). */
 const LONG_PRESS_STEPS = [300, 400, 500, 600, 800, 1000, 1500];
+const HOME_TIMEOUT_STEPS = [0, 10, 20, 30, 60, 120];
 const HOLD_STEPS = [200, 300, 400, 500, 700, 1000];
 
 /** Offer the saved value too, even when it is not one of the usual steps (e.g. set with the Python tool). */
@@ -118,6 +119,23 @@ export function SettingsDialog() {
                 </SelectContent>
               </Select>
               <p className="text-xs text-muted-foreground">Vale per i tasti che hanno un’azione “Lunga”.</p>
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="home-timeout">Ritorno alla Home dopo</Label>
+              <Select value={String(s.settings.home_timeout_s)} onValueChange={(v) => void updateSettings({ home_timeout_s: Number(v) })}>
+                <SelectTrigger id="home-timeout"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {withCurrent(HOME_TIMEOUT_STEPS, s.settings.home_timeout_s).map((v) => <SelectItem key={v} value={String(v)}>{secs(v)}</SelectItem>)}
+                </SelectContent>
+              </Select>
+              <p className="text-xs text-muted-foreground">Se lasci Mappa, Test o Impostazioni aperti, il display torna da solo alla Home.</p>
+            </div>
+            <div className="flex items-center justify-between gap-3 rounded-xl border bg-card px-4 py-3">
+              <div className="min-w-0">
+                <Label htmlFor="release-trigger">Esegui al rilascio</Label>
+                <p className="text-xs text-muted-foreground">Premendo un tasto il display mostra cosa farebbe; l’azione parte solo quando lo rilasci. Girando la manopola mentre lo tieni premuto annulli.</p>
+              </div>
+              <Switch id="release-trigger" checked={s.settings.release_trigger} onCheckedChange={(on) => void updateSettings({ release_trigger: on })} />
             </div>
             <div className="flex items-center justify-between gap-3 rounded-xl border bg-card px-4 py-3">
               <div className="min-w-0">

@@ -31,6 +31,8 @@ struct Settings {
     uint16_t        long_press_ms  = cfg::kEncoderLongPressMs;  ///< encoder held this long = menu, 300..2000
     uint16_t        key_hold_ms    = cfg::kKeyHoldMs;           ///< key held this long = hold action, 150..1500
     bool            encoder_invert = cfg::kEncoderInvert;       ///< swap the rotation direction
+    uint16_t        home_timeout_s = 30;     ///< seconds of inactivity before any other screen returns to Home (0 = never)
+    bool            release_trigger = false;  ///< keys fire when released (a preview shows while held; turning the knob cancels)
     char            active[limits::kIdMax + 1]                      = {};
     char            order[limits::kMaxProfiles][limits::kIdMax + 1] = {};
     uint8_t         norder                                          = 0;

@@ -84,6 +84,17 @@ describe('web app', () => {
     setDialog(null);
   });
 
+  it('turns on the release trigger from the settings', async () => {
+    const user = await openDemo();
+    await user.click(screen.getByRole('button', { name: /demo/i }));
+    await user.click(await screen.findByRole('menuitem', { name: /impostazioni/i }));
+    expect(getState().settings?.release_trigger).toBe(false);
+    expect(getState().settings?.home_timeout_s).toBe(30);
+    await user.click(await screen.findByRole('switch', { name: /esegui al rilascio/i }));
+    await waitFor(() => expect(getState().settings?.release_trigger).toBe(true));
+    setDialog(null);
+  });
+
   it('lets the user pick an icon and a colour for the profile', async () => {
     await openDemo();
     expect(screen.getByRole('combobox', { name: /icona del profilo/i })).toBeTruthy();

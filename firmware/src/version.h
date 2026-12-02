@@ -9,4 +9,4 @@
 
 constexpr const char* kDeviceName = "Macropad";
 constexpr const char* kFwVersion  = "1.0.0";
-constexpr int         kProto      = 2;
+constexpr int         kProto      = 3;

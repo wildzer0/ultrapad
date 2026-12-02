@@ -128,7 +128,7 @@ Vincoli: l'area utile per il testo è il quadrato inscritto, circa 170×170 px. 
 
 Etichette: massimo 10 caratteri (8 nella griglia della mappa). Icone: set fisso incluso nel firmware, 19 nomi (`keyboard, bug, play, pause, step-over, step-into, step-out, stop, breakpoint, media, window, code, home, settings, edit, copy, star, volume, terminal`), disegnati con i simboli LVGL (`firmware/src/ui/icons.cpp`), tranne `bug`, `star` e `terminal` che LVGL non ha: sono bitmap 48×48 (maschere di trasparenza, colorate con il colore del profilo) generate da `tools/gen_icons.py` per firmware e web app insieme (`icon_bitmaps.cpp`, `iconBitmaps.ts`). Le icone personalizzate caricate dall'utente restano fuori ambito.
 
-Personalizzazione dal pad e dalla web app: per profilo nome, icona, colore ed etichetta dell'encoder; globali OS, layout, luminosità, tempi di attenuazione e spegnimento, rotazione (0/180) e stile della Home (`icon`, `name`, `icon-large`), tempo della pressione lunga (manopola e tasti) e verso di rotazione (`proto` 2).
+Personalizzazione dal pad e dalla web app: per profilo nome, icona, colore ed etichetta dell'encoder; globali OS, layout, luminosità, tempi di attenuazione e spegnimento, rotazione (0/180) e stile della Home (`icon`, `name`, `icon-large`), tempo della pressione lunga (manopola e tasti) e verso di rotazione (`proto` 2), timeout di ritorno alla Home e trigger al rilascio (`proto` 3).
 
 > La web app (§8) espone nome, icona, colore, azioni di tasti e manopola (rotazione e click), OS, layout, stile della Home, rotazione e spegnimento del display, tempi dei gesti e verso della rotazione, con un'anteprima. Sul pad le righe Bright e Dim del menu Settings compaiono solo se il modulo ha il pin BL (`kLcdHasBacklightPin`). **Luminosità e attenuazione non compaiono**: il modulo non ha il pin BL e non hanno effetto (restano nel formato e vengono conservate intatte).
 
@@ -286,10 +286,10 @@ Dettagli implementati (firmware `protocol/protocol.cpp`, client `tools/macropad.
 - `list` → `{active, profiles:[{id,name,icon,color}]}`; `get` → `{profile:{...}}` (il JSON salvato).
 - `put` valida con le stesse regole di `schema/profile.schema.json` (id `[a-z0-9_-]{1,23}`, 9 tasti, `seq` non annidabile, `delay` solo dentro `seq`, testo ≤ 120 caratteri, 12 passi per `seq`, 24 passi e 512 byte di testo per profilo, 4 KB per profilo, max 16 profili). Sostituisce un profilo con lo stesso `id` mantenendone la posizione; se è quello attivo viene ricaricato.
 - `delete` rifiuta di eliminare l'ultimo profilo; `order` richiede **tutti** gli id esattamente una volta.
-- Impostazioni (`get_settings` / `set_settings`, anche parziali): `os` (`win|mac|linux`), `layout` (`us|it-win|it-mac`), `brightness` (5–100), `dim_s` (0–3600), `off_s` (0–7200), `rotation` (0|180), `home` (`icon|name|icon-large`), `long_press_ms` (300–2000, pressione lunga della manopola, predefinito 600), `hold_ms` (150–1500, pressione lunga dei tasti, predefinito 400), `enc_invert` (bool, inverte il verso della rotazione, predefinito `true`: così è cablato il pad); in lettura anche `active` e `order`.
+- Impostazioni (`get_settings` / `set_settings`, anche parziali): `os` (`win|mac|linux`), `layout` (`us|it-win|it-mac`), `brightness` (5–100), `dim_s` (0–3600), `off_s` (0–7200), `rotation` (0|180), `home` (`icon|name|icon-large`), `long_press_ms` (300–2000, pressione lunga della manopola, predefinito 600), `hold_ms` (150–1500, pressione lunga dei tasti, predefinito 400), `enc_invert` (bool, inverte il verso della rotazione, predefinito `true`: così è cablato il pad), `home_timeout_s` (0–3600, secondi di inattività dopo i quali ogni schermata torna alla Home, 0 = mai, predefinito 30), `release_trigger` (bool, i tasti agiscono al rilascio con anteprima sul display, predefinito `false`); in lettura anche `active` e `order`.
 - `bootloader`: risponde `ok` e dopo ~100 ms riavvia in modalità UF2. La stessa modalità si ottiene aprendo la porta a 1200 baud.
 
-Il protocollo è versionato (`proto: 2`). Ogni modifica va fatta insieme su firmware, web app e su questo documento.
+Il protocollo è versionato (`proto: 3`). Ogni modifica va fatta insieme su firmware, web app e su questo documento.
 
 ---
 
