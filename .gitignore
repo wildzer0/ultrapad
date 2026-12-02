@@ -20,3 +20,6 @@ webapp/dist/
 # Photos and videos
 photos/
 __pycache__/
+
+# Firmware releases collected for the web app at deploy time (tools/collect_firmware.py)
+webapp/public/firmware/

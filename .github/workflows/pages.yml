@@ -26,6 +26,11 @@ jobs:
         working-directory: webapp
     steps:
       - uses: actions/checkout@v4
+      - name: Collect the last 5 firmware releases (offered by the Firmware dialog)
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 tools/collect_firmware.py --out webapp/public/firmware --count 5
       - uses: actions/setup-node@v4
         with:
           node-version: 22
