@@ -17,11 +17,11 @@ namespace limits {
 constexpr size_t kIdMax           = 23;
 constexpr size_t kNameMax         = 16;
 constexpr size_t kLabelMax        = 10;
-constexpr size_t kMaxSteps        = 24;   ///< total Seq steps in one profile
+constexpr size_t kMaxSteps        = 64;   ///< total Seq steps in one profile
 constexpr size_t kPoolSize        = 512;  ///< text and profile-id strings
 constexpr size_t kMaxProfiles     = 16;
 constexpr size_t kMaxProfileBytes = 4096;
-constexpr size_t kMaxSeqLen       = 12;   ///< steps in a single Seq
+constexpr size_t kMaxSeqLen       = 24;   ///< steps in a single Seq
 constexpr size_t kMaxTextLen      = 120;  ///< characters in a single Text action
 constexpr size_t kMaxCombos       = 6;    ///< key pairs per profile that act as one key (SPEC.md 5.2)
 }  // namespace limits

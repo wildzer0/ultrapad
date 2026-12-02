@@ -63,14 +63,16 @@ bool pool_add(Profile* profile, const char* text, size_t length, uint16_t* off) 
 bool parse_action(Ctx& context, int token, const char* path, Action* out, bool in_seq);
 
 // A sequence is stored as a slice of the profile-wide steps[] array (off = first step, len = count).
-// Slots are reserved BEFORE parsing the steps; the limits are 12 steps per seq and kMaxSteps per profile.
+// Slots are reserved BEFORE parsing the steps; the limits are kMaxSeqLen steps per seq and kMaxSteps per profile.
+// Optional "repeat" (2..255 rounds) or "loop" ("toggle": runs until the key is pressed again; "held": runs while the
+// key is held) - exclusive, because a loop has no end to count.
 bool parse_seq(Ctx& context, int obj, const char* path, Action* out) {
     const int steps_token = context.view->find(obj, "steps");
     char      sub[96];
     std::snprintf(sub, sizeof(sub), "%s.steps", path);
     if (steps_token < 0 || !context.view->is_array(steps_token)) return fail(context, sub, "steps must be an array");
     const int step_count = context.view->at(steps_token).size;
-    if (step_count < 1 || step_count > static_cast<int>(limits::kMaxSeqLen)) return fail(context, sub, "1..12 steps");
+    if (step_count < 1 || step_count > static_cast<int>(limits::kMaxSeqLen)) return fail(context, sub, "1..24 steps");
     if (context.profile->nsteps + step_count > static_cast<int>(limits::kMaxSteps))
         return fail(context, sub, "too many steps in profile");
 
@@ -84,9 +86,29 @@ bool parse_seq(Ctx& context, int obj, const char* path, Action* out) {
             return false;
         step_cursor = context.view->skip(step_cursor);
     }
-    out->type = ActionType::Seq;
-    out->off  = first;
-    out->len  = static_cast<uint16_t>(step_count);
+    out->type              = ActionType::Seq;
+    out->off               = first;
+    out->len               = static_cast<uint16_t>(step_count);
+    out->amount            = 1;
+    const int repeat_token = context.view->find(obj, "repeat");
+    const int loop_token   = context.view->find(obj, "loop");
+    if (repeat_token >= 0 && loop_token >= 0) return fail(context, path, "use either repeat or loop");
+    if (repeat_token >= 0) {
+        int32_t repeat = 0;
+        std::snprintf(sub, sizeof(sub), "%s.repeat", path);
+        if (!context.view->get_int(repeat_token, &repeat) || repeat < 1 || repeat > 255)
+            return fail(context, sub, "integer 1..255");
+        out->amount = static_cast<int16_t>(repeat);
+    }
+    if (loop_token >= 0) {
+        std::snprintf(sub, sizeof(sub), "%s.loop", path);
+        if (context.view->str_equals(loop_token, "toggle"))
+            out->sub = static_cast<uint8_t>(SeqLoop::Toggle);
+        else if (context.view->str_equals(loop_token, "held"))
+            out->sub = static_cast<uint8_t>(SeqLoop::Held);
+        else
+            return fail(context, sub, "toggle or held");
+    }
     return true;
 }
 

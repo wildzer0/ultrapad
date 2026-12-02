@@ -1,0 +1,164 @@
+{
+  "id": "repeat",
+  "name": "Repeat",
+  "icon": "play",
+  "color": "#9B59F5",
+  "keys": [
+    {
+      "label": "Autoclick",
+      "tap": {
+        "type": "seq",
+        "loop": "toggle",
+        "steps": [
+          {
+            "type": "mouse",
+            "click": "left"
+          }
+        ]
+      }
+    },
+    {
+      "label": "Scroll dn",
+      "tap": {
+        "type": "seq",
+        "loop": "held",
+        "steps": [
+          {
+            "type": "mouse",
+            "scroll": -1
+          },
+          {
+            "type": "delay",
+            "ms": 60
+          }
+        ]
+      }
+    },
+    {
+      "label": "Scroll up",
+      "tap": {
+        "type": "seq",
+        "loop": "held",
+        "steps": [
+          {
+            "type": "mouse",
+            "scroll": 1
+          },
+          {
+            "type": "delay",
+            "ms": 60
+          }
+        ]
+      }
+    },
+    {
+      "label": "Click x5",
+      "tap": {
+        "type": "seq",
+        "repeat": 5,
+        "steps": [
+          {
+            "type": "mouse",
+            "click": "left"
+          },
+          {
+            "type": "delay",
+            "ms": 100
+          }
+        ]
+      }
+    },
+    {
+      "label": "Down x10",
+      "tap": {
+        "type": "seq",
+        "repeat": 10,
+        "steps": [
+          {
+            "type": "keys",
+            "keys": "DOWN"
+          }
+        ]
+      }
+    },
+    {
+      "label": "Next page",
+      "tap": {
+        "type": "seq",
+        "loop": "held",
+        "steps": [
+          {
+            "type": "keys",
+            "keys": "PAGEDOWN"
+          },
+          {
+            "type": "delay",
+            "ms": 500
+          }
+        ]
+      }
+    },
+    {
+      "label": "Enter x3",
+      "tap": {
+        "type": "seq",
+        "repeat": 3,
+        "steps": [
+          {
+            "type": "keys",
+            "keys": "ENTER"
+          },
+          {
+            "type": "delay",
+            "ms": 150
+          }
+        ]
+      }
+    },
+    {
+      "label": "Tab loop",
+      "tap": {
+        "type": "seq",
+        "loop": "toggle",
+        "steps": [
+          {
+            "type": "keys",
+            "keys": "TAB"
+          },
+          {
+            "type": "delay",
+            "ms": 200
+          }
+        ]
+      }
+    },
+    {
+      "label": "Vol up",
+      "tap": {
+        "type": "seq",
+        "loop": "held",
+        "steps": [
+          {
+            "type": "media",
+            "code": "VOL_UP"
+          },
+          {
+            "type": "delay",
+            "ms": 80
+          }
+        ]
+      }
+    }
+  ],
+  "encoder": {
+    "label": "Scroll",
+    "cw": {
+      "type": "mouse",
+      "scroll": -1
+    },
+    "ccw": {
+      "type": "mouse",
+      "scroll": 1
+    }
+  }
+}

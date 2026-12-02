@@ -148,6 +148,48 @@ static void combo_errors() {
     CHECK(!parse_str(with_combos((seven + "]").c_str()).c_str()));
 }
 
+static void seq_repeat_and_loop() {
+    auto seq_with = [](const char* extra) {
+        return profile_with(std::string(R"({"label":"S","tap":{"type":"seq",)") + extra +
+                            R"("steps":[{"type":"keys","keys":"A"}]}})");
+    };
+    CHECK(parse_str(seq_with("").c_str()));
+    CHECK_EQ(g_profile.keys[0].tap.amount, 1);
+    CHECK_EQ(g_profile.keys[0].tap.sub, 0);
+    CHECK(parse_str(seq_with(R"("repeat":5,)").c_str()));
+    CHECK_EQ(g_profile.keys[0].tap.amount, 5);
+    CHECK(parse_str(seq_with(R"("loop":"toggle",)").c_str()));
+    CHECK_EQ(g_profile.keys[0].tap.sub, 1);
+    CHECK(parse_str(seq_with(R"("loop":"held",)").c_str()));
+    CHECK_EQ(g_profile.keys[0].tap.sub, 2);
+    ParseError parse_error;
+    CHECK(!parse_str(seq_with(R"("repeat":0,)").c_str(), &parse_error));
+    CHECK(std::strstr(parse_error.path, "repeat") != nullptr);
+    CHECK(!parse_str(seq_with(R"("repeat":256,)").c_str()));
+    CHECK(!parse_str(seq_with(R"("loop":"forever",)").c_str()));
+    CHECK(!parse_str(seq_with(R"("repeat":2,"loop":"held",)").c_str()));
+}
+
+static void longer_sequences_are_allowed() {
+    std::string steps = "[";
+    for (int step = 0; step < 24; ++step)
+        steps += std::string(step ? "," : "") + R"({"type":"keys","keys":"A"})";
+    CHECK(parse_str(profile_with(R"({"label":"S","tap":{"type":"seq","steps":)" + steps + "]}}").c_str()));
+    CHECK_EQ(g_profile.keys[0].tap.len, 24);
+    steps += R"(,{"type":"keys","keys":"A"})";
+    CHECK(!parse_str(profile_with(R"({"label":"S","tap":{"type":"seq","steps":)" + steps + "]}}").c_str()));
+    // several sequences share 64 steps per profile
+    std::string three = "[";
+    for (int step = 0; step < 24; ++step)
+        three += std::string(step ? "," : "") + R"({"type":"keys","keys":"A"})";
+    three += "]";
+    std::string json = R"({"id":"t","name":"T","keys":[)";
+    for (int key = 0; key < 9; ++key)
+        json += std::string(key ? "," : "") + R"({"label":"k","tap":{"type":"seq","steps":)" + three + "}}";
+    json += "]}";
+    CHECK(!parse_str(json.c_str()));  // 9 x 24 = 216 steps > 64
+}
+
 static void error_paths() {
     ParseError parse_error;
     CHECK(!parse_str(profile_with(R"({"label":"A","tap":{"type":"keys","keys":"NOPE"}})").c_str(), &parse_error));
@@ -235,6 +277,8 @@ int main() {
     timer_actions();
     tap2_tap3_and_combos();
     combo_errors();
+    seq_repeat_and_loop();
+    longer_sequences_are_allowed();
     timer_errors();
     error_paths();
     pool_overflow_is_reported();

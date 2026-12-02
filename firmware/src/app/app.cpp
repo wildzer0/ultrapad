@@ -145,6 +145,7 @@ void App::on_encoder_rotate(int8_t dir, uint32_t now_ms) {
 void App::on_encoder_button(bool down, uint32_t now_ms) {
     last_input_ms_ = now_ms_ = now_ms;
     if (down && timer_.acknowledge()) ack_click_ = true;
+    if (down && exec_.looping()) exec_.stop_macro();  // panic button for a repeating macro: pressing the knob stops it
     enc_down_ = down;
     if (!down) map_fn_ = false;
     HostEvent host_event;
@@ -287,7 +288,12 @@ void App::dispatch_home(const GestureEvent& gesture, uint32_t now_ms) {
             }
             count_key(gesture.index);
             if (active_.keys[gesture.index].label[0]) show_toast(active_.keys[gesture.index].label);
-            if (!remote_test_) exec_.press(gesture.index, action, now_ms);
+            if (remote_test_) break;
+            // Double / triple taps are short pulses: a "while held" loop on them would end at once, so it runs once.
+            if (gesture.slot == KeySlot::Tap2 || gesture.slot == KeySlot::Tap3)
+                exec_.pulse(gesture.index, action, now_ms);
+            else
+                exec_.press(gesture.index, action, now_ms);
             break;
         }
         case GestureEvent::Type::ComboPress: {
@@ -611,6 +617,8 @@ void App::switch_profile(ProfileTarget target, const char* id, size_t len) {
 // Apply a requested switch / reload, but only while no macro is running: a macro reads texts and
 // steps straight out of the active profile, which a switch would replace.
 void App::apply_pending_switch() {
+    // A repeating macro never ends by itself: a profile change (or a reload of the active one) stops it.
+    if (exec_.looping() && (pending_reload_ || pending_switch_)) exec_.stop_macro();
     if (exec_.busy()) return;  // a macro is reading the active profile
     if (pending_reload_) {
         pending_reload_            = false;

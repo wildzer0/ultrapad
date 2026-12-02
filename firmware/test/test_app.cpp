@@ -800,6 +800,90 @@ static void test_screen_names_double_taps_and_combos() {
     sim.adv(50);
 }
 
+// ---- repeating macros ----------------------------------------------------------------------------------------
+
+// K1 toggle loop of [A, 30 ms], K2 held loop, K3 repeat x3, K4 next profile, K5 toggle loop with a hold on K6.
+static const char* kLoopProfile = R"({"id":"loops","name":"Loops","keys":[
+  {"label":"Toggle","tap":{"type":"seq","loop":"toggle","steps":[{"type":"keys","keys":"A"},{"type":"delay","ms":30}]}},
+  {"label":"Held","tap":{"type":"seq","loop":"held","steps":[{"type":"keys","keys":"B"},{"type":"delay","ms":30}]}},
+  {"label":"x3","tap":{"type":"seq","repeat":3,"steps":[{"type":"keys","keys":"C"},{"type":"delay","ms":30}]}},
+  {"label":"Next","tap":{"type":"profile","target":"next"}},
+  {"label":"x"},{"label":"x"},{"label":"x"},{"label":"x"},{"label":"x"}]})";
+
+static size_t reports_with(Sim& sim, uint8_t usage) {
+    size_t count = 0;
+    for (const auto& report : sim.sink.kb)
+        count += report.first_key == usage;
+    return count;
+}
+
+static void toggle_key_starts_and_stops_a_loop() {
+    Sim sim("loops", "", kLoopProfile);
+    sim.key(0);
+    sim.adv(500);
+    CHECK(sim.app.busy());
+    CHECK(reports_with(sim, 0x04) >= 4);
+    sim.key(0);  // press again
+    CHECK(!sim.app.busy());
+    const size_t presses = reports_with(sim, 0x04);
+    sim.adv(500);
+    CHECK_EQ(reports_with(sim, 0x04), presses);
+}
+
+static void held_key_loops_while_down() {
+    Sim sim("loops", "", kLoopProfile);
+    sim.app.on_key(1, true, sim.now_ms);
+    sim.adv(500);
+    CHECK(sim.app.busy());
+    CHECK(reports_with(sim, 0x05) >= 4);
+    sim.app.on_key(1, false, sim.now_ms);
+    sim.adv(20);
+    CHECK(!sim.app.busy());
+}
+
+static void repeat_key_runs_three_times() {
+    Sim sim("loops", "", kLoopProfile);
+    sim.key(2);
+    sim.adv(1000);
+    CHECK_EQ(reports_with(sim, 0x06), 3u);
+    CHECK(!sim.app.busy());
+}
+
+// The knob button is the panic button of a loop that has no end of its own.
+static void pressing_the_knob_stops_a_toggle_loop() {
+    Sim sim("loops", "", kLoopProfile);
+    sim.key(0);
+    sim.adv(200);
+    CHECK(sim.app.busy());
+    sim.app.on_encoder_button(true, sim.now_ms);
+    CHECK(!sim.app.busy());
+    sim.app.on_encoder_button(false, sim.now_ms);
+    sim.adv(700);
+    CHECK(!sim.app.busy());
+}
+
+// A profile change is not held up by a loop: it stops the loop first.
+static void a_profile_switch_stops_a_loop() {
+    Sim sim("loops", "", kLoopProfile);
+    sim.key(0);
+    sim.adv(200);
+    CHECK(sim.app.busy());
+    sim.app.profiles_changed();  // e.g. the web app saved this profile
+    CHECK(!sim.app.busy());
+}
+
+static void a_double_tap_loop_runs_once() {
+    const char* json = R"({"id":"loops2","name":"L2","keys":[
+      {"label":"Multi","tap":{"type":"keys","keys":"X"},
+       "tap2":{"type":"seq","loop":"held","steps":[{"type":"keys","keys":"D"},{"type":"delay","ms":30}]}},
+      {"label":"x"},{"label":"x"},{"label":"x"},{"label":"x"},{"label":"x"},{"label":"x"},{"label":"x"},{"label":"x"}]})";
+    Sim         sim("loops2", "", json);
+    tap_hid(sim, 0, 2);
+    sim.adv(1000);
+    CHECK_EQ(reports_with(sim, 0x07), 1u);  // D once, not forever
+    CHECK(!sim.app.busy());
+}
+
 int main() {
     boot_state();
     key_sends_hid_and_releases();
@@ -822,6 +906,12 @@ int main() {
     release_trigger_previews_and_fires_a_combo_at_release();
     release_trigger_combo_can_be_cancelled();
     test_screen_names_double_taps_and_combos();
+    toggle_key_starts_and_stops_a_loop();
+    held_key_loops_while_down();
+    repeat_key_runs_three_times();
+    pressing_the_knob_stops_a_toggle_loop();
+    a_profile_switch_stops_a_loop();
+    a_double_tap_loop_runs_once();
     no_display_long_press_opens_no_menu();
     encoder_button_switches_profiles();
     menu_test_screen_sends_nothing();
