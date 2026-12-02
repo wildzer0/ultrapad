@@ -123,6 +123,7 @@ constexpr uint32_t kTapPulseMs         = 20;   ///< minimum press length of a qu
 constexpr uint32_t kComboMs            = 50;   ///< two keys pressed within this time make a combo
 constexpr uint32_t kTapMs              = 200;  ///< a further tap within this time continues a double / triple tap
 constexpr uint32_t kTypeIntervalMs     = 6;    ///< delay between key press/release when typing text
+constexpr uint32_t kLoopGapMs          = 20;   ///< pause between two rounds of a repeating macro (never spin the USB)
 
 // ---------------------------------------------------------------------------
 // Timer and pomodoro (SPEC.md 11, step 8.2), in seconds

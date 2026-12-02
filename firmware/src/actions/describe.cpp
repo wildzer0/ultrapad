@@ -34,7 +34,16 @@ void describe_action(const Action& action, const Profile& profile, char* buf, si
             return;
         }
         case ActionType::Text: std::snprintf(buf, cap, "text"); return;
-        case ActionType::Seq: std::snprintf(buf, cap, "seq (%u)", action.len); return;
+        case ActionType::Seq:
+            if (action.sub == static_cast<uint8_t>(SeqLoop::Toggle))
+                std::snprintf(buf, cap, "seq (%u) loop", action.len);
+            else if (action.sub == static_cast<uint8_t>(SeqLoop::Held))
+                std::snprintf(buf, cap, "seq (%u) held", action.len);
+            else if (action.amount > 1)
+                std::snprintf(buf, cap, "seq (%u) x%d", action.len, action.amount);
+            else
+                std::snprintf(buf, cap, "seq (%u)", action.len);
+            return;
         case ActionType::Media: std::snprintf(buf, cap, "%s", hidkeys::media_name(action.code)); return;
         case ActionType::Mouse:
             if (action.sub == static_cast<uint8_t>(MouseKind::Click)) {

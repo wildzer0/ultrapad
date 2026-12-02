@@ -90,13 +90,22 @@ void Executor::press(uint8_t source, const Action& action, uint32_t now_ms) {
             break;
         case ActionType::Text:
         case ActionType::Seq:
+            // The same source pressing a toggle loop again stops it.
+            if (macro_active_ && loop_ == SeqLoop::Toggle && owner_ == source && action.type == ActionType::Seq &&
+                action.sub == static_cast<uint8_t>(SeqLoop::Toggle)) {
+                stop_macro();
+                break;
+            }
             // Macros are not queued: a second one pressed while the first runs is ignored.
             if (macro_active_ || !profile_) break;  // one macro at a time
             if (action.type == ActionType::Text) {
                 solo_ = action;
                 start_macro(&solo_, 1, now_ms);
             } else {
-                start_macro(profile_->steps + action.off, action.len, now_ms);
+                SeqLoop loop = static_cast<SeqLoop>(action.sub);
+                if (loop == SeqLoop::Held && pulsing_) loop = SeqLoop::Once;  // a pulse has no "held" to wait for
+                start_macro(profile_->steps + action.off, action.len, now_ms, source, loop,
+                            action.amount > 1 ? static_cast<uint16_t>(action.amount) : 1);
             }
             break;
         case ActionType::Profile:
@@ -113,6 +122,8 @@ void Executor::press(uint8_t source, const Action& action, uint32_t now_ms) {
 
 // Release everything `source` was holding and send only the reports that actually change.
 void Executor::release(uint8_t source) {
+    // A "while held" loop ends with the key that started it.
+    if (macro_active_ && loop_ == SeqLoop::Held && source == owner_) stop_macro();
     if (source >= kSourceCount || !src_[source].active) return;
     const bool had_keys     = src_[source].nkeys > 0 || src_[source].mods;
     const bool had_consumer = src_[source].consumer != 0;
@@ -127,7 +138,9 @@ void Executor::release(uint8_t source) {
 // needs to see the key down for at least one USB poll).
 void Executor::pulse(uint8_t source, const Action& action, uint32_t now_ms) {
     if (source >= kSourceCount) return;
+    pulsing_ = true;
     press(source, action, now_ms);
+    pulsing_ = false;
     if (src_[source].active) {
         pulse_pending_[source] = true;
         pulse_at_[source]      = now_ms + cfg::kTapPulseMs;
@@ -137,6 +150,7 @@ void Executor::pulse(uint8_t source, const Action& action, uint32_t now_ms) {
 // Panic button: drop every key and abort any macro (profile change, USB suspend).
 void Executor::release_all() {
     macro_active_ = false;
+    loop_         = SeqLoop::Once;
     for (uint8_t source_index = 0; source_index < kSourceCount; ++source_index) {
         src_[source_index]           = Src();
         pulse_pending_[source_index] = false;
@@ -147,7 +161,18 @@ void Executor::release_all() {
 }
 
 // Begin stepping through `count` actions starting at `items` (steps of a seq, or a single text).
-void Executor::start_macro(const Action* items, uint16_t count, uint32_t now_ms) {
+void Executor::stop_macro() {
+    if (!macro_active_) return;
+    macro_active_ = false;
+    loop_         = SeqLoop::Once;
+    release(kMacroSource);
+}
+
+void Executor::start_macro(const Action* items, uint16_t count, uint32_t now_ms, uint8_t owner, SeqLoop loop,
+                           uint16_t rounds) {
+    loop_         = loop;
+    owner_        = owner;
+    rounds_left_  = rounds > 0 ? static_cast<uint16_t>(rounds - 1) : 0;
     items_        = items;
     count_        = count;
     index_        = 0;
@@ -178,6 +203,13 @@ void Executor::step(uint32_t now_ms) {
     switch (phase_) {
         case Phase::Next: {
             if (index_ >= count_) {
+                // End of the steps: start another round (after a short gap) or finish.
+                if (loop_ != SeqLoop::Once || rounds_left_ > 0) {
+                    if (loop_ == SeqLoop::Once) --rounds_left_;
+                    index_   = 0;
+                    next_at_ = now_ms + cfg::kLoopGapMs;
+                    return;
+                }
                 macro_active_ = false;
                 return;
             }

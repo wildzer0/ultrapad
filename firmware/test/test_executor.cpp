@@ -269,6 +269,142 @@ static void release_all_clears_everything() {
     CHECK_EQ(recorder.kb.back().mods, 0);
 }
 
+// ---- repeating macros ----------------------------------------------------------------------------------------
+
+static size_t count_presses(const Rec& recorder, uint8_t usage) {
+    size_t presses = 0;
+    for (const auto& report : recorder.kb)
+        presses += report.keys[0] == usage;
+    return presses;
+}
+
+// One key whose tap is a seq of [A, delay 30] with the given extra fields ("repeat":3 / "loop":"toggle" ...).
+static void load_loop_profile(const char* extra) {
+    std::string json =
+        std::string(R"({"id":"t","name":"T","keys":[{"label":"a","tap":{"type":"seq",)") + extra +
+        R"("steps":[{"type":"keys","keys":"A"},{"type":"delay","ms":30}]}},)" +
+        R"({"label":"x"},{"label":"x"},{"label":"x"},{"label":"x"},{"label":"x"},{"label":"x"},{"label":"x"},{"label":"x"}]})";
+    ParseError parse_error;
+    CHECK(parse_profile(json.data(), json.size(), &g_profile, &parse_error));
+}
+
+static void repeat_runs_the_steps_n_times_then_stops() {
+    load_loop_profile(R"("repeat":3,)");
+    Rec      recorder;
+    Executor executor(recorder, recorder);
+    executor.set_context(&g_profile, hidkeys::HostOs::Win, Layout::Us);
+    executor.press(0, g_profile.keys[0].tap, 0);
+    run(executor, 0, 2000);
+    CHECK_EQ(count_presses(recorder, 0x04), 3u);
+    CHECK(!executor.busy());
+    CHECK(!executor.looping());
+}
+
+static void a_plain_seq_runs_once() {
+    load_loop_profile("");
+    Rec      recorder;
+    Executor executor(recorder, recorder);
+    executor.set_context(&g_profile, hidkeys::HostOs::Win, Layout::Us);
+    executor.press(0, g_profile.keys[0].tap, 0);
+    run(executor, 0, 2000);
+    CHECK_EQ(count_presses(recorder, 0x04), 1u);
+}
+
+static void toggle_loop_runs_until_the_key_is_pressed_again() {
+    load_loop_profile(R"("loop":"toggle",)");
+    Rec      recorder;
+    Executor executor(recorder, recorder);
+    executor.set_context(&g_profile, hidkeys::HostOs::Win, Layout::Us);
+    executor.press(0, g_profile.keys[0].tap, 0);
+    executor.release(0);  // letting go of the key does not stop a toggle loop
+    run(executor, 0, 1000);
+    CHECK(executor.looping());
+    const size_t presses = count_presses(recorder, 0x04);
+    CHECK(presses >= 8);                             // about one round every 70 ms
+    executor.press(0, g_profile.keys[0].tap, 1001);  // second press: stop
+    CHECK(!executor.busy());
+    CHECK(!executor.looping());
+    run(executor, 1001, 1500);
+    CHECK_EQ(count_presses(recorder, 0x04), presses);  // nothing more
+    CHECK_EQ(recorder.kb.back().keys[0], 0);           // and nothing left pressed
+}
+
+static void another_key_cannot_stop_or_start_over_a_toggle_loop() {
+    load_loop_profile(R"("loop":"toggle",)");
+    Rec      recorder;
+    Executor executor(recorder, recorder);
+    executor.set_context(&g_profile, hidkeys::HostOs::Win, Layout::Us);
+    executor.press(0, g_profile.keys[0].tap, 0);
+    run(executor, 0, 200);
+    executor.press(3, g_profile.keys[0].tap, 200);  // a different source pressing the same action
+    CHECK(executor.looping());
+    executor.stop_macro();
+    CHECK(!executor.looping());
+}
+
+static void held_loop_runs_while_the_key_is_down() {
+    load_loop_profile(R"("loop":"held",)");
+    Rec      recorder;
+    Executor executor(recorder, recorder);
+    executor.set_context(&g_profile, hidkeys::HostOs::Win, Layout::Us);
+    executor.press(0, g_profile.keys[0].tap, 0);
+    run(executor, 0, 500);
+    CHECK(executor.looping());
+    CHECK(count_presses(recorder, 0x04) >= 4);
+    executor.release(0);
+    CHECK(!executor.busy());
+    const size_t presses = count_presses(recorder, 0x04);
+    run(executor, 500, 1000);
+    CHECK_EQ(count_presses(recorder, 0x04), presses);
+    CHECK_EQ(recorder.kb.back().keys[0], 0);
+}
+
+static void another_keys_release_does_not_stop_a_held_loop() {
+    load_loop_profile(R"("loop":"held",)");
+    Rec      recorder;
+    Executor executor(recorder, recorder);
+    executor.set_context(&g_profile, hidkeys::HostOs::Win, Layout::Us);
+    executor.press(0, g_profile.keys[0].tap, 0);
+    executor.release(5);
+    CHECK(executor.looping());
+    executor.stop_macro();
+}
+
+static void a_pulse_runs_a_held_loop_only_once() {
+    load_loop_profile(R"("loop":"held",)");
+    Rec      recorder;
+    Executor executor(recorder, recorder);
+    executor.set_context(&g_profile, hidkeys::HostOs::Win, Layout::Us);
+    executor.pulse(0, g_profile.keys[0].tap, 0);
+    run(executor, 0, 1000);
+    CHECK_EQ(count_presses(recorder, 0x04), 1u);
+    CHECK(!executor.busy());
+}
+
+static void a_pulse_can_start_and_stop_a_toggle_loop() {
+    load_loop_profile(R"("loop":"toggle",)");
+    Rec      recorder;
+    Executor executor(recorder, recorder);
+    executor.set_context(&g_profile, hidkeys::HostOs::Win, Layout::Us);
+    executor.pulse(0, g_profile.keys[0].tap, 0);
+    run(executor, 0, 300);
+    CHECK(executor.looping());
+    executor.pulse(0, g_profile.keys[0].tap, 301);
+    CHECK(!executor.looping());
+}
+
+static void release_all_ends_loops() {
+    load_loop_profile(R"("loop":"toggle",)");
+    Rec      recorder;
+    Executor executor(recorder, recorder);
+    executor.set_context(&g_profile, hidkeys::HostOs::Win, Layout::Us);
+    executor.press(0, g_profile.keys[0].tap, 0);
+    run(executor, 0, 100);
+    executor.release_all();
+    CHECK(!executor.busy());
+    CHECK(!executor.looping());
+}
+
 int main() {
     keys_stay_pressed_until_release();
     two_sources_are_merged();
@@ -283,5 +419,14 @@ int main() {
     seq_runs_steps_in_order_with_delay();
     second_macro_is_ignored_while_busy();
     release_all_clears_everything();
+    repeat_runs_the_steps_n_times_then_stops();
+    a_plain_seq_runs_once();
+    toggle_loop_runs_until_the_key_is_pressed_again();
+    another_key_cannot_stop_or_start_over_a_toggle_loop();
+    held_loop_runs_while_the_key_is_down();
+    another_keys_release_does_not_stop_a_held_loop();
+    a_pulse_runs_a_held_loop_only_once();
+    a_pulse_can_start_and_stop_a_toggle_loop();
+    release_all_ends_loops();
     return test_failures();
 }

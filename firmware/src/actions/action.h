@@ -19,7 +19,7 @@ enum class ActionType : uint8_t {
     None = 0,  ///< do nothing
     Keys,      ///< key combination (mods + keys), held while the physical key is held
     Text,      ///< type a string (pool[off .. off+len))
-    Seq,       ///< sequence of steps (Profile::steps[off .. off+len))
+    Seq,       ///< sequence of steps (Profile::steps[off .. off+len)); `sub` = SeqLoop, `amount` = repeat count
     Media,     ///< consumer-control usage in `code`
     Mouse,     ///< scroll / horizontal scroll / click, see MouseKind
     Profile,   ///< switch profile, see ProfileTarget
@@ -33,6 +33,9 @@ enum class MouseKind : uint8_t { Scroll = 0, HScroll = 1, Click = 2 };
 constexpr uint16_t kMouseLeft = 1, kMouseRight = 2, kMouseMiddle = 4;
 
 enum class ProfileTarget : uint8_t { Next = 0, Prev = 1, ById = 2 };
+
+/** Seq: how the steps repeat (Action::sub). `amount` holds the repeat count (1..255) for SeqLoop::Once. */
+enum class SeqLoop : uint8_t { Once = 0, Toggle = 1, Held = 2 };
 
 /** One action. Fixed size so profiles never need dynamic allocation. */
 struct Action {

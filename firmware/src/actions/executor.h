@@ -79,6 +79,10 @@ public:
 
     /** True while a macro (text/seq) runs: profile switches must wait. */
     bool busy() const { return macro_active_; }
+    /** True while a macro repeats without an end of its own (toggle / while held): something must stop it. */
+    bool looping() const { return macro_active_ && loop_ != SeqLoop::Once; }
+    /** Abort the running macro and release what it holds. Safe when none runs. */
+    void stop_macro();
 
     /** Release everything (e.g. USB suspended, profile deleted). */
     void release_all();
@@ -97,7 +101,8 @@ private:
     void send_keyboard();
     void send_consumer();
     void send_mouse_buttons();
-    void start_macro(const Action* items, uint16_t count, uint32_t now_ms);
+    void start_macro(const Action* items, uint16_t count, uint32_t now_ms, uint8_t owner = 0,
+                     SeqLoop loop = SeqLoop::Once, uint16_t rounds = 1);
     void step(uint32_t now_ms);
 
     HidSink&        hid_;
@@ -113,7 +118,11 @@ private:
 
     // Macro runner
     bool          macro_active_ = false;
-    Action        solo_;  // storage for a top-level text action
+    SeqLoop       loop_         = SeqLoop::Once;  ///< how the running macro repeats
+    uint16_t      rounds_left_  = 0;              ///< Once: rounds still to run after the current one
+    uint8_t       owner_        = 0;              ///< source that started it (pressing it again stops a Toggle loop)
+    bool          pulsing_      = false;          ///< inside pulse(): a "while held" loop runs only once
+    Action        solo_;                          // storage for a top-level text action
     const Action* items_    = nullptr;
     uint16_t      count_    = 0;
     uint16_t      index_    = 0;
