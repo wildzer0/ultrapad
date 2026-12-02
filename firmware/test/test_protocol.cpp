@@ -57,7 +57,7 @@ static void info_and_list() {
     Rig               rig;
     const std::string info = rig.ask(R"({"id":1,"cmd":"info"})");
     CHECK(has(info, R"("id":1,"ok":true)"));
-    CHECK(has(info, R"("proto":7)"));
+    CHECK(has(info, R"("proto":8)"));
     CHECK(has(info, R"("icons":[)"));
     const std::string list = rig.ask(R"({"id":2,"cmd":"list"})");
     CHECK(has(list, R"("id":"vscode-debug")"));
@@ -179,6 +179,71 @@ static void events_are_formatted() {
     CHECK(std::string(buf) == R"({"evt":"profile","id":"media"})");
 }
 
+static void screensaver_and_timer_colour_settings() {
+    Rig               rig;
+    const std::string got = rig.ask(R"({"id":1,"cmd":"get_settings"})");
+    CHECK(has(got, R"("standby":"logo")"));
+    CHECK(has(got, R"("standby_text":"ULTRAPAD")"));
+    CHECK(has(got, R"("standby_icon":"")"));
+    CHECK(has(got, R"("standby_color":"#FFFFFF")"));
+    CHECK(has(got, R"("standby_level":15)"));
+    CHECK(has(got, R"("timer_work":"")"));
+    CHECK(has(got, R"("timer_rest":"#2EB67D")"));
+    CHECK(has(got, R"("timer_done":"#E5484D")"));
+    CHECK(has(
+        rig.ask(
+            R"({"id":2,"cmd":"set_settings","settings":{"standby":"text","standby_text":"Hi there","standby_icon":"custom:logo","standby_color":"#00ff80","standby_level":40,"timer_work":"#123456","timer_rest":""}})"),
+        R"("ok":true)"));
+    CHECK_EQ(rig.settings.standby_style, 2);
+    CHECK(std::strcmp(rig.settings.standby_text, "Hi there") == 0);
+    CHECK_EQ(rig.settings.standby_icon, kIconCustom);
+    CHECK(std::strcmp(rig.settings.standby_icon_id, "logo") == 0);
+    CHECK_EQ(rig.settings.standby_color, 0x00FF80u);
+    CHECK_EQ(rig.settings.standby_level, 40);
+    CHECK_EQ(rig.settings.timer_work, 0x123456u);
+    CHECK_EQ(rig.settings.timer_rest, 0u);
+    const std::string back = rig.ask(R"({"id":3,"cmd":"get_settings"})");
+    CHECK(has(back, R"("standby_icon":"custom:logo")"));
+    CHECK(has(back, R"("standby_color":"#00FF80")"));
+    CHECK(has(back, R"("timer_rest":"")"));
+    CHECK(has(rig.ask(R"({"id":4,"cmd":"set_settings","settings":{"standby_icon":""}})"), R"("ok":true)"));
+    CHECK_EQ(rig.settings.standby_icon, kIconNone);
+    // rejected values leave everything as it was
+    for (const char* bad :
+         {R"("standby":"disco")", R"("standby_text":"thirteen chars")", R"("standby_text":"a\"b")",
+          R"("standby_icon":"nope")", R"("standby_icon":"custom:BAD")", R"("standby_color":"red")",
+          R"("standby_level":4)", R"("standby_level":61)", R"("timer_done":"#000000")", R"("timer_work":"blue")"}) {
+        const std::string reply = rig.ask(std::string(R"({"id":9,"cmd":"set_settings","settings":{)") + bad + "}}");
+        CHECK(has(reply, R"("ok":false)"));
+    }
+    CHECK_EQ(rig.settings.standby_style, 2);
+    CHECK_EQ(rig.settings.timer_work, 0x123456u);
+}
+
+// The settings file must hold the worst case (16 long profile ids, every text at its longest) and read back the same.
+static void settings_file_worst_case_round_trips() {
+    Settings settings;
+    settings.norder = 16;
+    for (int index = 0; index < 16; ++index)
+        std::snprintf(settings.order[index], sizeof(settings.order[index]), "profile-with-long-id-%02d", index);
+    std::strcpy(settings.active, settings.order[15]);
+    std::strcpy(settings.standby_text, "123456789012");
+    settings.standby_icon = kIconCustom;
+    std::strcpy(settings.standby_icon_id, "twelve_chars");
+    settings.timer_work = 0x112233;
+    static char json[1536];
+    const int   length = settings_to_json(settings, json, sizeof(json));
+    CHECK(length > 0);
+    CHECK(length < 1400);  // room to spare in the 1536-byte buffers of settings_load / settings_save
+    Settings back;
+    CHECK(settings_apply_json(&back, json, static_cast<size_t>(length), true, nullptr, 0));
+    CHECK_EQ(back.norder, 16);
+    CHECK(std::strcmp(back.order[15], "profile-with-long-id-15") == 0);
+    CHECK(std::strcmp(back.standby_text, "123456789012") == 0);
+    CHECK(std::strcmp(back.standby_icon_id, "twelve_chars") == 0);
+    CHECK_EQ(back.timer_work, 0x112233u);
+}
+
 // ---- icons ---------------------------------------------------------------------------------------------------
 
 static std::string b64(const std::vector<uint8_t>& bytes) {
@@ -291,6 +356,8 @@ int main() {
     delete_and_order();
     release_trigger_and_home_timeout_settings();
     gesture_time_settings();
+    screensaver_and_timer_colour_settings();
+    settings_file_worst_case_round_trips();
     settings_commands();
     activate_test_bootloader_reset();
     malformed_requests();

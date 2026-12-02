@@ -20,6 +20,8 @@
 #include "storage/profile.h"
 #include "storage/storage.h"
 
+constexpr size_t kStandbyTextMax = 12;
+
 struct Settings {
     hidkeys::HostOs os             = hidkeys::HostOs::Win;
     Layout          layout         = Layout::Us;
@@ -34,6 +36,17 @@ struct Settings {
     uint16_t        tap_ms         = cfg::kTapMs;          ///< next tap of a double/triple tap within this, 100..600
     bool            encoder_invert = cfg::kEncoderInvert;  ///< swap the rotation direction
     uint16_t        home_timeout_s = 30;  ///< seconds of inactivity before any other screen returns to Home (0 = never)
+    // Screensaver (what the display shows after `off_s`; the panel has no backlight pin, so it is drawn dark)
+    uint8_t  standby_style                     = 0;           ///< 0 = logo, 1 = icon, 2 = text, 3 = blank
+    char     standby_text[kStandbyTextMax + 1] = "ULTRAPAD";  ///< shown by the logo and text styles
+    uint8_t  standby_icon = kIconNone;  ///< built-in index, kIconCustom or kIconNone (= the profile's icon)
+    char     standby_icon_id[kIconIdMax + 1] = {};
+    uint32_t standby_color                   = 0xFFFFFF;  ///< 0xRRGGBB, drawn at `standby_level` percent
+    uint8_t  standby_level                   = 15;        ///< 5..60
+    // Timer colours (0 = default: the profile colour for work, green for rests, red for "Time!")
+    uint32_t timer_work  = 0;
+    uint32_t timer_rest  = 0x2EB67D;
+    uint32_t timer_done  = 0xE5484D;
     bool release_trigger = false;  ///< keys fire when released (a preview shows while held; turning the knob cancels)
     char active[limits::kIdMax + 1]                      = {};
     char order[limits::kMaxProfiles][limits::kIdMax + 1] = {};
