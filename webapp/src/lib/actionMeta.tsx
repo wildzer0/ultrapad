@@ -1,5 +1,5 @@
 /** Presentation metadata of the action types: label, icon, one-line summary. */
-import { Keyboard, Layers, ListOrdered, Minus, Mouse, Music2, Type, type LucideIcon } from 'lucide-react';
+import { Keyboard, Layers, ListOrdered, Minus, Mouse, Music2, Timer, Type, type LucideIcon } from 'lucide-react';
 
 import type { Action } from '@/model/types';
 
@@ -17,6 +17,7 @@ export const ACTION_TYPES: ActionTypeMeta[] = [
   { type: 'media', label: 'Media', hint: 'Volume, play, brano successivo…', icon: Music2 },
   { type: 'mouse', label: 'Mouse', hint: 'Scorrimento o click', icon: Mouse },
   { type: 'profile', label: 'Profilo', hint: 'Passa a un altro profilo', icon: Layers },
+  { type: 'timer', label: 'Timer', hint: 'Avvia, ferma o azzera il timer e il pomodoro', icon: Timer },
   { type: 'none', label: 'Niente', hint: 'Il tasto non fa nulla', icon: Minus },
 ];
 
@@ -52,6 +53,22 @@ export function summary(a: Action | undefined): string {
     case 'mouse':
       if (a.click) return `Click ${a.click === 'left' ? 'sinistro' : a.click === 'right' ? 'destro' : 'centrale'}`;
       return a.hscroll !== undefined ? 'Scorrimento ↔' : a.scroll !== undefined && a.scroll < 0 ? 'Scorri giù' : 'Scorri su';
+    case 'timer': return timerSummary(a);
     case 'profile': return a.target === 'next' ? 'Profilo successivo' : a.target === 'prev' ? 'Profilo precedente' : `Profilo ${a.target}`;
   }
+}
+
+export const TIMER_OPS: Record<string, string> = { toggle: 'Avvia / pausa', start: 'Avvia', pause: 'Pausa', reset: 'Azzera' };
+
+/** "25 min", "1 h 30", "90 s": a length in seconds, as a person would say it. */
+export function secondsText(seconds: number): string {
+  if (seconds % 3600 === 0) return `${seconds / 3600} h`;
+  if (seconds >= 3600 && seconds % 60 === 0) return `${Math.floor(seconds / 3600)} h ${seconds % 3600 / 60}`;
+  if (seconds % 60 === 0) return `${seconds / 60} min`;
+  return `${seconds} s`;
+}
+
+export function timerSummary(a: Extract<Action, { type: 'timer' }>): string {
+  const what = a.mode ? ' pomodoro' : a.seconds ? ` ${secondsText(a.seconds)}` : '';
+  return a.op === 'pause' ? 'Timer: pausa' : a.op === 'reset' ? 'Timer: azzera' : `${a.op === 'start' ? 'Avvia' : 'Avvia/pausa'}${what}`;
 }

@@ -12,7 +12,11 @@ export type SimpleAction =
   | { type: 'text'; text: string }
   | { type: 'media'; code: MediaCode }
   | { type: 'mouse'; scroll?: number; hscroll?: number; click?: 'left' | 'right' | 'middle' }
-  | { type: 'profile'; target: string };
+  | { type: 'profile'; target: string }
+  /** Timer / pomodoro on the pad. Without `mode` and `seconds` it uses the preset chosen on the pad's Timer screen. */
+  | { type: 'timer'; op: TimerOp; mode?: 'pomodoro'; seconds?: number };
+
+export type TimerOp = 'toggle' | 'start' | 'pause' | 'reset';
 
 export type Step = SimpleAction | { type: 'delay'; ms: number };
 
@@ -90,4 +94,4 @@ export type PadEvent =
   | { evt: 'profile'; id: string };
 
 /** Protocol version this web app speaks (firmware/src/version.h kProto). */
-export const PROTO = 3;
+export const PROTO = 4;

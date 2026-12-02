@@ -147,4 +147,12 @@ describe('web app', () => {
     expect(screen.getByRole('button', { name: /scarica file/i })).toBeTruthy();
     setDialog(null);
   });
+
+  it('offers the timer action in the key editor', async () => {
+    const user = await openDemo();
+    await user.click(screen.getByRole('radio', { name: /^timer/i }));
+    await screen.findByRole('combobox', { name: /operazione sul timer/i });
+    expect(getState().draft?.keys[0].tap).toEqual({ type: 'timer', op: 'toggle' });
+    expect(screen.getByRole('combobox', { name: /che timer avviare/i })).toBeTruthy();
+  });
 });

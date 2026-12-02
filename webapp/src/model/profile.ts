@@ -78,6 +78,7 @@ export function describeAction(a: Action | undefined): string {
       if (a.click) return `click ${a.click}`;
       if (a.scroll !== undefined) return `scroll ${a.scroll}`;
       return `scroll orizz. ${a.hscroll ?? 0}`;
+    case 'timer': return `timer ${a.op}${a.mode ? ' pomodoro' : a.seconds ? ` ${a.seconds}s` : ''}`;
     case 'profile': return a.target === 'next' ? 'profilo successivo' : a.target === 'prev' ? 'profilo precedente' : `profilo ${a.target}`;
   }
 }

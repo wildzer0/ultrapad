@@ -30,6 +30,28 @@ describe('library profiles', () => {
   }
 });
 
+describe('timer actions', () => {
+  const withTap = (tap: unknown): Profile => {
+    const p = newProfile('t', 'T');
+    p.keys[0] = { label: 'T', tap: tap as never };
+    return p;
+  };
+  it('accepts every operation, a pomodoro and a length', () => {
+    for (const tap of [
+      { type: 'timer', op: 'toggle' }, { type: 'timer', op: 'pause' }, { type: 'timer', op: 'reset' },
+      { type: 'timer', op: 'start', mode: 'pomodoro' }, { type: 'timer', op: 'start', seconds: 43200 },
+      { type: 'seq', steps: [{ type: 'timer', op: 'reset' }, { type: 'keys', keys: 'A' }] },
+    ]) expect(validateProfile(withTap(tap))).toEqual([]);
+  });
+  it('rejects what the firmware rejects', () => {
+    for (const tap of [
+      { type: 'timer' }, { type: 'timer', op: 'stop' }, { type: 'timer', op: 'start', seconds: 0 },
+      { type: 'timer', op: 'start', seconds: 43201 }, { type: 'timer', op: 'start', mode: 'zen' },
+      { type: 'timer', op: 'start', mode: 'pomodoro', seconds: 60 }, { type: 'timer', op: 'start', extra: 1 },
+    ]) expect(validateProfile(withTap(tap)).length, JSON.stringify(tap)).toBeGreaterThan(0);
+  });
+});
+
 describe('validateProfile', () => {
   const base = (): Profile => newProfile('t', 'T');
 

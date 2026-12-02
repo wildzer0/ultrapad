@@ -11,10 +11,10 @@ import { Kbd } from '@/components/ui/kbd';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
-import { ACTION_TYPES, MEDIA_LABELS, prettyKeys, summary } from '@/lib/actionMeta';
+import { ACTION_TYPES, MEDIA_LABELS, prettyKeys, summary, TIMER_OPS } from '@/lib/actionMeta';
 import { cn } from '@/lib/utils';
 import { isValidCombo, MEDIA_CODES } from '@/model/keys';
-import type { Action, MediaCode, SimpleAction, Step } from '@/model/types';
+import type { Action, MediaCode, SimpleAction, Step, TimerOp } from '@/model/types';
 import { LIMITS } from '@/model/validate';
 import { setUsePrimary, useStore } from '@/store';
 
@@ -35,6 +35,7 @@ function blank(type: string): AnyAction {
     case 'media': return { type: 'media', code: 'PLAY_PAUSE' };
     case 'mouse': return { type: 'mouse', scroll: -1 };
     case 'profile': return { type: 'profile', target: 'next' };
+    case 'timer': return { type: 'timer', op: 'toggle' };
     case 'delay': return { type: 'delay', ms: 100 };
     default: return { type: 'none' };
   }
@@ -118,6 +119,8 @@ export function ActionForm({ action, onChange, inSeq }: Props) {
       {a.type === 'mouse' && <MouseFields a={a} onChange={onChange} />}
 
       {a.type === 'profile' && <ProfileTarget value={a.target} onChange={(target) => onChange({ type: 'profile', target })} />}
+
+      {a.type === 'timer' && <TimerFields a={a} onChange={onChange} />}
 
       {a.type === 'delay' && (
         <div className="flex items-center gap-2">
@@ -248,6 +251,52 @@ function SeqFields({ steps, onChange }: { steps: Step[]; onChange: (s: Step[]) =
       <Button variant="outline" size="sm" disabled={steps.length >= LIMITS.maxSeqLen} onClick={() => onChange([...steps, { type: 'keys', keys: '' }])}>
         <Plus /> Aggiungi passo <span className="tabular text-muted-foreground">({steps.length}/{LIMITS.maxSeqLen})</span>
       </Button>
+    </div>
+  );
+}
+
+/** What a timer key does: the operation, and (for start/toggle) which timer: the pad's choice, pomodoro or a length. */
+function TimerFields({ a, onChange }: { a: Extract<SimpleAction, { type: 'timer' }>; onChange: (a: AnyAction) => void }) {
+  const mode = a.mode ? 'pomodoro' : a.seconds !== undefined ? 'countdown' : 'preset';
+  const starts = a.op === 'toggle' || a.op === 'start';
+  const setMode = (m: string) => {
+    if (m === 'pomodoro') onChange({ type: 'timer', op: a.op, mode: 'pomodoro' });
+    else if (m === 'countdown') onChange({ type: 'timer', op: a.op, seconds: a.seconds ?? 300 });
+    else onChange({ type: 'timer', op: a.op });
+  };
+  const minutes = Math.round((a.seconds ?? 300) / 60);
+  return (
+    <div className="flex flex-col gap-3">
+      <Select value={a.op} onValueChange={(op) => onChange({ ...a, op: op as TimerOp })}>
+        <SelectTrigger aria-label="Operazione sul timer"><SelectValue /></SelectTrigger>
+        <SelectContent>
+          {Object.entries(TIMER_OPS).map(([op, label]) => <SelectItem key={op} value={op}>{label}</SelectItem>)}
+        </SelectContent>
+      </Select>
+      {starts && (
+        <>
+          <Select value={mode} onValueChange={setMode}>
+            <SelectTrigger aria-label="Che timer avviare"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="preset">Quello scelto sul pad</SelectItem>
+              <SelectItem value="pomodoro">Pomodoro (25 / 5 min)</SelectItem>
+              <SelectItem value="countdown">Conto alla rovescia…</SelectItem>
+            </SelectContent>
+          </Select>
+          {mode === 'countdown' && (
+            <div className="flex items-center gap-2">
+              <Input
+                type="number" min={1} max={720} value={minutes} className="w-28 tabular" aria-label="Durata in minuti"
+                onChange={(e) => onChange({ type: 'timer', op: a.op, seconds: Math.max(1, Math.min(720, Number(e.target.value) || 1)) * 60 })}
+              />
+              <span className="text-sm text-muted-foreground">minuti</span>
+            </div>
+          )}
+        </>
+      )}
+      <p className="text-xs text-muted-foreground">
+        Il tempo corre sul pad, anche a computer bloccato. Per scegliere il timer a mano: menu del pad → Timer.
+      </p>
     </div>
   );
 }
