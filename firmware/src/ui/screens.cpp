@@ -27,7 +27,7 @@ constexpr uint32_t kColorBad  = 0xE5484D;
 // Standby logo: kept very dark on purpose (the backlight cannot be switched off, so a bright picture would glow).
 constexpr uint32_t    kColorLogo     = 0x262626;
 constexpr uint32_t    kColorLogoHigh = 0x3C3C3C;
-constexpr const char* kLogoText      = "MACROPAD";
+constexpr const char* kLogoText      = "ULTRAPAD";
 constexpr uint32_t    kToastMs       = 700;
 constexpr int         kRingWidth     = 7;
 

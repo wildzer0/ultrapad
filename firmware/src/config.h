@@ -84,7 +84,7 @@ constexpr bool kLcdSelfTest = false;
 constexpr bool kEncoderButtonSelectsProfile = false;  // display fitted: full gestures (selector, menu)
 
 /** Blink the on-board LED N times when profile N (1-based) becomes active, and at power-up. */
-constexpr bool     kProfileBlinkEnabled = true;
+constexpr bool     kProfileBlinkEnabled = false;
 constexpr uint32_t kProfileBlinkOnMs    = 120;
 constexpr uint32_t kProfileBlinkOffMs   = 220;
 
