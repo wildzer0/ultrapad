@@ -42,7 +42,8 @@ uint8_t backlight_for(const UiSnapshot& snapshot) {
     switch (snapshot.power) {
         case Power::Active: return snapshot.brightness;
         case Power::Dim: return static_cast<uint8_t>(snapshot.brightness > 30 ? snapshot.brightness / 6 : 4);
-        default: return 0;
+        default:  // standby: with the logo the panel stays on (it cannot be switched off anyway), else blank it
+            return cfg::kStandbyLogo ? static_cast<uint8_t>(snapshot.brightness > 30 ? snapshot.brightness / 6 : 4) : 0;
     }
 }
 

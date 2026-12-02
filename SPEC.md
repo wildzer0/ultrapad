@@ -105,7 +105,7 @@ Regole per evitare ambiguità (macchina a stati, da coprire con test unitari):
 - Per le azioni `keys`, i tasti restano premuti finché si tiene premuto lo switch fisico. Così Shift+F11 tenuto premuto si comporta come sulla tastiera vera.
 
 ### 3.3 Accensione e riposo
-- Display attenuato dopo 30 s di inattività e spento dopo 2 min (valori configurabili).
+- Display attenuato dopo 30 s di inattività e spento dopo 2 min (valori configurabili). **Il modulo non ha il pin BL, quindi non si spegne davvero**: con `kStandbyLogo` (predefinito se manca il pin BL) lo "spegnimento" disegna un **logo di standby** molto scuro (i 9 tasti con la manopola al centro e il nome) e lascia il pannello acceso. Con un pin BL lo schermo si spegne davvero e il logo non serve.
 - Qualsiasi input riaccende il display, e l'azione viene comunque eseguita.
 - Se il PC sospende l'USB, il display si spegne.
 
@@ -121,12 +121,21 @@ Vincoli: l'area utile per il testo è il quadrato inscritto, circa 170×170 px. 
 | **Conferma azione** | Etichetta dell'azione eseguita per ~700 ms (es. "Step Over") | automatica a ogni azione |
 | **Selettore profili** | Profili disposti su un anello, quello selezionato ingrandito al centro | premi + ruota; esce al rilascio |
 | **Menu** | Voci: Map · Test · Settings · Exit (testi in inglese) | pressione lunga; ruota per scegliere, click per entrare, pressione lunga per tornare indietro |
-| **Mappa** | Griglia 3×3 con le etichette dei tasti; tenendo premuto l'encoder mostra il livello Fn (celle arancioni); in basso la funzione dell'encoder | da menu; **click** per uscire (la pressione lunga non esce: serve a vedere il livello Fn; modifica del 2026-11-29) |
-| **Test** | Premendo un tasto o ruotando l'encoder, mostra etichetta e azione **senza inviarla** al PC (es. "K5 · Step Over · F10") | da menu; pressione lunga per uscire |
-| **Impostazioni** | Sistema operativo (Win/Mac/Linux), layout della tastiera del PC, luminosità, tempi di attenuazione e spegnimento, info firmware | da menu |
+| **Mappa** | Griglia 3×3 come sul pad: ogni cella ha il numero del tasto e la sua etichetta, che si rimpicciolisce o va a capo su due righe per entrare (se non entra, si taglia con "…", mai a metà parola). Con la **pressione lunga** dell'encoder (tenuto premuto) compare il livello Fn (celle arancioni, badge "FN"); in basso la funzione dell'encoder e un promemoria dei gesti | da menu; **click veloce** per tornare al menu (rivisto il 2026-12-02: il livello Fn compare solo dopo la soglia della pressione lunga, non più alla semplice pressione) |
+| **Test** | Premendo un tasto o ruotando l'encoder, mostra etichetta e azione **senza inviarla** al PC (es. "K5 · Step Over · F10"). I testi lunghi si rimpiccioliscono e vanno a capo (stesso criterio della Mappa) | da menu; pressione lunga per uscire |
+| **Impostazioni** | Sistema operativo (Win/Mac/Linux), layout della tastiera del PC, luminosità, tempi di attenuazione e spegnimento, rotazione, stile della Home, **Auto home** (timeout di ritorno alla Home), **Trigger** (`press`/`release`), **Statistics**, aggiornamento firmware, info firmware | da menu |
+| **Statistiche** | 3 pagine (si gira l'encoder): **Time** (sessione corrente, tempo totale acceso, accensioni, tempo di standby), **Usage** (pressioni dei tasti, tasto più usato, scatti e click della manopola, cambi di profilo), **Keys** (mappa di calore dei 9 tasti) | da Impostazioni → Statistics; click o pressione lunga per tornare |
+| **Anteprima (trigger al rilascio)** | Con `release_trigger` attivo, mentre un tasto è premuto la Home è sostituita da etichetta e azione del tasto ("RELEASE TO SEND"); si **annulla ruotando la manopola** ("NOT SENT"); l'azione parte solo al rilascio | automatica |
+| **Standby** | Logo scuro (vedi §3.3) | automatica dopo il tempo di spegnimento o con l'USB sospeso |
 | **Connesso** | Indicatore discreto quando la web app è collegata | automatica |
 
-Etichette: massimo 10 caratteri (8 nella griglia della mappa). Icone: set fisso incluso nel firmware, 19 nomi (`keyboard, bug, play, pause, step-over, step-into, step-out, stop, breakpoint, media, window, code, home, settings, edit, copy, star, volume, terminal`), disegnati con i simboli LVGL (`firmware/src/ui/icons.cpp`), tranne `bug`, `star` e `terminal` che LVGL non ha: sono bitmap 48×48 (maschere di trasparenza, colorate con il colore del profilo) generate da `tools/gen_icons.py` per firmware e web app insieme (`icon_bitmaps.cpp`, `iconBitmaps.ts`). Le icone personalizzate caricate dall'utente restano fuori ambito.
+Etichette: massimo 10 caratteri (la mappa mostra tutti i 10 con il font più piccolo, 10 px). Icone: set fisso incluso nel firmware, 19 nomi (`keyboard, bug, play, pause, step-over, step-into, step-out, stop, breakpoint, media, window, code, home, settings, edit, copy, star, volume, terminal`), disegnati con i simboli LVGL (`firmware/src/ui/icons.cpp`), tranne `bug`, `star` e `terminal` che LVGL non ha: sono bitmap 48×48 (maschere di trasparenza, colorate con il colore del profilo) generate da `tools/gen_icons.py` per firmware e web app insieme (`icon_bitmaps.cpp`, `iconBitmaps.ts`). Le icone personalizzate caricate dall'utente restano fuori ambito.
+
+**Ritorno alla Home** (2026-12-02): qualunque schermata diversa dalla Home torna da sola alla Home dopo `home_timeout_s` secondi senza input (predefinito 30, 0 = mai; non scatta mentre l'encoder è premuto).
+
+**Trigger al rilascio** (2026-12-02, `release_trigger`, predefinito spento): premendo un tasto il display mostra cosa farebbe e l'azione parte solo quando il tasto viene rilasciato; ruotando la manopola mentre il tasto è premuto l'azione viene annullata (rotazione e tasto non fanno nulla). Vale per `tap`, `hold` (l'anteprima passa da tap a hold dopo `hold_ms`) e Fn. Conseguenza: l'azione è un impulso (pressione e rilascio rapidi), quindi un tasto tenuto premuto non resta premuto sul PC come avviene col trigger alla pressione. L'azione della manopola (rotazione, click) non cambia.
+
+**Statistiche** (2026-12-02): `/stats.json` nel file system del pad (accensioni, secondi di accensione, pressioni per tasto, scatti e click della manopola, cambi di profilo). Scritto al massimo ogni 10 minuti e mai durante una macro (le scritture in flash fermano il core LCD e consumano cicli di cancellazione); un'interruzione di corrente fa perdere al più gli ultimi minuti. Non passano dal protocollo seriale (non servono alla web app).
 
 Personalizzazione dal pad e dalla web app: per profilo nome, icona, colore ed etichetta dell'encoder; globali OS, layout, luminosità, tempi di attenuazione e spegnimento, rotazione (0/180) e stile della Home (`icon`, `name`, `icon-large`), tempo della pressione lunga (manopola e tasti) e verso di rotazione (`proto` 2), timeout di ritorno alla Home e trigger al rilascio (`proto` 3).
 

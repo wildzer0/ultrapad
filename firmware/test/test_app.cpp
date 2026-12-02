@@ -223,13 +223,16 @@ static void map_screen_and_fn_layer() {
     sim.app.on_encoder_button(true, sim.now_ms);
     sim.adv(10);
     g_s = sim.snap();
-    CHECK(g_s.map_fn_layer);
+    CHECK(!g_s.map_fn_layer);  // a press alone is not enough: the Fn layer needs the long press
     CHECK(std::strcmp(g_s.map_labels[0], "Continue") == 0);
+    sim.adv(700);
+    g_s = sim.snap();
+    CHECK(g_s.map_fn_layer);
     CHECK(std::strcmp(g_s.map_fn_labels[8], "Next prof") == 0);
-    sim.adv(700);  // long press while on the map: stays on the map
-    sim.app.on_encoder_button(false, sim.now_ms);
+    sim.app.on_encoder_button(false, sim.now_ms);  // released: back to the normal layer, still on the map
     sim.adv(10);
     CHECK(sim.snap().screen == Screen::Map);
+    CHECK(!sim.snap().map_fn_layer);
     sim.click();
     CHECK(sim.snap().screen == Screen::Menu);
 }
@@ -281,7 +284,7 @@ static void settings_screen_hides_brightness_and_dim_without_backlight_pin() {
     sim.rotate(+1);
     sim.click();  // Settings
     const UiSnapshot snapshot = sim.snap();
-    CHECK_EQ(snapshot.settings_count, cfg::kLcdHasBacklightPin ? 9 : 7);
+    CHECK_EQ(snapshot.settings_count, cfg::kLcdHasBacklightPin ? 12 : 10);
     for (int row = 0; row < snapshot.settings_count; ++row) {
         CHECK(std::strncmp(snapshot.settings_text[row], "Bright", 6) != 0 || cfg::kLcdHasBacklightPin);
         CHECK(std::strncmp(snapshot.settings_text[row], "Dim", 3) != 0 || cfg::kLcdHasBacklightPin);
@@ -388,6 +391,147 @@ static void text_macro_defers_profile_switch() {
     CHECK(std::strcmp(sim.app.active_profile().id, "editing") != 0);
 }
 
+// Trigger at release: the key only shows a preview while it is down and fires when it is released.
+static void release_trigger_fires_at_release() {
+    Sim sim("vscode-debug", R"(,"release_trigger":true)");
+    sim.app.on_key(2, true, sim.now_ms);  // K3 "Into" = F11
+    sim.adv(100);
+    g_s = sim.snap();
+    CHECK_EQ(g_s.preview, 1);
+    CHECK(std::strstr(g_s.preview_line1, "Into") != nullptr);
+    CHECK(std::strcmp(g_s.preview_line2, "F11") == 0);
+    CHECK_EQ(sim.sink.presses(), 0u);  // nothing sent while the key is held
+    sim.app.on_key(2, false, sim.now_ms);
+    sim.adv(60);
+    CHECK_EQ(sim.sink.presses(), 1u);
+    CHECK_EQ(sim.snap().preview, 0);
+    CHECK_EQ(sim.app.stats().key_presses[2], 1u);
+}
+
+// Turning the knob while a key is held cancels it: nothing is sent, not even by the knob itself.
+static void release_trigger_can_be_cancelled_with_the_knob() {
+    Sim sim("vscode-debug", R"(,"release_trigger":true)");
+    sim.app.on_key(2, true, sim.now_ms);
+    sim.adv(100);
+    sim.rotate(+1);
+    CHECK_EQ(sim.snap().preview, 2);
+    CHECK(std::strcmp(sim.snap().preview_line1, "Cancelled") == 0);
+    sim.app.on_key(2, false, sim.now_ms);
+    sim.adv(100);
+    CHECK_EQ(sim.sink.presses(), 0u);
+    CHECK_EQ(sim.snap().preview, 0);
+    sim.key(2);  // the next press works again
+    CHECK_EQ(sim.sink.presses(), 1u);
+}
+
+// A key with a `hold` action previews the tap, then the hold, and fires the one it ends up being.
+static void release_trigger_with_hold_action() {
+    Sim sim("vscode-debug", R"(,"release_trigger":true)");
+    int hold_key = -1;
+    for (int key_index = 0; key_index < cfg::kKeyCount; ++key_index)
+        if (sim.app.active_profile().keys[key_index].hold.type != ActionType::None) hold_key = key_index;
+    CHECK(hold_key >= 0);
+    if (hold_key < 0) return;
+    sim.app.on_key(static_cast<uint8_t>(hold_key), true, sim.now_ms);
+    sim.adv(100);
+    CHECK_EQ(sim.snap().preview, 1);
+    CHECK(std::strstr(sim.snap().preview_line1, "(hold)") == nullptr);  // still a tap
+    sim.adv(500);
+    CHECK(std::strstr(sim.snap().preview_line1, "(hold)") != nullptr);  // now a hold
+    CHECK_EQ(sim.sink.presses(), 0u);
+    sim.app.on_key(static_cast<uint8_t>(hold_key), false, sim.now_ms);
+    sim.adv(60);
+    CHECK_EQ(sim.sink.presses(), 1u);
+}
+
+// Switching the setting off while a key is held drops the preview.
+static void release_trigger_off_sends_on_press() {
+    Sim sim;  // default: off
+    sim.app.on_key(2, true, sim.now_ms);
+    sim.adv(10);
+    CHECK_EQ(sim.snap().preview, 0);
+    CHECK_EQ(sim.sink.presses(), 1u);  // sent at once, as always
+    sim.app.on_key(2, false, sim.now_ms);
+    sim.adv(30);
+}
+
+static void other_screens_return_home_after_the_timeout() {
+    Sim sim("vscode-debug", R"(,"home_timeout_s":5)");
+    sim.long_press();
+    CHECK(sim.snap().screen == Screen::Menu);
+    sim.adv(4000);
+    CHECK(sim.snap().screen == Screen::Menu);
+    sim.rotate(+1);  // input restarts the countdown
+    sim.adv(4000);
+    CHECK(sim.snap().screen == Screen::Menu);
+    sim.adv(1500);
+    CHECK(sim.snap().screen == Screen::Home);
+
+    Sim never("vscode-debug", R"(,"home_timeout_s":0)");
+    never.long_press();
+    never.adv(600000);
+    CHECK(never.snap().screen == Screen::Menu);
+}
+
+static void statistics_screen_counts_and_pages() {
+    Sim sim;
+    sim.key(0);
+    sim.key(0);
+    sim.key(2);
+    sim.rotate(+1);
+    sim.click();
+    sim.adv(5000);
+    CHECK_EQ(sim.app.stats().key_presses[0], 2u);
+    CHECK_EQ(sim.app.stats().key_presses[2], 1u);
+    CHECK(sim.app.stats().knob_steps >= 1u);
+    CHECK_EQ(sim.app.stats().boots, 1u);
+    CHECK(sim.app.stats().powered_s >= 5u);
+
+    sim.long_press();
+    sim.rotate(+1);
+    sim.rotate(+1);
+    sim.click();  // Settings
+    uint8_t row = 0;
+    for (int step = 0; step < kSettingsRows && std::strcmp(sim.snap().settings_text[row], "Statistics") != 0; ++step) {
+        sim.rotate(+1);
+        row = sim.snap().settings_row;
+    }
+    CHECK(std::strcmp(sim.snap().settings_text[row], "Statistics") == 0);
+    sim.click();
+    g_s = sim.snap();
+    CHECK(g_s.screen == Screen::Stats);
+    CHECK(std::strcmp(g_s.stats_title, "Time") == 0);
+    CHECK(std::strcmp(g_s.stats_label[1], "Total on") == 0);
+    sim.rotate(+1);
+    g_s = sim.snap();
+    CHECK(std::strcmp(g_s.stats_title, "Usage") == 0);
+    CHECK(std::strcmp(g_s.stats_value[0], "3") == 0);       // key presses
+    CHECK(std::strncmp(g_s.stats_value[1], "K1", 2) == 0);  // busiest key
+    sim.rotate(+1);
+    g_s = sim.snap();
+    CHECK(std::strcmp(g_s.stats_title, "Keys") == 0);
+    CHECK_EQ(g_s.stats_heat[0], 100);
+    CHECK_EQ(g_s.stats_heat[2], 50);
+    sim.click();  // back to the settings
+    CHECK(sim.snap().screen == Screen::Settings);
+}
+
+// The statistics are written to flash rarely (every 10 minutes), never on every press.
+static void statistics_are_saved_rarely() {
+    Sim sim;
+    sim.key(0);
+    sim.adv(60000);
+    CHECK(sim.storage.files.count("/stats.json") == 0);
+    sim.adv(600000);
+    CHECK(sim.storage.files.count("/stats.json") == 1);
+    CHECK(sim.storage.files["/stats.json"].find("\"boots\":1") != std::string::npos);
+    Sim again;  // a new boot reads them back and counts itself
+    again.storage.files["/stats.json"] = sim.storage.files["/stats.json"];
+    again.app.init(again.now_ms);
+    CHECK_EQ(again.app.stats().boots, 2u);
+    CHECK_EQ(again.app.stats().key_presses[0], 1u);
+}
+
 int main() {
     boot_state();
     key_sends_hid_and_releases();
@@ -399,6 +543,13 @@ int main() {
     encoder_button_switches_profiles();
     menu_test_screen_sends_nothing();
     map_screen_and_fn_layer();
+    release_trigger_fires_at_release();
+    release_trigger_can_be_cancelled_with_the_knob();
+    release_trigger_with_hold_action();
+    release_trigger_off_sends_on_press();
+    other_screens_return_home_after_the_timeout();
+    statistics_screen_counts_and_pages();
+    statistics_are_saved_rarely();
     settings_edit_changes_os_and_primary();
     update_firmware_needs_two_clicks();
     settings_screen_hides_brightness_and_dim_without_backlight_pin();

@@ -15,11 +15,13 @@
 
 #include "storage/profile.h"
 
-enum class Screen : uint8_t { Home, Selector, Menu, Map, Test, Settings };
+enum class Screen : uint8_t { Home, Selector, Menu, Map, Test, Settings, Stats };
 enum class Power : uint8_t { Active, Dim, Off };
 
-constexpr uint8_t kMenuItems    = 4;  ///< Map, Test, Settings, Exit
-constexpr uint8_t kSettingsRows = 9;  ///< most rows the settings screen can have, see App::SettingsItem
+constexpr uint8_t kMenuItems    = 4;   ///< Map, Test, Settings, Exit
+constexpr uint8_t kSettingsRows = 12;  ///< most rows the settings screen can have, see App::SettingsItem
+constexpr uint8_t kStatsPages   = 3;   ///< Time, Usage, Keys (heat map)
+constexpr uint8_t kStatsRows    = 5;   ///< label/value rows of a text page
 
 struct UiSnapshot {
     Screen   screen      = Screen::Home;
@@ -60,6 +62,19 @@ struct UiSnapshot {
     bool map_fn_layer                                         = false;
 
     // Test screen: two lines, e.g. "K5 - Step Over" / "F10"
-    char test_line1[28] = {};
-    char test_line2[28] = {};
+    char test_line1[40] = {};
+    char test_line2[40] = {};
+
+    // "Trigger at release" preview, drawn over Home while a key is held: 0 = none, 1 = release to fire, 2 = cancelled
+    uint8_t preview           = 0;
+    char    preview_line1[28] = {};
+    char    preview_line2[40] = {};
+
+    // Statistics screen: a page of label/value rows, or (page 2) the use of each key as 0..100
+    uint8_t stats_page                         = 0;
+    char    stats_title[12]                    = {};
+    char    stats_label[kStatsRows][14]        = {};
+    char    stats_value[kStatsRows][14]        = {};
+    uint8_t stats_heat[cfg::kKeyCount]         = {};
+    char    stats_heat_text[cfg::kKeyCount][8] = {};
 };

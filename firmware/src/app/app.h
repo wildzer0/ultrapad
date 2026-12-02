@@ -29,6 +29,7 @@
 #include "protocol/protocol.h"
 #include "storage/profile_store.h"
 #include "storage/settings.h"
+#include "storage/stats.h"
 
 class App : public ExecHost, public ProtocolHost {
 public:
@@ -71,6 +72,7 @@ public:
 
     // --- testing / inspection ------------------------------------------------------------------
     const Settings& settings() const { return settings_; }
+    const Stats&    stats() const { return stats_; }
     const Profile&  active_profile() const { return active_; }
     /** Rotation direction swap (a setting, so it can be changed without recompiling). Core 0 only. */
     bool encoder_invert() const { return settings_.encoder_invert; }
@@ -104,6 +106,7 @@ private:
     void dispatch_settings(const GestureEvent& gesture);
     void dispatch_test(const GestureEvent& gesture);
     void dispatch_map(const GestureEvent& gesture);
+    void dispatch_stats(const GestureEvent& gesture);
 
     const Action& key_action(uint8_t key, KeySlot slot) const;
     const Action& enc_action(EncSlot slot) const;
@@ -116,17 +119,44 @@ private:
     void push_event(const HostEvent& host_event);
     void go(Screen screen);
     /** What each row of the on-device settings screen shows (the rows actually present depend on the hardware). */
-    enum class SettingsItem : uint8_t { Os, Layout, Brightness, Dim, Off, Rotation, Home, UpdateFirmware, Info };
+    enum class SettingsItem : uint8_t {
+        Os,
+        Layout,
+        Brightness,
+        Dim,
+        Off,
+        Rotation,
+        Home,
+        HomeTimeout,
+        ReleaseTrigger,
+        Stats,
+        UpdateFirmware,
+        Info
+    };
     SettingsItem settings_item(uint8_t row) const;
     uint8_t      settings_row_count() const;
     void         settings_row_text(uint8_t row, char* out, size_t cap) const;
     void         settings_edit(uint8_t row, int8_t dir);
     void         update_power(uint32_t now_ms);
-    void         refresh_snapshot();
-    void         publish();
+    void         update_home_timeout(uint32_t now_ms);
+    void         update_stats(uint32_t now_ms);
+    void         fill_stats_page();
+
+    // "Trigger at release" (settings.release_trigger): a key press only arms its action and shows a preview;
+    // the action runs when the key is released, unless the knob was turned meanwhile (cancel).
+    void arm_key(uint8_t key, KeySlot slot);
+    void finish_key(uint8_t key, uint32_t now_ms);
+    void cancel_armed_keys();
+    void clear_armed_keys();
+    void refresh_preview();
+    void count_key(uint8_t key);
+    bool any_armed() const;
+    void refresh_snapshot();
+    void publish();
 
     Storage&     fs_;
     Settings     settings_;
+    Stats        stats_;
     ProfileStore store_;
     Profile      active_;
     int          active_index_        = 0;
@@ -145,6 +175,18 @@ private:
     bool     confirm_update_       = false;
     uint32_t last_input_ms_        = 0;
     uint32_t settings_dirty_since_ = 0;
+    bool     map_fn_               = false;  ///< Map screen: knob held long enough to show the Fn layer
+    bool     booted_               = false;  ///< set at the end of init(): profile switches count from then on
+    uint32_t boot_ms_              = 0;
+    uint32_t stats_second_ms_      = 0;  ///< time of the last whole second added to the powered time
+    uint32_t stats_saved_ms_       = 0;
+
+    struct ArmedKey {
+        bool    armed     = false;  ///< pressed, waiting for the release
+        bool    cancelled = false;  ///< the knob was turned: do nothing at release
+        KeySlot slot      = KeySlot::Tap;
+    };
+    ArmedKey armed_[cfg::kKeyCount];
 
     // Deferred profile switch (applied when no macro is running).
     bool          pending_reload_                 = false;

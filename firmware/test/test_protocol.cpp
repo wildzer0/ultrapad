@@ -53,7 +53,7 @@ static void info_and_list() {
     Rig               rig;
     const std::string info = rig.ask(R"({"id":1,"cmd":"info"})");
     CHECK(has(info, R"("id":1,"ok":true)"));
-    CHECK(has(info, R"("proto":2)"));
+    CHECK(has(info, R"("proto":3)"));
     CHECK(has(info, R"("icons":[)"));
     const std::string list = rig.ask(R"({"id":2,"cmd":"list"})");
     CHECK(has(list, R"("id":"vscode-debug")"));
@@ -97,6 +97,19 @@ static void delete_and_order() {
     ids += "]";
     CHECK(has(rig.ask(R"({"id":4,"cmd":"order","ids":)" + ids + "}"), R"("ok":true)"));
     CHECK(has(rig.ask(R"({"id":5,"cmd":"order","ids":["media"]})"), R"("ok":false)"));
+}
+
+static void release_trigger_and_home_timeout_settings() {
+    Rig rig;
+    CHECK(has(rig.ask(R"({"id":1,"cmd":"get_settings"})"), R"("home_timeout_s":30)"));
+    CHECK(has(rig.ask(R"({"id":1,"cmd":"get_settings"})"), R"("release_trigger":false)"));
+    CHECK(has(rig.ask(R"({"id":2,"cmd":"set_settings","settings":{"home_timeout_s":45,"release_trigger":true}})"),
+              R"("ok":true)"));
+    CHECK_EQ(rig.settings.home_timeout_s, 45);
+    CHECK(rig.settings.release_trigger);
+    CHECK(has(rig.ask(R"({"id":3,"cmd":"set_settings","settings":{"home_timeout_s":4000}})"), R"("ok":false)"));
+    CHECK(has(rig.ask(R"({"id":4,"cmd":"set_settings","settings":{"release_trigger":"yes"}})"), R"("ok":false)"));
+    CHECK_EQ(rig.settings.home_timeout_s, 45);  // a rejected update changes nothing
 }
 
 static void settings_commands() {
@@ -155,6 +168,7 @@ int main() {
     get_returns_the_stored_profile();
     put_valid_and_invalid();
     delete_and_order();
+    release_trigger_and_home_timeout_settings();
     settings_commands();
     activate_test_bootloader_reset();
     malformed_requests();

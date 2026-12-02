@@ -23,9 +23,20 @@ constexpr uint32_t kColorDim  = 0x7A7A7A;
 constexpr uint32_t kColorCell = 0x1C1C1C;
 constexpr uint32_t kColorOk   = 0x2EB67D;
 constexpr uint32_t kColorWarn = 0xF2A93B;
-constexpr uint32_t kToastMs   = 700;
-constexpr int      kRingWidth = 7;
+constexpr uint32_t kColorBad  = 0xE5484D;
+// Standby logo: kept very dark on purpose (the backlight cannot be switched off, so a bright picture would glow).
+constexpr uint32_t    kColorLogo     = 0x262626;
+constexpr uint32_t    kColorLogoHigh = 0x3C3C3C;
+constexpr const char* kLogoText      = "MACROPAD";
+constexpr uint32_t    kToastMs       = 700;
+constexpr int         kRingWidth     = 7;
 
+const lv_font_t* font_tiny() {
+    return &lv_font_montserrat_10;
+}
+const lv_font_t* font_mini() {
+    return &lv_font_montserrat_12;
+}
 const lv_font_t* font_small() {
     return &lv_font_montserrat_14;
 }
@@ -60,6 +71,79 @@ lv_obj_t* make_label(lv_obj_t* parent, const char* text, const lv_font_t* font, 
     return label;
 }
 
+// Width in pixels of the longest word of `text` (words are separated by spaces).
+int32_t widest_word(const char* text, const lv_font_t* font) {
+    int32_t widest = 0;
+    char    word[40];
+    size_t  length = 0;
+    for (const char* cursor = text;; ++cursor) {
+        if (*cursor == ' ' || *cursor == '\0') {
+            if (length > 0) {
+                word[length] = '\0';
+                lv_point_t size;
+                lv_text_get_size(&size, word, font, 0, 0, LV_COORD_MAX, LV_TEXT_FLAG_NONE);
+                if (size.x > widest) widest = size.x;
+            }
+            length = 0;
+            if (*cursor == '\0') break;
+        } else if (length + 1 < sizeof(word)) {
+            word[length++] = *cursor;
+        }
+    }
+    return widest;
+}
+
+// Put `text` in a box of box_width x box_height centred at (x, y), in the biggest of `fonts` (biggest first) that fits:
+// (a bigger font on two lines beats a smaller one on one line); never splitting a word; if nothing fits, the
+// smallest font cut with "...".
+// This is what keeps long labels, names and descriptions inside the round screen.
+lv_obj_t* make_fit_label(lv_obj_t* parent, const char* text, const lv_font_t* const* fonts, int font_count,
+                         uint32_t color, int x, int y, int box_width, int box_height, bool allow_wrap = true) {
+    const lv_font_t* chosen = nullptr;
+    bool             wrap   = false;
+    for (int font_index = 0; font_index < font_count && !chosen; ++font_index) {
+        lv_point_t size;
+        lv_text_get_size(&size, text, fonts[font_index], 0, 0, LV_COORD_MAX, LV_TEXT_FLAG_NONE);
+        if (size.x <= box_width) {
+            chosen = fonts[font_index];  // fits on one line
+            break;
+        }
+        if (!allow_wrap) continue;
+        lv_text_get_size(&size, text, fonts[font_index], 0, 0, box_width, LV_TEXT_FLAG_NONE);
+        if (size.y <= box_height && widest_word(text, fonts[font_index]) <= box_width) {
+            chosen = fonts[font_index];  // fits on several lines
+            wrap   = true;
+        }
+    }
+    const bool truncated_text = chosen == nullptr;
+    if (truncated_text) chosen = fonts[font_count - 1];
+
+    lv_obj_t* label = lv_label_create(parent);
+    lv_label_set_text(label, text);
+    lv_obj_set_style_text_font(label, chosen, 0);
+    lv_obj_set_style_text_color(label, C(color), 0);
+    lv_obj_set_style_text_align(label, LV_TEXT_ALIGN_CENTER, 0);
+    lv_obj_set_width(label, box_width);
+    if (truncated_text) {
+        const int line_height = lv_font_get_line_height(chosen);
+        int       lines       = allow_wrap ? box_height / line_height : 1;
+        if (widest_word(text, chosen) > box_width) lines = 1;  // a word that cannot fit: cut it, never split it
+        if (lines < 1) lines = 1;
+        lv_label_set_long_mode(label, LV_LABEL_LONG_MODE_DOTS);
+        lv_obj_set_height(label, lines * line_height);
+    } else {
+        lv_label_set_long_mode(label, wrap ? LV_LABEL_LONG_MODE_WRAP : LV_LABEL_LONG_MODE_CLIP);
+    }
+    lv_obj_align(label, LV_ALIGN_CENTER, x, y);
+    return label;
+}
+
+template <size_t N>
+lv_obj_t* make_fit_label(lv_obj_t* parent, const char* text, const lv_font_t* const (&fonts)[N], uint32_t color, int x,
+                         int y, int box_width, int box_height, bool allow_wrap = true) {
+    return make_fit_label(parent, text, fonts, static_cast<int>(N), color, x, y, box_width, box_height, allow_wrap);
+}
+
 // A profile icon about `size_px` tall: a bitmap (recoloured) when the icon has one, otherwise a font glyph.
 // Glyph sizes are the three fonts we have (20, 28, 40 px); anything bigger scales the 40 px glyph.
 lv_obj_t* make_icon(lv_obj_t* parent, uint8_t icon, uint32_t color, int size_px, int x, int y) {
@@ -91,29 +175,16 @@ lv_obj_t* make_box(lv_obj_t* parent, int width, int height, uint32_t background,
     return box;
 }
 
-void make_ring(lv_obj_t* parent, uint32_t color) {
+void make_ring(lv_obj_t* parent, uint32_t color, int width = kRingWidth) {
     lv_obj_t* ring = lv_obj_create(parent);
     lv_obj_remove_style_all(ring);
     lv_obj_set_size(ring, 240, 240);
     lv_obj_set_style_radius(ring, LV_RADIUS_CIRCLE, 0);
-    lv_obj_set_style_border_width(ring, kRingWidth, 0);
+    lv_obj_set_style_border_width(ring, width, 0);
     lv_obj_set_style_border_color(ring, C(color), 0);
     lv_obj_set_style_border_opa(ring, LV_OPA_COVER, 0);
     lv_obj_remove_flag(ring, LV_OBJ_FLAG_SCROLLABLE);
     lv_obj_align(ring, LV_ALIGN_CENTER, 0, 0);
-}
-
-/** Copy at most `n` bytes without cutting a UTF-8 character in half. */
-void truncated(char* dst, size_t cap, const char* src, size_t length) {
-    size_t len = std::strlen(src);
-    if (len > length) {
-        len = length;
-        while (len > 0 && (static_cast<unsigned char>(src[len]) & 0xC0) == 0x80)
-            --len;
-    }
-    if (len >= cap) len = cap - 1;
-    std::memcpy(dst, src, len);
-    dst[len] = '\0';
 }
 
 void status_dots(lv_obj_t* parent, const UiSnapshot& snapshot) {
@@ -125,7 +196,29 @@ void status_dots(lv_obj_t* parent, const UiSnapshot& snapshot) {
 
 // Each build_* function draws one screen from the snapshot. To ADD a screen: a Screen enum value
 // (ui_snapshot.h), a build_ function here, a case in Ui::render(), and App::go()/dispatch for it.
+
+// "Trigger at release": while a key is held the display says what it will do (or that it was cancelled).
+void build_preview(lv_obj_t* root, const UiSnapshot& snapshot) {
+    const bool     cancelled = snapshot.preview == 2;
+    const uint32_t accent    = cancelled ? kColorBad : snapshot.color;
+    make_ring(root, accent);
+    make_label(root, cancelled ? "NOT SENT" : "RELEASE TO SEND", font_mini(), kColorDim, 0, -70);
+    const lv_font_t* const title_fonts[] = {font_large(), font_medium(), font_small()};
+    make_fit_label(root, snapshot.preview_line1, title_fonts, kColorText, 0, -34, 170, 40);
+    if (!cancelled) {
+        const lv_font_t* const action_fonts[] = {font_large(), font_medium(), font_small(), font_mini()};
+        make_fit_label(root, snapshot.preview_line2, action_fonts, accent, 0, 22, 170, 64);
+        make_label(root, "turn the knob to cancel", font_mini(), kColorDim, 0, 78, 150);
+    } else {
+        make_label(root, "release the key", font_small(), kColorDim, 0, 22, 150);
+    }
+}
+
 void build_home(lv_obj_t* root, const UiSnapshot& snapshot, bool toast) {
+    if (snapshot.preview) {
+        build_preview(root, snapshot);
+        return;
+    }
     make_ring(root, snapshot.color);
     status_dots(root, snapshot);
     const bool show_icon = snapshot.home_style != 1;
@@ -135,15 +228,15 @@ void build_home(lv_obj_t* root, const UiSnapshot& snapshot, bool toast) {
                   snapshot.home_style == 2 ? 0 : -28);
     }
     if (show_name) {
-        const bool long_name = std::strlen(snapshot.name) > 10;
-        make_label(root, snapshot.name, long_name ? font_medium() : font_large(), kColorText, 0, show_icon ? 24 : 0,
-                   170);
+        const lv_font_t* const name_fonts[] = {font_large(), font_medium(), font_small(), font_mini()};
+        make_fit_label(root, snapshot.name, name_fonts, kColorText, 0, show_icon ? 24 : 0, 170, show_icon ? 50 : 90);
     }
     if (snapshot.enc_label[0] && snapshot.home_style == 0)
-        make_label(root, snapshot.enc_label, font_small(), kColorDim, 0, 62);
+        make_label(root, snapshot.enc_label, font_small(), kColorDim, 0, 62, 150);
     if (toast && snapshot.toast[0]) {
-        lv_obj_t* box = make_box(root, 170, 34, snapshot.color, 17, 0, 82);
-        make_label(box, snapshot.toast, font_medium(), kColorBg, 0, 0, 160);
+        lv_obj_t*              box           = make_box(root, 144, 32, snapshot.color, 16, 0, 76);
+        const lv_font_t* const toast_fonts[] = {font_medium(), font_small(), font_mini()};
+        make_fit_label(box, snapshot.toast, toast_fonts, kColorBg, 0, 0, 132, 28, false);
     }
 }
 
@@ -159,7 +252,8 @@ void build_selector(lv_obj_t* root, const UiSnapshot& snapshot) {
                   sel ? 28 : 20, x, y);
     }
     make_icon(root, snapshot.sel_icons[snapshot.sel_index], snapshot.sel_colors[snapshot.sel_index], 40, 0, -14);
-    make_label(root, snapshot.sel_name, font_medium(), kColorText, 0, 34, 150);
+    const lv_font_t* const name_fonts[] = {font_medium(), font_small(), font_mini()};
+    make_fit_label(root, snapshot.sel_name, name_fonts, kColorText, 0, 34, 130, 40);
 }
 
 void build_menu(lv_obj_t* root, const UiSnapshot& snapshot) {
@@ -177,40 +271,62 @@ void build_settings(lv_obj_t* root, const UiSnapshot& snapshot) {
     make_ring(root, snapshot.color);
     // Window of five rows centred on the selected one.
     int first = static_cast<int>(snapshot.settings_row) - 2;
-    if (first < 0) first = 0;
     if (first > snapshot.settings_count - 5) first = snapshot.settings_count - 5;
-    for (int window_row = 0; window_row < 5; ++window_row) {
+    if (first < 0) first = 0;
+    for (int window_row = 0; window_row < 5 && first + window_row < snapshot.settings_count; ++window_row) {
         const int  row = first + window_row;
         const bool sel = row == snapshot.settings_row;
-        char       text[40];
+        char       text[44];
         if (sel && snapshot.settings_editing)
             std::snprintf(text, sizeof(text), "< %s >", snapshot.settings_text[row]);
         else
             std::snprintf(text, sizeof(text), "%s%s", sel ? "> " : "", snapshot.settings_text[row]);
-        make_label(root, text, font_medium(),
-                   sel ? (snapshot.settings_editing ? kColorWarn : snapshot.color) : kColorDim, 0,
-                   -64 + window_row * 32, 170);
+        const lv_font_t* const row_fonts[] = {font_medium(), font_small(), font_mini()};
+        make_fit_label(root, text, row_fonts,
+                       sel ? (snapshot.settings_editing ? kColorWarn : snapshot.color) : kColorDim, 0,
+                       -64 + window_row * 32, 170, 24, false);
     }
 }
 
+// Map: the 3x3 pad as it is on the desk. Each cell has the key number (small, top-left) and its label, which shrinks
+// or wraps onto two lines to fit. A long press of the knob shows the Fn layer (orange) for as long as it is held.
 void build_map(lv_obj_t* root, const UiSnapshot& snapshot) {
-    make_ring(root, snapshot.map_fn_layer ? kColorWarn : snapshot.color);
-    constexpr int kCell = 54, kGap = 4;
+    const bool     fn_layer = snapshot.map_fn_layer;
+    const uint32_t accent   = fn_layer ? kColorWarn : snapshot.color;
+    make_ring(root, accent, 3);  // thin: the cells reach the edge of the circle
+    constexpr int kCellWidth = 60, kCellHeight = 46, kGap = 3;
     for (int row = 0; row < 3; ++row) {
         for (int column = 0; column < 3; ++column) {
-            const int key_index = row * 3 + column;
-            const int x         = (column - 1) * (kCell + kGap);
-            const int y         = (row - 1) * (kCell + kGap) - 8;
-            lv_obj_t* cell = make_box(root, kCell, kCell, snapshot.map_fn_layer ? kColorWarn : kColorCell, 8, x, y);
-            char      text[12];
-            truncated(text, sizeof(text),
-                      snapshot.map_fn_layer ? snapshot.map_fn_labels[key_index] : snapshot.map_labels[key_index], 8);
-            make_label(cell, text, font_small(), snapshot.map_fn_layer ? kColorBg : kColorText, 0, 0, kCell - 4);
+            const int   key_index = row * 3 + column;
+            const int   x         = (column - 1) * (kCellWidth + kGap);
+            const int   y         = (row - 1) * (kCellHeight + kGap);
+            lv_obj_t*   cell  = make_box(root, kCellWidth, kCellHeight, fn_layer ? kColorWarn : kColorCell, 9, x, y);
+            const char* label = fn_layer ? snapshot.map_fn_labels[key_index] : snapshot.map_labels[key_index];
+            const bool  empty = label[0] == '\0' || std::strcmp(label, "-") == 0;
+            char        number[4];
+            std::snprintf(number, sizeof(number), "%d", key_index + 1);
+            make_label(cell, number, font_tiny(), fn_layer ? 0x6B4A10 : 0x5A5A5A, -21, -14);
+            const lv_font_t* const label_fonts[] = {font_small(), font_mini(), font_tiny()};
+            make_fit_label(cell, empty ? "-" : label, label_fonts,
+                           fn_layer ? kColorBg : (empty ? kColorDim : kColorText), 0, 5, kCellWidth - 2, 32);
         }
     }
-    make_label(root, snapshot.enc_label, font_small(), kColorDim, 0, 98, 120);
+    if (fn_layer) {
+        lv_obj_t* badge = make_box(root, 40, 18, kColorWarn, 9, 0, -90);
+        make_label(badge, "FN", font_small(), kColorBg, 0, 0);
+        make_label(root, "release to go back", font_tiny(), kColorDim, 0, 99);
+    } else {
+        make_label(root, "MAP", font_mini(), kColorDim, 0, -90);
+        make_label(root, "hold: Fn   click: back", font_tiny(), kColorDim, 0, 99);
+    }
+    if (snapshot.enc_label[0]) {
+        char text[24];
+        std::snprintf(text, sizeof(text), "knob: %s", snapshot.enc_label);
+        make_label(root, text, font_mini(), kColorDim, 0, 85, 150);
+    }
 }
 
+// Test: what a key or the knob WOULD do. Long descriptions shrink and wrap instead of running off the screen.
 void build_test(lv_obj_t* root, const UiSnapshot& snapshot) {
     make_ring(root, kColorWarn);
     if (!snapshot.test_line1[0]) {
@@ -219,8 +335,71 @@ void build_test(lv_obj_t* root, const UiSnapshot& snapshot) {
         make_label(root, "Hold knob: exit", font_small(), kColorDim, 0, 44, 160);
         return;
     }
-    make_label(root, snapshot.test_line1, font_medium(), kColorText, 0, -22, 170);
-    make_label(root, snapshot.test_line2, font_large(), kColorWarn, 0, 22, 170);
+    const lv_font_t* const title_fonts[]  = {font_medium(), font_small(), font_mini()};
+    const lv_font_t* const action_fonts[] = {font_large(), font_medium(), font_small(), font_mini()};
+    make_fit_label(root, snapshot.test_line1, title_fonts, kColorText, 0, -40, 184, 44);
+    make_fit_label(root, snapshot.test_line2, action_fonts, kColorWarn, 0, 22, 184, 70);
+    make_label(root, "hold knob: exit", font_tiny(), kColorDim, 0, 94, 150);
+}
+
+// One "label ........ value" row of the statistics page.
+void stats_row(lv_obj_t* root, const char* label, const char* value, int y, uint32_t color) {
+    lv_obj_t* row  = make_box(root, 156, 24, kColorBg, 0, 0, y);
+    lv_obj_t* name = lv_label_create(row);
+    lv_label_set_text(name, label);
+    lv_obj_set_style_text_font(name, font_small(), 0);
+    lv_obj_set_style_text_color(name, C(kColorDim), 0);
+    lv_obj_align(name, LV_ALIGN_LEFT_MID, 0, 0);
+    lv_obj_t* number = lv_label_create(row);
+    lv_label_set_text(number, value);
+    lv_obj_set_style_text_font(number, font_small(), 0);
+    lv_obj_set_style_text_color(number, C(color), 0);
+    lv_obj_align(number, LV_ALIGN_RIGHT_MID, 0, 0);
+}
+
+// Statistics: pages Time and Usage are label/value rows; the last page is a heat map of the 9 keys.
+void build_stats(lv_obj_t* root, const UiSnapshot& snapshot) {
+    make_ring(root, snapshot.color, 3);
+    make_label(root, snapshot.stats_title, font_medium(), snapshot.color, 0, -86);
+    if (snapshot.stats_page + 1 < kStatsPages) {
+        for (uint8_t row = 0; row < kStatsRows; ++row) {
+            if (!snapshot.stats_label[row][0]) continue;
+            stats_row(root, snapshot.stats_label[row], snapshot.stats_value[row], -48 + row * 28, kColorText);
+        }
+    } else {
+        constexpr int kCellWidth = 52, kCellHeight = 36, kGap = 4;
+        for (int row = 0; row < 3; ++row) {
+            for (int column = 0; column < 3; ++column) {
+                const int key_index = row * 3 + column;
+                // The busier the key, the closer its cell is to the profile colour.
+                const lv_color_t shade = lv_color_mix(C(snapshot.color), C(kColorCell),
+                                                      static_cast<uint8_t>(snapshot.stats_heat[key_index] * 255 / 100));
+                lv_obj_t* cell = make_box(root, kCellWidth, kCellHeight, 0, 8, (column - 1) * (kCellWidth + kGap),
+                                          (row - 1) * (kCellHeight + kGap) - 2);
+                lv_obj_set_style_bg_color(cell, shade, 0);
+                make_label(cell, snapshot.stats_heat_text[key_index], font_small(),
+                           snapshot.stats_heat[key_index] > 55 ? kColorBg : kColorText, 0, 0);
+            }
+        }
+    }
+    for (uint8_t page = 0; page < kStatsPages; ++page)  // page dots
+        make_box(root, 7, 7, page == snapshot.stats_page ? snapshot.color : kColorCell, LV_RADIUS_CIRCLE,
+                 (page - 1) * 14, 96);
+}
+
+// Standby: the panel cannot be switched off (no backlight pin), so show a quiet, very dark logo instead:
+// the pad's 3x3 keys with the knob in the middle, and the name.
+void build_standby(lv_obj_t* root) {
+    make_ring(root, kColorLogo, 2);
+    constexpr int kKey = 20, kPitch = 28;
+    for (int row = 0; row < 3; ++row) {
+        for (int column = 0; column < 3; ++column) {
+            const bool knob = row == 1 && column == 1;
+            make_box(root, kKey, kKey, knob ? kColorLogoHigh : kColorLogo, knob ? LV_RADIUS_CIRCLE : 5,
+                     (column - 1) * kPitch, (row - 1) * kPitch - 10);
+        }
+    }
+    make_label(root, kLogoText, font_small(), kColorLogo, 0, 62);
 }
 
 }  // namespace
@@ -235,6 +414,10 @@ void Ui::init() {
 // The UI is rebuilt from scratch on every change (cheap at this size); nothing keeps state between frames.
 void Ui::render(const UiSnapshot& snapshot) {
     lv_obj_clean(root_);
+    if (cfg::kStandbyLogo && snapshot.power == Power::Off) {
+        build_standby(root_);
+        return;
+    }
     switch (snapshot.screen) {
         case Screen::Home: build_home(root_, snapshot, toast_visible_); break;
         case Screen::Selector: build_selector(root_, snapshot); break;
@@ -242,6 +425,7 @@ void Ui::render(const UiSnapshot& snapshot) {
         case Screen::Settings: build_settings(root_, snapshot); break;
         case Screen::Map: build_map(root_, snapshot); break;
         case Screen::Test: build_test(root_, snapshot); break;
+        case Screen::Stats: build_stats(root_, snapshot); break;
     }
 }
 
@@ -259,11 +443,12 @@ void Ui::update(const UiSnapshot& snapshot, uint32_t now_ms) {
         toast_changed  = true;
     }
 
-    // Redraw only when something visible changed (power and brightness do not alter the picture).
+    // Redraw only when something visible changed. Dim and brightness do not alter the picture; standby does
+    // (the logo), but only when the logo is in use.
     UiSnapshot current_frame = snapshot;
-    current_frame.power      = Power::Active;
     UiSnapshot shown_frame   = shown_;
-    shown_frame.power        = Power::Active;
+    if (!(cfg::kStandbyLogo && snapshot.power == Power::Off)) current_frame.power = Power::Active;
+    if (!(cfg::kStandbyLogo && shown_.power == Power::Off)) shown_frame.power = Power::Active;
     if (have_shown_ && !toast_changed && std::memcmp(&current_frame, &shown_frame, sizeof(current_frame)) == 0) return;
 
     shown_      = snapshot;

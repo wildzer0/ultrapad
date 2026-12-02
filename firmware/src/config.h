@@ -55,6 +55,13 @@ constexpr bool kLcdHasBacklightPin = false;
 constexpr bool kLcdEnabled = true;  // new module fitted (2026-11-30); set false to run without a display
 
 /**
+ * What "screen off" does. Without a BL pin the backlight cannot be switched off, and blanking the panel
+ * leaves a white glow, so the pad draws a dark standby logo instead and keeps the panel on. With a BL pin
+ * the screen really goes dark and the logo is not needed.
+ */
+constexpr bool kStandbyLogo = !kLcdHasBacklightPin;
+
+/**
  * SPI clock of the display. The GC9A01 accepts 40+ MHz, but hand-soldered flying wires do not:
  * corrupted pixels (coloured vertical lines) show up. Start low; raise it step by step.
  */

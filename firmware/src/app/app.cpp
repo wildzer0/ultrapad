@@ -19,6 +19,9 @@ bool reached(uint32_t now, uint32_t deadline_ms) {
     return static_cast<int32_t>(now - deadline_ms) >= 0;
 }
 
+// Allowed values (seconds, 0 = never) for the "Auto home" row.
+const uint16_t kHomeTimeoutSteps[] = {0, 10, 20, 30, 60, 120};
+
 // Allowed values (seconds, 0 = never) for the Dim / Off rows of the settings screen; editing steps through them.
 const uint16_t kDimSteps[] = {0, 10, 30, 60, 120, 300};
 const uint16_t kOffSteps[] = {0, 60, 120, 300, 600, 1800};
@@ -76,6 +79,10 @@ App::App(Storage& storage, HidSink& hid)
 // the first loadable one if it is corrupt), then publish the first UI snapshot.
 void App::init(uint32_t now_ms) {
     settings_load(fs_, &settings_);
+    stats_load(fs_, &stats_);
+    ++stats_.boots;
+    stats_.dirty = true;
+    boot_ms_ = stats_second_ms_ = stats_saved_ms_ = now_ms;
     store_.begin();
     int profile_position = store_.index_of(settings_.active, std::strlen(settings_.active));
     if (profile_position < 0) profile_position = 0;
@@ -88,6 +95,7 @@ void App::init(uint32_t now_ms) {
     last_input_ms_ = now_ms;
     apply_settings();
     snap_.toast[0] = '\0';
+    booted_        = true;
     publish();
 }
 
@@ -107,6 +115,13 @@ void App::on_key(uint8_t index, bool down, uint32_t now_ms) {
     push_event(host_event);
     gestures_.key_event(index, down, now_ms);
     pump(now_ms);
+    // Trigger-at-release: a key with a `hold` action sends no gesture until it is released or held long enough,
+    // so show its tap right away; the real gesture replaces it (and a hold replaces it after the hold time).
+    if (down && settings_.release_trigger && snap_.screen == Screen::Home && index < cfg::kKeyCount &&
+        !armed_[index].armed && !enc_down_ && active_.keys[index].hold.type != ActionType::None &&
+        active_.keys[index].tap.type != ActionType::None) {
+        arm_key(index, KeySlot::Tap);
+    }
     update_power(now_ms);
     publish();
 }
@@ -126,6 +141,7 @@ void App::on_encoder_rotate(int8_t dir, uint32_t now_ms) {
 void App::on_encoder_button(bool down, uint32_t now_ms) {
     last_input_ms_ = now_ms;
     enc_down_      = down;
+    if (!down) map_fn_ = false;
     HostEvent host_event;
     host_event.kind = HostEvent::Kind::EncoderButton;
     host_event.down = down;
@@ -143,6 +159,8 @@ void App::tick(uint32_t now_ms) {
     pump(now_ms);
     apply_pending_switch();
     update_power(now_ms);
+    update_home_timeout(now_ms);
+    update_stats(now_ms);
 
     // Save settings 2 s after the last change, never while typing a macro.
     // Settings are written 2 s after the last change (not on every step of the on-screen editor) and never while a macro is typing, because a flash write pauses the other core.
@@ -207,7 +225,10 @@ const Action& App::enc_action(EncSlot slot) const {
 // next / previous profile and ignores the selector and the menu (see dispatch_home).
 void App::dispatch(const GestureEvent& gesture, uint32_t now_ms) {
     // A key release always reaches the executor, whatever the screen: nothing may stay stuck.
-    if (gesture.type == GestureEvent::Type::KeyRelease) exec_.release(gesture.index);
+    if (gesture.type == GestureEvent::Type::KeyRelease) {
+        exec_.release(gesture.index);
+        finish_key(gesture.index, now_ms);  // trigger-at-release: fires the armed action, if any
+    }
 
     switch (snap_.screen) {
         case Screen::Home: dispatch_home(gesture, now_ms); break;
@@ -226,6 +247,7 @@ void App::dispatch(const GestureEvent& gesture, uint32_t now_ms) {
         case Screen::Settings: dispatch_settings(gesture); break;
         case Screen::Test: dispatch_test(gesture); break;
         case Screen::Map: dispatch_map(gesture); break;
+        case Screen::Stats: dispatch_stats(gesture); break;
     }
 }
 
@@ -240,11 +262,25 @@ void App::dispatch_home(const GestureEvent& gesture, uint32_t now_ms) {
         case GestureEvent::Type::KeyPress: {
             const Action& action = key_action(gesture.index, gesture.slot);
             if (action.type == ActionType::None) break;
+            if (settings_.release_trigger) {  // only arm it: finish_key() runs it at release
+                arm_key(gesture.index, gesture.slot);
+                break;
+            }
+            count_key(gesture.index);
             if (active_.keys[gesture.index].label[0]) show_toast(active_.keys[gesture.index].label);
             if (!remote_test_) exec_.press(gesture.index, action, now_ms);
             break;
         }
         case GestureEvent::Type::EncoderTrigger: {
+            if (gesture.enc != EncSlot::Click && any_armed()) {  // turning the knob cancels the held keys
+                cancel_armed_keys();
+                break;
+            }
+            if (gesture.enc == EncSlot::Click)
+                ++stats_.knob_clicks;
+            else
+                ++stats_.knob_steps;
+            stats_.dirty = true;
             if (enc_button_profiles_ && gesture.enc == EncSlot::Click) {  // button = next profile
                 step_profile(+1);
                 break;
@@ -329,7 +365,10 @@ void App::dispatch_settings(const GestureEvent& gesture) {
         return;
     }
     const SettingsItem item = settings_item(snap_.settings_row);
-    if (item == SettingsItem::UpdateFirmware) {  // Update firmware: ask twice
+    if (item == SettingsItem::Stats) {
+        snap_.stats_page = 0;
+        go(Screen::Stats);
+    } else if (item == SettingsItem::UpdateFirmware) {  // Update firmware: ask twice
         if (confirm_update_) bootloader_requested_ = true;
         confirm_update_ = !confirm_update_;
     } else if (item != SettingsItem::Info) {
@@ -363,10 +402,24 @@ void App::dispatch_test(const GestureEvent& gesture) {
     }
 }
 
-// Map screen: the 9 labels, switching to the Fn labels while the encoder is held.
+// Map screen: the 9 labels. A LONG press of the knob shows the Fn layer for as long as it stays down
+// (map_fn_ is cleared when it is released); a quick click goes back to the menu.
 void App::dispatch_map(const GestureEvent& gesture) {
-    // Holding the encoder shows the Fn layer, so a long press must not exit; a click does.
-    if (gesture.type == GestureEvent::Type::EncoderTrigger && gesture.enc == EncSlot::Click) go(Screen::Menu);
+    if (gesture.type == GestureEvent::Type::MenuOpen)
+        map_fn_ = true;
+    else if (gesture.type == GestureEvent::Type::EncoderTrigger && gesture.enc == EncSlot::Click)
+        go(Screen::Menu);
+}
+
+// Statistics screen: turn = next / previous page, click or long press = back to the settings.
+void App::dispatch_stats(const GestureEvent& gesture) {
+    if (gesture.type == GestureEvent::Type::MenuOpen ||
+        (gesture.type == GestureEvent::Type::EncoderTrigger && gesture.enc == EncSlot::Click)) {
+        go(Screen::Settings);
+    } else if (gesture.type == GestureEvent::Type::EncoderTrigger) {
+        const int dir    = gesture.enc == EncSlot::Cw ? 1 : -1;
+        snap_.stats_page = static_cast<uint8_t>((snap_.stats_page + kStatsPages + dir) % kStatsPages);
+    }
 }
 
 // ------------------------------------------------------------------------------------------
@@ -379,6 +432,10 @@ bool App::activate_index(uint8_t index) {
     if (index >= store_.count() || !store_.load(index, &g_loaded)) {
         show_toast("Load error");
         return false;
+    }
+    if (booted_ && index != active_index_) {
+        ++stats_.profile_switches;
+        stats_.dirty = true;
     }
     active_       = g_loaded;
     active_index_ = index;
@@ -482,11 +539,19 @@ void App::apply_settings() {
 // Rows of the on-device settings screen, top to bottom. Brightness and Dim only exist when the display module has a
 // backlight pin (cfg::kLcdHasBacklightPin): without one they would do nothing.
 App::SettingsItem App::settings_item(uint8_t row) const {
-    static constexpr SettingsItem kAllItems[] = {
-        SettingsItem::Os,  SettingsItem::Layout,   SettingsItem::Brightness, SettingsItem::Dim,
-        SettingsItem::Off, SettingsItem::Rotation, SettingsItem::Home,       SettingsItem::UpdateFirmware,
-        SettingsItem::Info};
-    uint8_t shown = 0;
+    static constexpr SettingsItem kAllItems[] = {SettingsItem::Os,
+                                                 SettingsItem::Layout,
+                                                 SettingsItem::Brightness,
+                                                 SettingsItem::Dim,
+                                                 SettingsItem::Off,
+                                                 SettingsItem::Rotation,
+                                                 SettingsItem::Home,
+                                                 SettingsItem::HomeTimeout,
+                                                 SettingsItem::ReleaseTrigger,
+                                                 SettingsItem::Stats,
+                                                 SettingsItem::UpdateFirmware,
+                                                 SettingsItem::Info};
+    uint8_t                       shown       = 0;
     for (const SettingsItem item : kAllItems) {
         if (!cfg::kLcdHasBacklightPin && (item == SettingsItem::Brightness || item == SettingsItem::Dim)) continue;
         if (shown++ == row) return item;
@@ -534,6 +599,16 @@ void App::settings_row_text(uint8_t row, char* out, size_t cap) const {
                           : settings.home_style == 2 ? "big"
                                                      : "icon");
             break;
+        case SettingsItem::HomeTimeout:
+            if (settings.home_timeout_s)
+                std::snprintf(out, cap, "Auto home  %us", settings.home_timeout_s);
+            else
+                std::snprintf(out, cap, "Auto home  off");
+            break;
+        case SettingsItem::ReleaseTrigger:
+            std::snprintf(out, cap, "Trigger  %s", settings.release_trigger ? "release" : "press");
+            break;
+        case SettingsItem::Stats: std::snprintf(out, cap, "Statistics"); break;
         case SettingsItem::UpdateFirmware:
             std::snprintf(out, cap, "%s", confirm_update_ ? "Sure? click" : "Update FW");
             break;
@@ -560,6 +635,13 @@ void App::settings_edit(uint8_t row, int8_t dir) {
         case SettingsItem::Off: settings.off_s = step_value(kOffSteps, settings.off_s, dir); break;
         case SettingsItem::Rotation: settings.rotation = settings.rotation == 0 ? 180 : 0; break;
         case SettingsItem::Home: settings.home_style = static_cast<uint8_t>((settings.home_style + 3 + dir) % 3); break;
+        case SettingsItem::HomeTimeout:
+            settings.home_timeout_s = step_value(kHomeTimeoutSteps, settings.home_timeout_s, dir);
+            break;
+        case SettingsItem::ReleaseTrigger:
+            settings.release_trigger = !settings.release_trigger;
+            if (!settings.release_trigger) clear_armed_keys();
+            break;
         default: return;  // Update FW and the info row are not editable
     }
     settings.dirty = true;
@@ -583,6 +665,106 @@ void App::update_power(uint32_t now_ms) {
     snap_.power = power;
 }
 
+// Any screen other than Home goes back to Home after settings.home_timeout_s without input (0 = never).
+// Not while the knob is held (the selector and the long press are in progress).
+void App::update_home_timeout(uint32_t now_ms) {
+    if (snap_.screen == Screen::Home || settings_.home_timeout_s == 0 || enc_down_) return;
+    if (!reached(now_ms, last_input_ms_ + settings_.home_timeout_s * 1000u)) return;
+    snap_.settings_editing = false;
+    confirm_update_        = false;
+    go(Screen::Home);
+}
+
+// Count the powered-on seconds and write /stats.json every kStatsSaveEveryS (never while a macro is typing:
+// a flash write pauses the other core).
+void App::update_stats(uint32_t now_ms) {
+    while (reached(now_ms, stats_second_ms_ + 1000u)) {
+        stats_second_ms_ += 1000u;
+        ++stats_.powered_s;
+        stats_.dirty = true;
+    }
+    if (stats_.dirty && !exec_.busy() && reached(now_ms, stats_saved_ms_ + kStatsSaveEveryS * 1000u)) {
+        stats_save(fs_, &stats_);
+        stats_saved_ms_ = now_ms;
+    }
+}
+
+// ---- trigger at release ---------------------------------------------------------------------------------
+
+bool App::any_armed() const {
+    for (const ArmedKey& armed_key : armed_)
+        if (armed_key.armed) return true;
+    return false;
+}
+
+void App::count_key(uint8_t key) {
+    if (key < cfg::kKeyCount) ++stats_.key_presses[key];
+    stats_.dirty = true;
+}
+
+// A key went down: remember what it would do and show it on the display. Nothing is sent yet.
+void App::arm_key(uint8_t key, KeySlot slot) {
+    armed_[key].armed     = true;
+    armed_[key].cancelled = false;
+    armed_[key].slot      = slot;
+    refresh_preview();
+}
+
+// A key went up. If it was armed (and not cancelled) its action runs now, as a quick press + release.
+void App::finish_key(uint8_t key, uint32_t now_ms) {
+    if (key >= cfg::kKeyCount || (!armed_[key].armed && !armed_[key].cancelled)) return;
+    const bool    fire   = armed_[key].armed && !armed_[key].cancelled && snap_.screen == Screen::Home;
+    const Action& action = key_action(key, armed_[key].slot);
+    armed_[key]          = ArmedKey();
+    if (fire && action.type != ActionType::None) {
+        count_key(key);
+        if (active_.keys[key].label[0]) show_toast(active_.keys[key].label);
+        if (!remote_test_) exec_.pulse(key, action, now_ms);
+    }
+    refresh_preview();
+}
+
+// Turning the knob while keys are held: they stay down but will do nothing when released.
+void App::cancel_armed_keys() {
+    for (ArmedKey& armed_key : armed_) {
+        if (armed_key.armed) armed_key.cancelled = true;
+    }
+    refresh_preview();
+}
+
+void App::clear_armed_keys() {
+    for (ArmedKey& armed_key : armed_)
+        armed_key = ArmedKey();
+    refresh_preview();
+}
+
+// Fill the preview shown over Home: the last armed key, or "Cancelled", or nothing.
+void App::refresh_preview() {
+    int armed_key = -1;
+    int cancelled = -1;
+    for (uint8_t key_index = 0; key_index < cfg::kKeyCount; ++key_index) {
+        if (armed_[key_index].armed && !armed_[key_index].cancelled) armed_key = key_index;
+        if (armed_[key_index].armed && armed_[key_index].cancelled) cancelled = key_index;
+    }
+    snap_.preview_line1[0] = snap_.preview_line2[0] = '\0';
+    if (armed_key >= 0) {
+        const KeySlot slot = armed_[armed_key].slot;
+        snap_.preview      = 1;
+        std::snprintf(snap_.preview_line1, sizeof(snap_.preview_line1), "%s%s",
+                      active_.keys[armed_key].label[0] ? active_.keys[armed_key].label : "Key",
+                      slot == KeySlot::Hold ? " (hold)"
+                      : slot == KeySlot::Fn ? " (Fn)"
+                                            : "");
+        describe_action(key_action(static_cast<uint8_t>(armed_key), slot), active_, snap_.preview_line2,
+                        sizeof(snap_.preview_line2));
+    } else if (cancelled >= 0) {
+        snap_.preview = 2;
+        copy_str(snap_.preview_line1, sizeof(snap_.preview_line1), "Cancelled");
+    } else {
+        snap_.preview = 0;
+    }
+}
+
 // A toast is shown when toast_seq changes, so the same text twice in a row still re-appears.
 void App::show_toast(const char* text) {
     copy_str(snap_.toast, sizeof(snap_.toast), text);
@@ -591,6 +773,8 @@ void App::show_toast(const char* text) {
 
 void App::go(Screen screen) {
     snap_.screen = screen;
+    map_fn_      = false;
+    if (any_armed() || snap_.preview) clear_armed_keys();
 }
 
 // Copy what the UI shows into the snapshot. The map/settings texts are only built while those screens are open.
@@ -602,13 +786,14 @@ void App::refresh_snapshot() {
     snap_.color = active_.color;
     copy_str(snap_.enc_label, sizeof(snap_.enc_label), active_.encoder.label);
     if (snap_.screen == Screen::Map) {
-        snap_.map_fn_layer = enc_down_;
+        snap_.map_fn_layer = map_fn_ && enc_down_;
         for (uint8_t key_index = 0; key_index < cfg::kKeyCount; ++key_index) {
             copy_str(snap_.map_labels[key_index], sizeof(snap_.map_labels[key_index]), active_.keys[key_index].label);
             fn_label(active_.keys[key_index].fn, active_, snap_.map_fn_labels[key_index],
                      sizeof(snap_.map_fn_labels[key_index]));
         }
     }
+    if (snap_.screen == Screen::Stats) fill_stats_page();
     if (snap_.screen == Screen::Settings) {
         snap_.settings_count = settings_row_count();
         for (uint8_t row_index = 0; row_index < snap_.settings_count; ++row_index)
@@ -636,5 +821,61 @@ void App::read_snapshot(UiSnapshot* out) const {
         *out = shadow_;
         std::atomic_thread_fence(std::memory_order_acquire);
         if (seq_.load(std::memory_order_relaxed) == sequence) return;
+    }
+}
+
+// ------------------------------------------------------------------------------------------
+// Statistics screen
+// ------------------------------------------------------------------------------------------
+
+// Fill the current page of the Stats screen: pages 0 (time) and 1 (usage) are label/value rows, page 2 is the
+// use of each key (heat map, 0..100 relative to the busiest key).
+void App::fill_stats_page() {
+    auto row = [this](uint8_t index, const char* label, const char* value) {
+        copy_str(snap_.stats_label[index], sizeof(snap_.stats_label[index]), label);
+        copy_str(snap_.stats_value[index], sizeof(snap_.stats_value[index]), value);
+    };
+    for (uint8_t row_index = 0; row_index < kStatsRows; ++row_index)
+        snap_.stats_label[row_index][0] = snap_.stats_value[row_index][0] = '\0';
+    char value[14];
+    if (snap_.stats_page == 0) {
+        copy_str(snap_.stats_title, sizeof(snap_.stats_title), "Time");
+        format_duration(stats_.powered_s, value, sizeof(value));
+        // Session = time since this boot (the powered time also counts earlier sessions)
+        char session[14];
+        format_duration(static_cast<uint32_t>((stats_second_ms_ - boot_ms_) / 1000u), session, sizeof(session));
+        row(0, "This session", session);
+        row(1, "Total on", value);
+        std::snprintf(value, sizeof(value), "%lu", static_cast<unsigned long>(stats_.boots));
+        row(2, "Power-ups", value);
+        if (settings_.off_s) {
+            std::snprintf(value, sizeof(value), "%us", settings_.off_s);
+            row(3, "Standby after", value);
+        }
+    } else if (snap_.stats_page == 1) {
+        copy_str(snap_.stats_title, sizeof(snap_.stats_title), "Usage");
+        std::snprintf(value, sizeof(value), "%lu", static_cast<unsigned long>(stats_.total_key_presses()));
+        row(0, "Key presses", value);
+        const int busiest = stats_.busiest_key();
+        if (busiest >= 0) {
+            std::snprintf(value, sizeof(value), "K%d (%lu)", busiest + 1,
+                          static_cast<unsigned long>(stats_.key_presses[busiest]));
+            row(1, "Top key", value);
+        }
+        std::snprintf(value, sizeof(value), "%lu", static_cast<unsigned long>(stats_.knob_steps));
+        row(2, "Knob steps", value);
+        std::snprintf(value, sizeof(value), "%lu", static_cast<unsigned long>(stats_.knob_clicks));
+        row(3, "Knob clicks", value);
+        std::snprintf(value, sizeof(value), "%lu", static_cast<unsigned long>(stats_.profile_switches));
+        row(4, "Profile swaps", value);
+    } else {
+        copy_str(snap_.stats_title, sizeof(snap_.stats_title), "Keys");
+        const int      busiest = stats_.busiest_key();
+        const uint32_t top     = busiest >= 0 ? stats_.key_presses[busiest] : 1;
+        for (uint8_t key_index = 0; key_index < cfg::kKeyCount; ++key_index) {
+            snap_.stats_heat[key_index] = static_cast<uint8_t>(stats_.key_presses[key_index] * 100u / top);
+            format_count(stats_.key_presses[key_index], snap_.stats_heat_text[key_index],
+                         sizeof(snap_.stats_heat_text[key_index]));
+        }
     }
 }
