@@ -41,6 +41,7 @@ add_unit_test(profile_parser
   ${SRC}/storage/profile_parser.cpp ${SRC}/storage/json_view.cpp ${SRC}/actions/hid_keys.cpp)
 add_unit_test(gesture ${SRC}/input/gesture.cpp)
 add_unit_test(timer)
+add_unit_test(icon_store ${SRC}/storage/icon_store.cpp)
 add_unit_test(stats ${SRC}/storage/stats.cpp ${SRC}/storage/json_view.cpp)
 add_unit_test(executor
   ${SRC}/actions/executor.cpp ${SRC}/actions/layout.cpp ${SRC}/actions/hid_keys.cpp
@@ -51,12 +52,12 @@ add_unit_test(profile_store
 add_unit_test(protocol
   ${SRC}/protocol/protocol.cpp ${SRC}/protocol/events.cpp
   ${SRC}/storage/profile_store.cpp ${SRC}/storage/settings.cpp ${SRC}/storage/profile_parser.cpp
-  ${SRC}/storage/json_view.cpp ${SRC}/actions/hid_keys.cpp ${DEFAULTS_CPP})
+  ${SRC}/storage/json_view.cpp ${SRC}/actions/hid_keys.cpp ${SRC}/storage/icon_store.cpp ${DEFAULTS_CPP})
 add_unit_test(app
   ${SRC}/app/app.cpp ${SRC}/input/gesture.cpp
   ${SRC}/actions/executor.cpp ${SRC}/actions/layout.cpp ${SRC}/actions/hid_keys.cpp ${SRC}/actions/describe.cpp
   ${SRC}/protocol/protocol.cpp ${SRC}/protocol/events.cpp
-  ${SRC}/storage/profile_store.cpp ${SRC}/storage/settings.cpp ${SRC}/storage/stats.cpp ${SRC}/storage/profile_parser.cpp
+  ${SRC}/storage/profile_store.cpp ${SRC}/storage/settings.cpp ${SRC}/storage/stats.cpp ${SRC}/storage/icon_store.cpp ${SRC}/storage/profile_parser.cpp
   ${SRC}/storage/json_view.cpp ${DEFAULTS_CPP})
 
 # Simulator used by tools/test_client_sim.py (real App + Protocol over stdin/stdout).
@@ -64,7 +65,7 @@ add_executable(sim_serial sim_serial.cpp
   ${SRC}/app/app.cpp ${SRC}/input/gesture.cpp
   ${SRC}/actions/executor.cpp ${SRC}/actions/layout.cpp ${SRC}/actions/hid_keys.cpp ${SRC}/actions/describe.cpp
   ${SRC}/protocol/protocol.cpp ${SRC}/protocol/events.cpp
-  ${SRC}/storage/profile_store.cpp ${SRC}/storage/settings.cpp ${SRC}/storage/stats.cpp ${SRC}/storage/profile_parser.cpp
+  ${SRC}/storage/profile_store.cpp ${SRC}/storage/settings.cpp ${SRC}/storage/stats.cpp ${SRC}/storage/icon_store.cpp ${SRC}/storage/profile_parser.cpp
   ${SRC}/storage/json_view.cpp ${DEFAULTS_CPP})
 add_dependencies(sim_serial defaults_data_gen)
 target_include_directories(sim_serial PRIVATE ${SRC} ${SRC}/../external .)
