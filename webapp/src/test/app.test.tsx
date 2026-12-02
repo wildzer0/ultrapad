@@ -155,4 +155,25 @@ describe('web app', () => {
     expect(getState().draft?.keys[0].tap).toEqual({ type: 'timer', op: 'toggle' });
     expect(screen.getByRole('combobox', { name: /che timer avviare/i })).toBeTruthy();
   });
+
+  it('offers double and triple tap slots on a key', async () => {
+    const user = await openDemo();
+    const tabs = screen.getAllByRole('tab').map((t) => t.textContent);
+    expect(tabs.join(' ')).toMatch(/Doppio/);
+    expect(tabs.join(' ')).toMatch(/Triplo/);
+    await user.click(screen.getByRole('tab', { name: /doppio/i }));
+    await user.click(screen.getByRole('radio', { name: /^testo/i }));
+    expect(getState().draft?.keys[0].tap2?.type).toBe('text');
+  });
+
+  it('adds a combo of two keys, opens it and removes it', async () => {
+    const user = await openDemo();
+    await user.click(screen.getByRole('button', { name: /aggiungi/i }));
+    await screen.findByRole('heading', { name: /combinazione k1 \+ k2/i });
+    expect(getState().draft?.combos).toEqual([{ keys: [1, 2], action: { type: 'none' } }]);
+    await user.click(screen.getByRole('radio', { name: /^testo/i }));
+    expect(getState().draft?.combos?.[0].action.type).toBe('text');
+    await user.click(screen.getByRole('button', { name: /elimina/i }));
+    await waitFor(() => expect(getState().draft?.combos ?? []).toHaveLength(0));
+  });
 });

@@ -18,7 +18,7 @@ export const DEFAULT_PROFILES: Profile[] = Object.values(defaultFiles).sort((a, 
 
 const DEFAULT_SETTINGS: Settings = {
   os: 'win', layout: 'us', brightness: 80, dim_s: 30, off_s: 120, rotation: 0, home: 'icon',
-  long_press_ms: 600, hold_ms: 400, enc_invert: true, home_timeout_s: 30, release_trigger: false,
+  long_press_ms: 600, hold_ms: 400, enc_invert: true, home_timeout_s: 30, release_trigger: false, combo_ms: 50, tap_ms: 200,
 };
 
 interface Request {
@@ -159,6 +159,8 @@ export class MockPad implements Transport {
     if (s.enc_invert !== undefined && typeof s.enc_invert !== 'boolean') return 'enc_invert: true or false';
     if (s.home_timeout_s !== undefined && !inRange(s.home_timeout_s, 0, 3600)) return 'home_timeout_s: 0..3600';
     if (s.release_trigger !== undefined && typeof s.release_trigger !== 'boolean') return 'release_trigger: true or false';
+    if (s.combo_ms !== undefined && !inRange(s.combo_ms, 20, 200)) return 'combo_ms: 20..200';
+    if (s.tap_ms !== undefined && !inRange(s.tap_ms, 100, 600)) return 'tap_ms: 100..600';
     return null;
   }
 }

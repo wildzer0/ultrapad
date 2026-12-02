@@ -27,6 +27,15 @@ export interface KeyBinding {
   tap?: Action;
   hold?: Action;
   fn?: Action;
+  /** Double and triple tap: the single tap then waits `tap_ms` to see whether another one follows. */
+  tap2?: Action;
+  tap3?: Action;
+}
+
+/** Two keys pressed together (within `combo_ms`) run `action` instead of their own. Key numbers are 1..9 (K1..K9). */
+export interface Combo {
+  keys: [number, number];
+  action: Action;
 }
 
 export interface EncoderBinding {
@@ -43,6 +52,7 @@ export interface Profile {
   color?: string;
   keys: KeyBinding[];
   encoder?: EncoderBinding;
+  combos?: Combo[];
 }
 
 export interface ProfileMeta {
@@ -73,6 +83,10 @@ export interface Settings {
   home_timeout_s: number;
   /** Keys fire when released; the display previews the key while held and turning the knob cancels. */
   release_trigger: boolean;
+  /** Two keys pressed within this time make a combo, ms (20..200). */
+  combo_ms: number;
+  /** The next tap of a double / triple tap must come within this time, ms (100..600). */
+  tap_ms: number;
   active?: string;
   order?: string[];
 }
@@ -94,4 +108,4 @@ export type PadEvent =
   | { evt: 'profile'; id: string };
 
 /** Protocol version this web app speaks (firmware/src/version.h kProto). */
-export const PROTO = 4;
+export const PROTO = 5;

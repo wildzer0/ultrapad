@@ -1,5 +1,6 @@
 /** The pad drawn as it is: 3x3 keys and the knob. Click a key to edit it. */
-import { Layers3, RotateCcw, RotateCw } from 'lucide-react';
+import { Layers3, Plus, RotateCcw, RotateCw } from 'lucide-react';
+import { useState } from 'react';
 
 import { DisplayPreview } from '@/components/app/DisplayPreview';
 
@@ -7,7 +8,9 @@ import { Switch } from '@/components/ui/switch';
 import { summary, typeMeta } from '@/lib/actionMeta';
 import { cn } from '@/lib/utils';
 import type { KeyBinding } from '@/model/types';
-import { demoPress, select, setTestMode, useStore } from '@/store';
+import { Button } from '@/components/ui/button';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { addCombo, demoPress, MAX_COMBOS, select, setTestMode, useStore } from '@/store';
 
 function KeyCap({ index, binding, selected, lit, onPick }: {
   index: number; binding: KeyBinding; selected: boolean; lit: boolean; onPick: () => void;
@@ -31,6 +34,7 @@ function KeyCap({ index, binding, selected, lit, onPick }: {
       <span className="tabular flex w-full items-center justify-between text-[10px] font-medium tracking-wide text-muted-foreground">
         K{index + 1}
         <span className="flex gap-1">
+          {(binding.tap2 || binding.tap3) && <span className="rounded bg-muted px-1 py-px" title="Ha il doppio o il triplo tocco">{binding.tap3 ? '×3' : '×2'}</span>}
           {binding.hold && <span className="rounded bg-muted px-1 py-px" title="Ha una pressione lunga">LUNGA</span>}
           {binding.fn && <span className="rounded bg-primary/12 px-1 py-px text-primary" title="Ha un’azione con la manopola premuta">FN</span>}
         </span>
@@ -106,12 +110,67 @@ export function PadBoard() {
         </button>
       </div>
 
+      <CombosPanel />
+
       <p className="mx-auto flex max-w-[560px] items-center gap-2 text-xs text-muted-foreground">
         <Layers3 className="size-3.5 shrink-0" />
         Tieni premuta la manopola e ruotala per scegliere il profilo; rilasciando lo attivi. Una pressione lunga senza ruotare apre il menu del display.
       </p>
 
       <DisplayPreview />
+    </section>
+  );
+}
+
+/** The profile's combos: pairs of keys pressed together that act as one. */
+function CombosPanel() {
+  const s = useStore();
+  const d = s.draft;
+  const [first, setFirst] = useState('1');
+  const [second, setSecond] = useState('2');
+  if (!d) return null;
+  const combos = d.combos ?? [];
+  const keyItems = Array.from({ length: 9 }, (_, n) => <SelectItem key={n} value={String(n + 1)}>Tasto {n + 1}</SelectItem>);
+  return (
+    <section aria-label="Combinazioni" className="mx-auto flex w-full max-w-[560px] flex-col gap-2 rounded-xl border bg-card px-4 py-3">
+      <div>
+        <h3 className="text-sm font-medium">Combinazioni</h3>
+        <p className="text-xs text-muted-foreground">Due tasti premuti insieme fanno una cosa sola (fino a {MAX_COMBOS} per profilo).</p>
+      </div>
+      {combos.length > 0 && (
+        <ul className="flex flex-wrap gap-1.5">
+          {combos.map((c, i) => {
+            const on = s.selection.kind === 'combo' && s.selection.index === i;
+            return (
+              <li key={`${c.keys[0]}-${c.keys[1]}`}>
+                <button
+                  type="button" aria-pressed={on} onClick={() => select({ kind: 'combo', index: i })}
+                  className={cn('press rounded-lg border px-2.5 py-1 text-xs outline-none focus-visible:ring-[3px] focus-visible:ring-ring',
+                    on ? 'border-primary/50 bg-primary/10 font-medium text-primary' : 'bg-background hover:bg-accent')}
+                >
+                  K{c.keys[0]} + K{c.keys[1]}{summary(c.action) ? ` · ${summary(c.action)}` : ''}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {combos.length < MAX_COMBOS && (
+        <div className="flex flex-wrap items-center gap-2">
+          <Select value={first} onValueChange={setFirst}>
+            <SelectTrigger className="w-28" aria-label="Primo tasto della combinazione"><SelectValue /></SelectTrigger>
+            <SelectContent>{keyItems}</SelectContent>
+          </Select>
+          <span className="text-sm text-muted-foreground">+</span>
+          <Select value={second} onValueChange={setSecond}>
+            <SelectTrigger className="w-28" aria-label="Secondo tasto della combinazione"><SelectValue /></SelectTrigger>
+            <SelectContent>{keyItems}</SelectContent>
+          </Select>
+          <Button variant="outline" size="sm" disabled={first === second} onClick={() => addCombo(Number(first) - 1, Number(second) - 1)}>
+            <Plus />Aggiungi
+          </Button>
+        </div>
+      )}
     </section>
   );
 }

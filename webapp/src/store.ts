@@ -18,8 +18,8 @@ import { PadClient, PadError, ProtocolMismatch } from './protocol/client';
 import { MockPad } from './protocol/mockPad';
 import { SerialTransport } from './protocol/transport';
 
-export type Slot = 'tap' | 'hold' | 'fn' | 'cw' | 'ccw' | 'click';
-export type Selection = { kind: 'key'; index: number } | { kind: 'enc' };
+export type Slot = 'tap' | 'tap2' | 'tap3' | 'hold' | 'fn' | 'cw' | 'ccw' | 'click';
+export type Selection = { kind: 'key'; index: number } | { kind: 'enc' } | { kind: 'combo'; index: number };
 
 export interface State {
   link: 'off' | 'connecting' | 'on';
@@ -292,15 +292,37 @@ export function setUsePrimary(v: boolean): void {
 export function currentAction(s: State = state): Action | undefined {
   const d = s.draft;
   if (!d) return undefined;
-  if (s.selection.kind === 'key') return d.keys[s.selection.index]?.[s.slot as 'tap' | 'hold' | 'fn'];
+  if (s.selection.kind === 'key') return d.keys[s.selection.index]?.[s.slot as 'tap' | 'tap2' | 'tap3' | 'hold' | 'fn'];
+  if (s.selection.kind === 'combo') return d.combos?.[s.selection.index]?.action;
   return d.encoder?.[s.slot as 'cw' | 'ccw' | 'click'];
 }
 
 export function setCurrentAction(a: Action): void {
   edit((p) => {
-    if (state.selection.kind === 'key') p.keys[state.selection.index][state.slot as 'tap' | 'hold' | 'fn'] = a;
-    else (p.encoder ??= {})[state.slot as 'cw' | 'ccw' | 'click'] = a;
+    if (state.selection.kind === 'key') p.keys[state.selection.index][state.slot as 'tap' | 'tap2' | 'tap3' | 'hold' | 'fn'] = a;
+    else if (state.selection.kind === 'combo') {
+      const combo = p.combos?.[state.selection.index];
+      if (combo) combo.action = a;
+    } else (p.encoder ??= {})[state.slot as 'cw' | 'ccw' | 'click'] = a;
   });
+}
+
+export const MAX_COMBOS = 6;
+
+/** Add a combo of two keys (0-based) with no action yet and open it in the editor. */
+export function addCombo(first: number, second: number): void {
+  if (!state.draft || first === second) return;
+  const keys: [number, number] = first < second ? [first + 1, second + 1] : [second + 1, first + 1];
+  const taken = state.draft.combos ?? [];
+  if (taken.length >= MAX_COMBOS) return toast('error', `Al massimo ${MAX_COMBOS} combinazioni per profilo`);
+  if (taken.some((c) => c.keys[0] === keys[0] && c.keys[1] === keys[1])) return toast('error', 'Questa coppia di tasti ha già una combinazione');
+  edit((p) => (p.combos = [...(p.combos ?? []), { keys, action: { type: 'none' } }]));
+  select({ kind: 'combo', index: taken.length });
+}
+
+export function removeCombo(index: number): void {
+  edit((p) => p.combos?.splice(index, 1));
+  select({ kind: 'key', index: 0 });
 }
 
 export function createProfile(name = 'Nuovo profilo'): void {

@@ -89,8 +89,10 @@ export function normalizeProfile(p: Profile): Profile {
   const clean = (a: Action | undefined): Action | undefined => (a && a.type !== 'none' ? a : undefined);
   out.keys = out.keys.map((k) => {
     const nk: KeyBinding = { label: k.label };
-    const tap = clean(k.tap), hold = clean(k.hold), fn = clean(k.fn);
+    const tap = clean(k.tap), hold = clean(k.hold), fn = clean(k.fn), tap2 = clean(k.tap2), tap3 = clean(k.tap3);
     if (tap) nk.tap = tap;
+    if (tap2) nk.tap2 = tap2;
+    if (tap3) nk.tap3 = tap3;
     if (hold) nk.hold = hold;
     if (fn) nk.fn = fn;
     return nk;
@@ -105,5 +107,6 @@ export function normalizeProfile(p: Profile): Profile {
     if (click) ne.click = click;
     out.encoder = ne;
   }
+  if (out.combos && out.combos.length === 0) delete out.combos;
   return out;
 }

@@ -52,6 +52,42 @@ describe('timer actions', () => {
   });
 });
 
+describe('double taps and combos', () => {
+  const key = (code: string) => ({ type: 'keys' as const, keys: code });
+  it('accepts tap2, tap3 and combos', () => {
+    const p = newProfile('t', 'T');
+    p.keys[0] = { label: 'M', tap: key('A'), tap2: key('B'), tap3: key('C') };
+    p.combos = [{ keys: [1, 2], action: { type: 'media', code: 'MUTE' } }, { keys: [9, 3], action: key('D') }];
+    expect(validateProfile(p)).toEqual([]);
+  });
+  it('rejects bad pairs the way the firmware does', () => {
+    const bad = (combos: unknown) => validateProfile({ ...newProfile('t', 'T'), combos } as Profile).length;
+    expect(bad([{ keys: [1, 1], action: key('A') }])).toBeGreaterThan(0);
+    expect(bad([{ keys: [1, 2], action: key('A') }, { keys: [2, 1], action: key('B') }])).toBeGreaterThan(0);
+    expect(bad([{ keys: [0, 2], action: key('A') }])).toBeGreaterThan(0);
+    expect(bad([{ keys: [1, 10], action: key('A') }])).toBeGreaterThan(0);
+    expect(bad([{ keys: [1], action: key('A') }])).toBeGreaterThan(0);
+    expect(bad(Array.from({ length: 7 }, () => ({ keys: [1, 2], action: key('A') })))).toBeGreaterThan(0);
+  });
+  it('counts their text and steps against the profile limits', () => {
+    const p = newProfile('t', 'T');
+    p.combos = [{ keys: [1, 2], action: { type: 'text', text: 'x'.repeat(120) } }];
+    p.keys[0].tap2 = { type: 'text', text: 'y'.repeat(120) };
+    p.keys[1].tap3 = { type: 'text', text: 'z'.repeat(120) };
+    p.keys[2].tap = { type: 'text', text: 'w'.repeat(120) };
+    p.keys[3].tap = { type: 'text', text: 'v'.repeat(120) };
+    expect(validateProfile(p).some((i) => /troppo testo/.test(i.message))).toBe(true);
+  });
+  it('normalisation drops empty extras', () => {
+    const p = newProfile('t', 'T');
+    p.keys[0].tap2 = { type: 'none' };
+    p.combos = [];
+    const out = normalizeProfile(p);
+    expect(out.keys[0].tap2).toBeUndefined();
+    expect(out.combos).toBeUndefined();
+  });
+});
+
 describe('validateProfile', () => {
   const base = (): Profile => newProfile('t', 'T');
 

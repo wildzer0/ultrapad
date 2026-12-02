@@ -28,6 +28,8 @@ const secs = (v: number) => (v === 0 ? 'mai' : v >= 60 ? `${v / 60} min` : `${v}
 const LONG_PRESS_STEPS = [300, 400, 500, 600, 800, 1000, 1500];
 const HOME_TIMEOUT_STEPS = [0, 10, 20, 30, 60, 120];
 const HOLD_STEPS = [200, 300, 400, 500, 700, 1000];
+const COMBO_STEPS = [30, 50, 80, 120, 200];
+const TAP_STEPS = [150, 200, 300, 400, 500];
 
 /** Offer the saved value too, even when it is not one of the usual steps (e.g. set with the Python tool). */
 const withCurrent = (steps: number[], current: number) => (steps.includes(current) ? steps : [...steps, current].sort((x, y) => x - y));
@@ -120,6 +122,26 @@ export function SettingsDialog() {
                 </SelectContent>
               </Select>
               <p className="text-xs text-muted-foreground">Vale per i tasti che hanno un’azione “Lunga”.</p>
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="combo-ms">Tempo per le combinazioni</Label>
+              <Select value={String(s.settings.combo_ms)} onValueChange={(v) => void updateSettings({ combo_ms: Number(v) })}>
+                <SelectTrigger id="combo-ms"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {withCurrent(COMBO_STEPS, s.settings.combo_ms).map((v) => <SelectItem key={v} value={String(v)}>{v} ms</SelectItem>)}
+                </SelectContent>
+              </Select>
+              <p className="text-xs text-muted-foreground">Due tasti premuti entro questo tempo contano come insieme. I tasti di una combinazione partono con questo ritardo.</p>
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="tap-ms">Tempo tra i tocchi (doppio e triplo)</Label>
+              <Select value={String(s.settings.tap_ms)} onValueChange={(v) => void updateSettings({ tap_ms: Number(v) })}>
+                <SelectTrigger id="tap-ms"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {withCurrent(TAP_STEPS, s.settings.tap_ms).map((v) => <SelectItem key={v} value={String(v)}>{v} ms</SelectItem>)}
+                </SelectContent>
+              </Select>
+              <p className="text-xs text-muted-foreground">Vale per i tasti con un’azione “Doppio” o “Triplo”: il tocco singolo parte dopo questo tempo.</p>
             </div>
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="home-timeout">Ritorno alla Home dopo</Label>

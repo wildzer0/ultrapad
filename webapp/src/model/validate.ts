@@ -55,7 +55,7 @@ function utf8Length(s: string): number {
 function* actions(p: Profile): Generator<[string, Action]> {
   for (let i = 0; i < p.keys.length; i++) {
     const k = p.keys[i];
-    for (const slot of ['tap', 'hold', 'fn'] as const) {
+    for (const slot of ['tap', 'tap2', 'tap3', 'hold', 'fn'] as const) {
       const a = k[slot];
       if (a) yield [`keys[${i}].${slot}`, a];
     }
@@ -64,6 +64,7 @@ function* actions(p: Profile): Generator<[string, Action]> {
     const a = p.encoder?.[slot];
     if (a) yield [`encoder.${slot}`, a];
   }
+  for (let i = 0; i < (p.combos?.length ?? 0); i++) yield [`combos[${i}].action`, p.combos![i].action];
 }
 
 function checkAction(path: string, a: Action | SimpleAction | { type: 'delay'; ms: number }, issues: Issue[]): void {
@@ -80,6 +81,15 @@ export function validateProfile(p: Profile): Issue[] {
   if (!validateSchema(p)) return schemaIssues(validateSchema.errors);
 
   const issues: Issue[] = [];
+  // The schema cannot say "two different keys" or "each pair once".
+  const pairs = new Set<string>();
+  (p.combos ?? []).forEach((c, i) => {
+    const [a, b] = c.keys;
+    if (a === b) issues.push({ path: `combos[${i}].keys`, message: 'servono due tasti diversi' });
+    const pair = a < b ? `${a}-${b}` : `${b}-${a}`;
+    if (pairs.has(pair)) issues.push({ path: `combos[${i}].keys`, message: 'questa coppia di tasti è già usata' });
+    pairs.add(pair);
+  });
   let steps = 0;
   let pool = 0;
   for (const [path, a] of actions(p)) {

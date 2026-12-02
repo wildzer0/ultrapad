@@ -4,11 +4,16 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { cn } from '@/lib/utils';
+import { Button } from '@/components/ui/button';
+import { summary } from '@/lib/actionMeta';
 import type { Action } from '@/model/types';
-import { currentAction, edit, setCurrentAction, setSlot, useStore, type Slot } from '@/store';
+import { currentAction, edit, removeCombo, select, setCurrentAction, setSlot, useStore, type Slot } from '@/store';
+import { Trash2 } from 'lucide-react';
 
 const KEY_SLOTS: { slot: Slot; label: string; hint: string }[] = [
   { slot: 'tap', label: 'Tocco', hint: 'Cosa succede quando premi il tasto.' },
+  { slot: 'tap2', label: 'Doppio', hint: 'Due tocchi veloci. Se lo imposti, il tocco singolo parte con un piccolo ritardo (il tempo si regola nelle Impostazioni).' },
+  { slot: 'tap3', label: 'Triplo', hint: 'Tre tocchi veloci. Con il triplo (o il doppio) impostato, il tocco singolo parte con un piccolo ritardo e non resta premuto.' },
   { slot: 'hold', label: 'Lunga', hint: 'Se la imposti, il tocco parte al rilascio e questa dopo 0,4 s di pressione.' },
   { slot: 'fn', label: 'Con manopola', hint: 'Tieni premuta la manopola e premi il tasto.' },
 ];
@@ -23,6 +28,7 @@ export function Editor({ className }: { className?: string }) {
   const d = s.draft;
   if (!d) return null;
 
+  if (s.selection.kind === 'combo') return <ComboEditor index={s.selection.index} className={className} />;
   const isKey = s.selection.kind === 'key';
   const slots = isKey ? KEY_SLOTS : ENC_SLOTS;
   const slot = slots.find((x) => x.slot === s.slot) ?? slots[0];
@@ -50,7 +56,7 @@ export function Editor({ className }: { className?: string }) {
       <Tabs value={slot.slot} onValueChange={(v) => setSlot(v as Slot)}>
         <TabsList aria-label="Quando">
           {slots.map((x) => {
-            const a = isKey ? key?.[x.slot as 'tap' | 'hold' | 'fn'] : d.encoder?.[x.slot as 'cw' | 'ccw' | 'click'];
+            const a = isKey ? key?.[x.slot as 'tap' | 'tap2' | 'tap3' | 'hold' | 'fn'] : d.encoder?.[x.slot as 'cw' | 'ccw' | 'click'];
             const set = a && a.type !== 'none';
             return (
               <TabsTrigger key={x.slot} value={x.slot}>
@@ -68,6 +74,31 @@ export function Editor({ className }: { className?: string }) {
         action={action}
         onChange={(a) => setCurrentAction(a as Action)}
       />
+    </div>
+  );
+}
+
+/** Editor of one combo: which two keys, and what they do together. */
+function ComboEditor({ index, className }: { index: number; className?: string }) {
+  const s = useStore();
+  const combo = s.draft?.combos?.[index];
+  if (!combo) return null;
+  const [first, second] = combo.keys;
+  return (
+    <div className={cn('flex flex-col gap-5', className)}>
+      <div>
+        <h2 className="text-base font-semibold">Combinazione K{first} + K{second}</h2>
+        <p className="text-xs text-muted-foreground">
+          Premi i due tasti insieme (entro una frazione di secondo): parte questa azione al posto di quelle dei due tasti.
+          Resta premuta finché tieni premuto uno dei due.
+        </p>
+      </div>
+      <ActionForm key={`combo-${index}`} action={combo.action} onChange={(a) => setCurrentAction(a as Action)} />
+      <div className="flex gap-2">
+        <Button variant="outline" size="sm" onClick={() => select({ kind: 'key', index: first - 1 })}>Torna al tasto {first}</Button>
+        <Button variant="ghost" size="sm" className="text-destructive" onClick={() => removeCombo(index)}><Trash2 />Elimina</Button>
+      </div>
+      <p className="text-xs text-muted-foreground">{summary(combo.action) || 'Nessuna azione: la combinazione non fa nulla.'}</p>
     </div>
   );
 }
