@@ -221,4 +221,29 @@ describe('web app', () => {
     await user.click(screen.getByRole('button', { name: /colore predefinito/i }));
     expect(getState().draft?.keys[0].color).toBeUndefined();
   });
+
+  it('configures the screensaver and the timer colours from the settings', async () => {
+    const user = await openDemo();
+    await user.click(screen.getByRole('button', { name: /demo/i }));
+    await user.click(await screen.findByRole('menuitem', { name: /impostazioni/i }));
+    const saver = await screen.findByRole('region', { name: /screensaver/i });
+    expect(getState().settings?.standby).toBe('logo');
+    expect(within(saver).getByRole('img', { name: /anteprima dello screensaver/i })).toBeTruthy();
+    // text: edited locally, sent when the field loses focus; characters the pad cannot show are dropped
+    const text = within(saver).getByLabelText('Testo dello screensaver');
+    await user.clear(text);
+    await user.type(text, 'Ciao "mondo" è');
+    await user.tab();
+    await waitFor(() => expect(getState().settings?.standby_text).toBe('Ciao mondo '));
+    fireEvent.change(within(saver).getByLabelText('Colore dello screensaver'), { target: { value: '#00ff80' } });
+    await waitFor(() => expect(getState().settings?.standby_color).toBe('#00FF80'));
+
+    const timer = screen.getByRole('region', { name: /colori del timer/i });
+    expect(getState().settings?.timer_work).toBe('');
+    fireEvent.change(within(timer).getByLabelText(/lavoro e conto/i), { target: { value: '#ff5f8f' } });
+    await waitFor(() => expect(getState().settings?.timer_work).toBe('#FF5F8F'));
+    await user.click(within(timer).getByRole('button', { name: /colore predefinito: lavoro/i }));
+    await waitFor(() => expect(getState().settings?.timer_work).toBe(''));
+    setDialog(null);
+  });
 });

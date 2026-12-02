@@ -20,6 +20,8 @@ export const DEFAULT_PROFILES: Profile[] = Object.values(defaultFiles).sort((a, 
 const DEFAULT_SETTINGS: Settings = {
   os: 'win', layout: 'us', brightness: 80, dim_s: 30, off_s: 120, rotation: 0, home: 'icon',
   long_press_ms: 600, hold_ms: 400, enc_invert: true, home_timeout_s: 30, release_trigger: false, combo_ms: 50, tap_ms: 200,
+  standby: 'logo', standby_text: 'ULTRAPAD', standby_icon: '', standby_color: '#FFFFFF', standby_level: 15,
+  timer_work: '', timer_rest: '#2EB67D', timer_done: '#E5484D',
 };
 
 interface Request {
@@ -224,6 +226,15 @@ export class MockPad implements Transport {
     if (s.enc_invert !== undefined && typeof s.enc_invert !== 'boolean') return 'enc_invert: true or false';
     if (s.home_timeout_s !== undefined && !inRange(s.home_timeout_s, 0, 3600)) return 'home_timeout_s: 0..3600';
     if (s.release_trigger !== undefined && typeof s.release_trigger !== 'boolean') return 'release_trigger: true or false';
+    if (s.standby !== undefined && !['logo', 'icon', 'text', 'blank'].includes(s.standby)) return 'standby: logo, icon, text or blank';
+    if (s.standby_text !== undefined && (typeof s.standby_text !== 'string' || !/^[\x20\x21\x23-\x5b\x5d-\x7e]{0,12}$/.test(s.standby_text))) return 'standby_text: up to 12 plain characters';
+    if (s.standby_icon !== undefined && (typeof s.standby_icon !== 'string' || !(s.standby_icon === '' || ICONS.includes(s.standby_icon as never) || /^custom:[a-z0-9_-]{1,12}$/.test(s.standby_icon)))) return 'standby_icon: a name, custom:<id> or empty';
+    if (s.standby_color !== undefined && !/^#[0-9a-f]{6}$/i.test(String(s.standby_color))) return 'standby_color: #RRGGBB';
+    if (s.standby_level !== undefined && !inRange(s.standby_level, 5, 60)) return 'standby_level: 5..60';
+    for (const key of ['timer_work', 'timer_rest', 'timer_done'] as const) {
+      const v = s[key];
+      if (v !== undefined && !(v === '' || (/^#[0-9a-f]{6}$/i.test(String(v)) && String(v) !== '#000000'))) return 'timer colours: #RRGGBB (not black) or empty';
+    }
     if (s.combo_ms !== undefined && !inRange(s.combo_ms, 20, 200)) return 'combo_ms: 20..200';
     if (s.tap_ms !== undefined && !inRange(s.tap_ms, 100, 600)) return 'tap_ms: 100..600';
     return null;

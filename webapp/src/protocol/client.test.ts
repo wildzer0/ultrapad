@@ -130,4 +130,17 @@ describe('PadClient against MockPad', () => {
     await client.iconPut(icon('i3', 9));
     expect((await client.iconGet('i3')).data[0]).toBe(9);
   });
+
+  it('validates the screensaver and timer colour settings', async () => {
+    await client.setSettings({ standby: 'text', standby_text: 'Hi', standby_icon: 'custom:logo', standby_color: '#00ff80', standby_level: 40, timer_work: '#123456', timer_rest: '' });
+    const s = await client.getSettings();
+    expect(s.standby).toBe('text');
+    expect(s.timer_work).toBe('#123456');
+    for (const bad of [{ standby: 'disco' }, { standby_text: 'thirteen chars' }, { standby_text: 'a"b' }, { standby_icon: 'nope' }, { standby_color: 'red' },
+      { standby_level: 4 }, { standby_level: 61 }, { timer_done: '#000000' }, { timer_work: 'blue' }]) {
+      const e = await client.setSettings(bad as never).catch((x: unknown) => x);
+      expect((e as PadError).code, JSON.stringify(bad)).toBe('validation');
+    }
+    expect((await client.getSettings()).standby).toBe('text');
+  });
 });

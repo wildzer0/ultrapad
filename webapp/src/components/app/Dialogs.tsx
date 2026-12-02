@@ -9,6 +9,7 @@ import {
 } from '@/components/ui/dialog';
 import { CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandShortcut } from '@/components/ui/command';
 import { Label } from '@/components/ui/label';
+import { DisplaySettings } from '@/components/app/DisplaySettings';
 import { ExportDialog, ImportDialog } from '@/components/app/ExchangeDialogs';
 import { UsbFlasher } from '@/components/app/UsbFlasher';
 import { Switch } from '@/components/ui/switch';
@@ -167,6 +168,7 @@ export function SettingsDialog() {
               </div>
               <Switch id="enc-invert" checked={s.settings.enc_invert} onCheckedChange={(on) => void updateSettings({ enc_invert: on })} />
             </div>
+            <DisplaySettings settings={s.settings} />
           </div>
         )}
       </DialogContent>

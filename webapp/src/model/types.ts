@@ -90,6 +90,19 @@ export interface Settings {
   home_timeout_s: number;
   /** Keys fire when released; the display previews the key while held and turning the knob cancels. */
   release_trigger: boolean;
+  /** Screensaver: what the display shows at rest. */
+  standby: 'logo' | 'icon' | 'text' | 'blank';
+  /** Up to 12 plain characters, shown by the logo and text styles. */
+  standby_text: string;
+  /** A built-in icon name or custom:<id>; empty = the profile's icon. */
+  standby_icon: string;
+  standby_color: string;
+  /** Percent of the colour actually drawn (5..60). */
+  standby_level: number;
+  /** Timer colours (#RRGGBB); empty = the default (work: the profile colour). */
+  timer_work: string;
+  timer_rest: string;
+  timer_done: string;
   /** Two keys pressed within this time make a combo, ms (20..200). */
   combo_ms: number;
   /** The next tap of a double / triple tap must come within this time, ms (100..600). */
@@ -115,4 +128,4 @@ export type PadEvent =
   | { evt: 'profile'; id: string };
 
 /** Protocol version this web app speaks (firmware/src/version.h kProto). */
-export const PROTO = 7;
+export const PROTO = 8;
