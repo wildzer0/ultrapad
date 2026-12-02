@@ -14,11 +14,12 @@
 #include <cstdint>
 
 #include "storage/profile.h"
+#include "storage/settings.h"
 
 enum class Screen : uint8_t { Home, Selector, Menu, Map, Test, Settings, Stats, Timer };
 enum class Power : uint8_t { Active, Dim, Off };
 
-constexpr uint8_t kMenuItems    = 5;   ///< Map, Test, Timer, Settings, Exit
+constexpr uint8_t kMenuItems    = 6;   ///< Profiles, Map, Test, Timer, Settings, Exit
 constexpr uint8_t kSettingsRows = 12;  ///< most rows the settings screen can have, see App::SettingsItem
 constexpr uint8_t kStatsPages   = 3;   ///< Time, Usage, Keys (heat map)
 constexpr uint8_t kStatsRows    = 5;   ///< label/value rows of a text page
@@ -51,6 +52,7 @@ struct UiSnapshot {
     char     sel_icon_ids[limits::kMaxProfiles][kIconIdMax + 1] = {};
     uint32_t sel_colors[limits::kMaxProfiles]                   = {};
     char     sel_name[limits::kNameMax + 1]                     = {};
+    bool     sel_menu = false;  ///< opened from the menu (click confirms) rather than with the knob held
 
     // Menu and settings
     uint8_t menu_index                       = 0;
@@ -85,6 +87,19 @@ struct UiSnapshot {
     uint16_t timer_fraction    = 0;   ///< 0..1000 of the current phase still to go
     char     timer_time[12]    = {};  ///< "24:59"; while idle, the length the knob has selected
     char     timer_caption[20] = {};  ///< "Pomodoro", "Work 2/4", "Break", "Time!"...
+
+    // Timer colours chosen in the settings (0 = the default of each)
+    uint32_t timer_color_work = 0;
+    uint32_t timer_color_rest = 0;
+    uint32_t timer_color_done = 0;
+
+    // Screensaver (shown while power == Off): 0 = logo, 1 = icon, 2 = text, 3 = blank
+    uint8_t  standby_style                     = 0;
+    char     standby_text[kStandbyTextMax + 1] = {};
+    uint8_t  standby_icon                      = 0;  ///< already resolved: never kIconNone
+    char     standby_icon_id[kIconIdMax + 1]   = {};
+    uint32_t standby_color                     = 0xFFFFFF;
+    uint8_t  standby_level                     = 15;  ///< percent of standby_color
 
     // Statistics screen: a page of label/value rows, or (page 2) the use of each key as 0..100
     uint8_t stats_page                         = 0;

@@ -25,11 +25,8 @@ constexpr uint32_t kColorOk   = 0x2EB67D;
 constexpr uint32_t kColorWarn = 0xF2A93B;
 constexpr uint32_t kColorBad  = 0xE5484D;
 // Standby logo: kept very dark on purpose (the backlight cannot be switched off, so a bright picture would glow).
-constexpr uint32_t    kColorLogo     = 0x262626;
-constexpr uint32_t    kColorLogoHigh = 0x3C3C3C;
-constexpr const char* kLogoText      = "ULTRAPAD";
-constexpr uint32_t    kToastMs       = 700;
-constexpr int         kRingWidth     = 7;
+constexpr uint32_t kToastMs   = 700;
+constexpr int      kRingWidth = 7;
 
 const lv_font_t* font_tiny() {
     return &lv_font_montserrat_10;
@@ -211,11 +208,12 @@ void status_dots(lv_obj_t* parent, const UiSnapshot& snapshot) {
     if (snapshot.remote_test) make_label(parent, "TEST", font_small(), kColorWarn, 0, -88);
 }
 
-// Colour of the timer ring and time: focus in the profile colour, breaks green, finished red.
+// Colour of the timer ring and time (set in the settings): work in the profile colour, rests green, finished red.
 uint32_t timer_color(const UiSnapshot& snapshot) {
-    if (snapshot.timer_state == 3) return kColorBad;
-    if (snapshot.timer_phase == 2 || snapshot.timer_phase == 3) return kColorOk;
-    return snapshot.color;
+    if (snapshot.timer_state == 3) return snapshot.timer_color_done ? snapshot.timer_color_done : kColorBad;
+    if (snapshot.timer_phase == 2 || snapshot.timer_phase == 3)
+        return snapshot.timer_color_rest ? snapshot.timer_color_rest : kColorOk;
+    return snapshot.timer_color_work ? snapshot.timer_color_work : snapshot.color;
 }
 
 // An arc along the edge of the display that shrinks as the time runs out (0..1000 = full circle).
@@ -304,16 +302,17 @@ void build_selector(lv_obj_t* root, const UiSnapshot& snapshot) {
               snapshot.sel_colors[snapshot.sel_index], 40, 0, -14);
     const lv_font_t* const name_fonts[] = {font_medium(), font_small(), font_mini()};
     make_fit_label(root, snapshot.sel_name, name_fonts, kColorText, 0, 34, 130, 40);
+    if (snapshot.sel_menu) make_label(root, "click: select   hold: back", font_tiny(), kColorDim, 0, 13, 150);
 }
 
 void build_menu(lv_obj_t* root, const UiSnapshot& snapshot) {
     make_ring(root, snapshot.color);
-    static const char* const kItems[kMenuItems] = {"Map", "Test", "Timer", "Settings", "Exit"};
+    static const char* const kItems[kMenuItems] = {"Profiles", "Map", "Test", "Timer", "Settings", "Exit"};
     for (uint8_t item_index = 0; item_index < kMenuItems; ++item_index) {
         const bool sel = item_index == snapshot.menu_index;
         char       text[24];
         std::snprintf(text, sizeof(text), "%s%s", sel ? "> " : "", kItems[item_index]);
-        make_label(root, text, font_large(), sel ? snapshot.color : kColorDim, 0, -72 + item_index * 36, 170);
+        make_label(root, text, font_medium(), sel ? snapshot.color : kColorDim, 0, -80 + item_index * 32, 170);
     }
 }
 
@@ -430,13 +429,15 @@ void build_timer(lv_obj_t* root, const UiSnapshot& snapshot) {
         make_timer_arc(root, color, snapshot.timer_state == 3 ? 1000 : snapshot.timer_fraction, kRingWidth);
     make_label(root, snapshot.timer_caption, font_medium(), color, 0, -64, 150);
     make_label(root, snapshot.timer_time, font_icon(), snapshot.timer_state == 2 ? kColorDim : kColorText, 0, -8, 190);
-    const char* hint = snapshot.timer_state == 0   ? "click to start"
-                       : snapshot.timer_state == 1 ? "click to pause"
-                       : snapshot.timer_state == 2 ? "click: resume  turn: reset"
-                                                   : "press any key";
+    const char* hint  = snapshot.timer_state == 0   ? "click to start"
+                        : snapshot.timer_state == 1 ? "click: pause   turn: home"
+                        : snapshot.timer_state == 2 ? "click: resume   turn: cancel"
+                                                    : "press any key";
+    const char* hint2 = snapshot.timer_state == 0   ? "turn: choose   hold: menu"
+                        : snapshot.timer_state == 3 ? ""
+                                                    : "hold: cancel";
     make_label(root, hint, font_mini(), kColorDim, 0, 54, 170);
-    make_label(root, snapshot.timer_state == 0 ? "turn to choose" : "long press: menu", font_mini(), kColorDim, 0, 74,
-               170);
+    if (hint2[0]) make_label(root, hint2, font_mini(), kColorDim, 0, 74, 170);
 }
 
 // Statistics: pages Time and Usage are label/value rows; the last page is a heat map of the 9 keys.
@@ -469,19 +470,40 @@ void build_stats(lv_obj_t* root, const UiSnapshot& snapshot) {
                  (page - 1) * 14, 96);
 }
 
-// Standby: the panel cannot be switched off (no backlight pin), so show a quiet, very dark logo instead:
-// the pad's 3x3 keys with the knob in the middle, and the name.
-void build_standby(lv_obj_t* root) {
-    make_ring(root, kColorLogo, 2);
+// Standby (the screensaver): the panel cannot be switched off (no backlight pin), so it shows something quiet and
+// dark, chosen in the settings: the pad's logo (the 3x3 keys with the knob in the middle, and a text), an icon, a text,
+// or nothing. The colour is drawn at `standby_level` percent so it never glares.
+uint32_t dimmed(uint32_t rgb, int percent) {
+    return lv_color_to_u32(lv_color_mix(C(rgb), C(kColorBg), static_cast<uint8_t>(percent * 255 / 100))) & 0xFFFFFF;
+}
+
+void build_standby(lv_obj_t* root, const UiSnapshot& snapshot) {
+    const uint32_t low  = dimmed(snapshot.standby_color, snapshot.standby_level);
+    const uint32_t high = dimmed(snapshot.standby_color, snapshot.standby_level * 8 / 5);  // the knob, a bit brighter
+    switch (snapshot.standby_style) {
+        case 3: return;  // blank
+        case 1:
+            make_ring(root, low, 2);
+            make_icon(root, snapshot.standby_icon, snapshot.standby_icon_id, low, 62, 0, 0);
+            return;
+        case 2: {
+            make_ring(root, low, 2);
+            const lv_font_t* const fonts[] = {font_icon(), font_large(), font_medium(), font_small()};
+            make_fit_label(root, snapshot.standby_text, fonts, low, 0, 0, 170, 90);
+            return;
+        }
+        default: break;
+    }
+    make_ring(root, low, 2);
     constexpr int kKey = 20, kPitch = 28;
     for (int row = 0; row < 3; ++row) {
         for (int column = 0; column < 3; ++column) {
             const bool knob = row == 1 && column == 1;
-            make_box(root, kKey, kKey, knob ? kColorLogoHigh : kColorLogo, knob ? LV_RADIUS_CIRCLE : 5,
-                     (column - 1) * kPitch, (row - 1) * kPitch - 10);
+            make_box(root, kKey, kKey, knob ? high : low, knob ? LV_RADIUS_CIRCLE : 5, (column - 1) * kPitch,
+                     (row - 1) * kPitch - 10);
         }
     }
-    make_label(root, kLogoText, font_small(), kColorLogo, 0, 62);
+    if (snapshot.standby_text[0]) make_label(root, snapshot.standby_text, font_small(), low, 0, 62);
 }
 
 }  // namespace
@@ -498,7 +520,7 @@ void Ui::render(const UiSnapshot& snapshot) {
     lv_obj_clean(root_);
     icons_begin_frame();
     if (cfg::kStandbyLogo && snapshot.power == Power::Off) {
-        build_standby(root_);
+        build_standby(root_, snapshot);
         return;
     }
     switch (snapshot.screen) {

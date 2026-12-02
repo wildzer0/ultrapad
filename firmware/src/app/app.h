@@ -107,6 +107,9 @@ private:
     void dispatch(const GestureEvent& gesture, uint32_t now_ms);
     void dispatch_home(const GestureEvent& gesture, uint32_t now_ms);
     void dispatch_menu(const GestureEvent& gesture);
+    void dispatch_selector(const GestureEvent& gesture);
+    void fill_selector();
+    void selector_step(int dir);
     void dispatch_settings(const GestureEvent& gesture);
     void dispatch_test(const GestureEvent& gesture);
     void dispatch_map(const GestureEvent& gesture);
@@ -147,6 +150,7 @@ private:
     void         settings_edit(uint8_t row, int8_t dir);
     void         update_power(uint32_t now_ms);
     void         update_home_timeout(uint32_t now_ms);
+    bool         timer_keeps_screen() const;
     void         update_stats(uint32_t now_ms);
     void         fill_stats_page();
 

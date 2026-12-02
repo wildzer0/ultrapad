@@ -121,9 +121,9 @@ void App::on_key(uint8_t index, bool down, uint32_t now_ms) {
     pump(now_ms);
     // Trigger-at-release: a key with a `hold` action sends no gesture until it is released or held long enough,
     // so show its tap right away; the real gesture replaces it (and a hold replaces it after the hold time).
-    if (down && settings_.release_trigger && snap_.screen == Screen::Home && index < cfg::kKeyCount &&
-        !armed_[index].armed && !enc_down_ && active_.keys[index].hold.type != ActionType::None &&
-        active_.keys[index].tap.type != ActionType::None) {
+    if (down && settings_.release_trigger && (snap_.screen == Screen::Home || snap_.screen == Screen::Timer) &&
+        index < cfg::kKeyCount && !armed_[index].armed && !enc_down_ &&
+        active_.keys[index].hold.type != ActionType::None && active_.keys[index].tap.type != ActionType::None) {
         arm_key(index, KeySlot::Tap);
     }
     update_power(now_ms);
@@ -252,23 +252,19 @@ void App::dispatch(const GestureEvent& gesture, uint32_t now_ms) {
 
     switch (snap_.screen) {
         case Screen::Home: dispatch_home(gesture, now_ms); break;
-        case Screen::Selector:
-            if (gesture.type == GestureEvent::Type::SelectorStep && snap_.sel_count > 0) {
-                const int profile_count = snap_.sel_count;
-                snap_.sel_index         = static_cast<uint8_t>(
-                    ((snap_.sel_index + gesture.dir) % profile_count + profile_count) % profile_count);
-                copy_str(snap_.sel_name, sizeof(snap_.sel_name), store_.meta(snap_.sel_index).name);
-            } else if (gesture.type == GestureEvent::Type::SelectorConfirm) {
-                if (snap_.sel_index != active_index_) activate_index(snap_.sel_index);
-                go(Screen::Home);
-            }
-            break;
+        case Screen::Selector: dispatch_selector(gesture); break;
         case Screen::Menu: dispatch_menu(gesture); break;
         case Screen::Settings: dispatch_settings(gesture); break;
         case Screen::Test: dispatch_test(gesture); break;
         case Screen::Map: dispatch_map(gesture); break;
         case Screen::Stats: dispatch_stats(gesture); break;
-        case Screen::Timer: dispatch_timer(gesture); break;
+        case Screen::Timer:
+            // The keys keep working on the Timer page (it is where the pad rests while a timer runs); only the knob is the page's.
+            if (gesture.type == GestureEvent::Type::KeyPress || gesture.type == GestureEvent::Type::ComboPress)
+                dispatch_home(gesture, now_ms);
+            else
+                dispatch_timer(gesture);
+            break;
     }
 }
 
@@ -347,18 +343,55 @@ void App::dispatch_home(const GestureEvent& gesture, uint32_t now_ms) {
             break;
         case GestureEvent::Type::SelectorOpen:
             if (enc_button_profiles_) break;  // press+rotate does nothing in this mode
-            snap_.sel_count = store_.count();
-            snap_.sel_index = static_cast<uint8_t>(active_index_);
-            for (uint8_t profile_index = 0; profile_index < store_.count(); ++profile_index) {
-                snap_.sel_icons[profile_index] = store_.meta(profile_index).icon;
-                copy_str(snap_.sel_icon_ids[profile_index], sizeof(snap_.sel_icon_ids[profile_index]),
-                         store_.meta(profile_index).icon_id);
-                snap_.sel_colors[profile_index] = store_.meta(profile_index).color;
-            }
-            copy_str(snap_.sel_name, sizeof(snap_.sel_name), store_.meta(snap_.sel_index).name);
+            fill_selector();
             go(Screen::Selector);
+            snap_.sel_menu = false;  // opened with the knob held: released = confirm
             break;
         default: break;
+    }
+}
+
+// Fill the profile selector (ring of icons) from the profile list, starting on the active profile.
+void App::fill_selector() {
+    snap_.sel_count = store_.count();
+    snap_.sel_index = static_cast<uint8_t>(active_index_);
+    for (uint8_t profile_index = 0; profile_index < store_.count(); ++profile_index) {
+        snap_.sel_icons[profile_index] = store_.meta(profile_index).icon;
+        copy_str(snap_.sel_icon_ids[profile_index], sizeof(snap_.sel_icon_ids[profile_index]),
+                 store_.meta(profile_index).icon_id);
+        snap_.sel_colors[profile_index] = store_.meta(profile_index).color;
+    }
+    copy_str(snap_.sel_name, sizeof(snap_.sel_name), store_.meta(snap_.sel_index).name);
+}
+
+void App::selector_step(int dir) {
+    const int profile_count = snap_.sel_count;
+    if (profile_count <= 0) return;
+    snap_.sel_index = static_cast<uint8_t>(((snap_.sel_index + dir) % profile_count + profile_count) % profile_count);
+    copy_str(snap_.sel_name, sizeof(snap_.sel_name), store_.meta(snap_.sel_index).name);
+}
+
+// Two ways in. Opened with the knob held (press + turn): steps and a release that confirms. Opened from the menu
+// (Profiles): the knob only turns, a click confirms, a long press goes back to the menu.
+void App::dispatch_selector(const GestureEvent& gesture) {
+    if (snap_.sel_menu) {
+        if (gesture.type == GestureEvent::Type::MenuOpen) {
+            go(Screen::Menu);
+        } else if (gesture.type == GestureEvent::Type::EncoderTrigger) {
+            if (gesture.enc == EncSlot::Click) {
+                if (snap_.sel_index != active_index_) activate_index(snap_.sel_index);
+                go(Screen::Home);
+            } else {
+                selector_step(gesture.enc == EncSlot::Cw ? 1 : -1);
+            }
+        }
+        return;
+    }
+    if (gesture.type == GestureEvent::Type::SelectorStep) {
+        selector_step(gesture.dir);
+    } else if (gesture.type == GestureEvent::Type::SelectorConfirm) {
+        if (snap_.sel_index != active_index_) activate_index(snap_.sel_index);
+        go(Screen::Home);
     }
 }
 
@@ -374,13 +407,18 @@ void App::dispatch_menu(const GestureEvent& gesture) {
         snap_.menu_index = static_cast<uint8_t>((snap_.menu_index + kMenuItems - 1) % kMenuItems);
     else {
         switch (snap_.menu_index) {
-            case 0: go(Screen::Map); break;
-            case 1:
+            case 0:  // the profile list: turn to choose, click to activate, long press to go back
+                fill_selector();
+                go(Screen::Selector);
+                snap_.sel_menu = true;
+                break;
+            case 1: go(Screen::Map); break;
+            case 2:
                 snap_.test_line1[0] = snap_.test_line2[0] = '\0';
                 go(Screen::Test);
                 break;
-            case 2: go(Screen::Timer); break;
-            case 3:
+            case 3: go(Screen::Timer); break;
+            case 4:
                 snap_.settings_row     = 0;
                 snap_.settings_editing = false;
                 confirm_update_        = false;
@@ -483,11 +521,17 @@ void App::dispatch_stats(const GestureEvent& gesture) {
     }
 }
 
-// Timer screen: the knob picks a preset while idle (pomodoro, then countdowns); click starts / pauses; turning
-// it while paused or finished goes back to the choice; long press goes back to the menu (the timer keeps going).
+// Timer screen: the knob picks a preset while idle (pomodoro, then countdowns); click starts / pauses; turning it
+// while running goes to Home (the timer keeps going), while paused it cancels the timer; long press cancels a timer
+// (idle: back to the menu).
 void App::dispatch_timer(const GestureEvent& gesture) {
     if (gesture.type == GestureEvent::Type::MenuOpen) {
-        go(Screen::Menu);
+        if (timer_.active()) {  // long press with a timer: cancel it (a second one, idle, goes back to the menu)
+            timer_.reset();
+            show_toast("Timer off");
+        } else {
+            go(Screen::Menu);
+        }
         return;
     }
     if (gesture.type != GestureEvent::Type::EncoderTrigger) return;
@@ -497,10 +541,12 @@ void App::dispatch_timer(const GestureEvent& gesture) {
         return;
     }
     const int dir = gesture.enc == EncSlot::Cw ? 1 : -1;
-    if (timer_.state() == Timer::State::Idle)
-        timer_.step_preset(dir);
-    else if (timer_.state() == Timer::State::Paused)
-        timer_.reset();
+    switch (timer_.state()) {
+        case Timer::State::Idle: timer_.step_preset(dir); break;
+        case Timer::State::Running: go(Screen::Home); break;  // leave the page; the timer goes on
+        case Timer::State::Paused: timer_.reset(); break;
+        case Timer::State::Finished: break;
+    }
 }
 
 // The profile action `timer` (and the Timer screen) land here.
@@ -683,9 +729,16 @@ void App::apply_settings() {
     timing.combo_ms      = settings_.combo_ms;
     timing.tap_ms        = settings_.tap_ms;
     gestures_.set_timing(timing);
-    snap_.brightness = settings_.brightness;
-    snap_.rotation   = settings_.rotation;
-    snap_.home_style = settings_.home_style;
+    snap_.brightness       = settings_.brightness;
+    snap_.rotation         = settings_.rotation;
+    snap_.home_style       = settings_.home_style;
+    snap_.timer_color_work = settings_.timer_work;
+    snap_.timer_color_rest = settings_.timer_rest;
+    snap_.timer_color_done = settings_.timer_done;
+    snap_.standby_style    = settings_.standby_style;
+    copy_str(snap_.standby_text, sizeof(snap_.standby_text), settings_.standby_text);
+    snap_.standby_color = settings_.standby_color;
+    snap_.standby_level = settings_.standby_level;
 }
 
 // Rows of the on-device settings screen, top to bottom. Brightness and Dim only exist when the display module has a
@@ -810,6 +863,8 @@ void App::update_power(uint32_t now_ms) {
     Power          power = Power::Active;
     if (usb_suspended_)
         power = Power::Off;
+    else if (timer_keeps_screen())
+        power = Power::Active;  // a running timer must stay readable: no screensaver
     else if (settings_.off_s && idle >= settings_.off_s * 1000u)
         power = Power::Off;
     else if (settings_.dim_s && idle >= settings_.dim_s * 1000u)
@@ -817,14 +872,23 @@ void App::update_power(uint32_t now_ms) {
     snap_.power = power;
 }
 
-// Any screen other than Home goes back to Home after settings.home_timeout_s without input (0 = never).
+// Any screen other than Home goes back to Home after settings.home_timeout_s without input (0 = never); with a timer
+// running it goes to the Timer page instead.
 // Not while the knob is held (the selector and the long press are in progress).
 void App::update_home_timeout(uint32_t now_ms) {
-    if (snap_.screen == Screen::Home || settings_.home_timeout_s == 0 || enc_down_) return;
+    if (settings_.home_timeout_s == 0 || enc_down_) return;
+    // With a timer running (or its "Time!" showing) the place to rest is the Timer page, not the Home screen.
+    const Screen resting = timer_keeps_screen() ? Screen::Timer : Screen::Home;
+    if (snap_.screen == resting) return;
     if (!reached(now_ms, last_input_ms_ + settings_.home_timeout_s * 1000u)) return;
     snap_.settings_editing = false;
     confirm_update_        = false;
-    go(Screen::Home);
+    go(resting);
+}
+
+// A running timer (or one that just finished and waits to be dismissed) keeps the display awake and on its page.
+bool App::timer_keeps_screen() const {
+    return timer_.state() == Timer::State::Running || timer_.state() == Timer::State::Finished;
 }
 
 // Count the powered-on seconds and write /stats.json every kStatsSaveEveryS (never while a macro is typing:
@@ -880,7 +944,8 @@ const Action& App::armed_action(uint8_t key) const {
 // A key went up. If it was armed (and not cancelled) its action runs now, as a quick press + release.
 void App::finish_key(uint8_t key, uint32_t now_ms) {
     if (key >= cfg::kKeyCount || (!armed_[key].armed && !armed_[key].cancelled)) return;
-    const bool    fire      = armed_[key].armed && !armed_[key].cancelled && snap_.screen == Screen::Home;
+    const bool fire =
+        armed_[key].armed && !armed_[key].cancelled && (snap_.screen == Screen::Home || snap_.screen == Screen::Timer);
     const bool    was_combo = armed_[key].combo;
     const Action& action    = armed_action(key);
     const uint8_t partner   = was_combo ? active_.combos[armed_[key].combo_index].key_b : key;
@@ -950,8 +1015,9 @@ void App::show_toast(const char* text) {
 }
 
 void App::go(Screen screen) {
-    snap_.screen = screen;
-    map_fn_      = false;
+    snap_.screen   = screen;
+    snap_.sel_menu = false;
+    map_fn_        = false;
     if (any_armed() || snap_.preview) clear_armed_keys();
 }
 
@@ -964,6 +1030,14 @@ void App::refresh_snapshot() {
     snap_.color = active_.color;
     copy_str(snap_.icon_id, sizeof(snap_.icon_id), active_.icon_id);
     snap_.icon_gen = icons_ ? icons_->generation() : 0;
+    // The screensaver icon: its own, or (when none is chosen) the active profile's.
+    if (settings_.standby_icon == kIconNone) {
+        snap_.standby_icon = active_.icon;
+        copy_str(snap_.standby_icon_id, sizeof(snap_.standby_icon_id), active_.icon_id);
+    } else {
+        snap_.standby_icon = settings_.standby_icon;
+        copy_str(snap_.standby_icon_id, sizeof(snap_.standby_icon_id), settings_.standby_icon_id);
+    }
     copy_str(snap_.enc_label, sizeof(snap_.enc_label), active_.encoder.label);
     if (snap_.screen == Screen::Map) {
         snap_.map_fn_layer = map_fn_ && enc_down_;
