@@ -12,7 +12,7 @@ import { Kbd } from '@/components/ui/kbd';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
-import { ACTION_TYPES, MEDIA_LABELS, prettyKeys, summary, TIMER_OPS } from '@/lib/actionMeta';
+import { ACTION_TYPES, MEDIA_LABELS, prettyKeys, summary, timerSeconds, TIMER_OPS } from '@/lib/actionMeta';
 import { cn } from '@/lib/utils';
 import { isValidCombo, MEDIA_CODES } from '@/model/keys';
 import type { Action, MediaCode, SimpleAction, Step, TimerOp } from '@/model/types';
@@ -316,7 +316,6 @@ function TimerFields({ a, onChange }: { a: Extract<SimpleAction, { type: 'timer'
     else if (m === 'countdown') onChange({ type: 'timer', op: a.op, seconds: a.seconds ?? 300 });
     else onChange({ type: 'timer', op: a.op });
   };
-  const minutes = Math.round((a.seconds ?? 300) / 60);
   return (
     <div className="flex flex-col gap-3">
       <Select value={a.op} onValueChange={(op) => onChange({ ...a, op: op as TimerOp })}>
@@ -336,12 +335,17 @@ function TimerFields({ a, onChange }: { a: Extract<SimpleAction, { type: 'timer'
             </SelectContent>
           </Select>
           {mode === 'countdown' && (
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <Input
-                type="number" min={1} max={720} value={minutes} className="w-28 tabular" aria-label="Durata in minuti"
-                onChange={(e) => onChange({ type: 'timer', op: a.op, seconds: Math.max(1, Math.min(720, Number(e.target.value) || 1)) * 60 })}
+                type="number" min={0} max={720} value={Math.floor((a.seconds ?? 300) / 60)} className="w-24 tabular" aria-label="Durata in minuti"
+                onChange={(e) => { const t = timerSeconds(Number(e.target.value), (a.seconds ?? 300) % 60); if (t !== null) onChange({ type: 'timer', op: a.op, seconds: t }); }}
               />
-              <span className="text-sm text-muted-foreground">minuti</span>
+              <span className="text-sm text-muted-foreground">min</span>
+              <Input
+                type="number" min={0} max={59} value={(a.seconds ?? 300) % 60} className="w-20 tabular" aria-label="Durata in secondi"
+                onChange={(e) => { const t = timerSeconds(Math.floor((a.seconds ?? 300) / 60), Number(e.target.value)); if (t !== null) onChange({ type: 'timer', op: a.op, seconds: t }); }}
+              />
+              <span className="text-sm text-muted-foreground">s</span>
             </div>
           )}
         </>

@@ -5,6 +5,7 @@ import { LIBRARY_PROFILES } from './library';
 import { newProfile, normalizeProfile, slugify, uniqueId } from './profile';
 import type { Profile } from './types';
 import { validateProfile } from './validate';
+import { clockText, timerSeconds } from '../lib/actionMeta';
 
 describe('shipped profiles', () => {
   it('there are at least 5', () => {
@@ -109,6 +110,23 @@ describe('repeating sequences', () => {
     p.keys[1].tap = { type: 'seq', steps: Array.from({ length: 24 }, () => ({ type: 'keys' as const, keys: 'B' })) };
     p.keys[2].tap = { type: 'seq', steps: Array.from({ length: 17 }, () => ({ type: 'keys' as const, keys: 'C' })) };
     expect(validateProfile(p).some((i) => /troppi passi/.test(i.message))).toBe(true);
+  });
+});
+
+describe('timer durations', () => {
+  it('shows a length as the pad does', () => {
+    expect(clockText(240)).toBe('4:00');
+    expect(clockText(90)).toBe('1:30');
+    expect(clockText(5)).toBe('0:05');
+    expect(clockText(3905)).toBe('1:05:05');
+  });
+  it('turns minutes and seconds into a length the pad accepts', () => {
+    expect(timerSeconds(4, 0)).toBe(240);
+    expect(timerSeconds(0, 5)).toBe(5);
+    expect(timerSeconds(720, 0)).toBe(43200);
+    expect(timerSeconds(0, 4)).toBeNull();
+    expect(timerSeconds(720, 1)).toBeNull();
+    expect(timerSeconds(Number.NaN, 0)).toBeNull();
   });
 });
 

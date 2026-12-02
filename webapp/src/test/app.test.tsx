@@ -287,4 +287,23 @@ describe('web app', () => {
     window.dispatchEvent(new HashChangeEvent('hashchange'));
     expect(await screen.findByRole('heading', { name: /configura il tuo ultrapad/i })).toBeTruthy();
   });
+
+  it('adds and removes the user\'s own timers from the settings', async () => {
+    const user = await openDemo();
+    await user.click(screen.getByRole('button', { name: /demo/i }));
+    await user.click(await screen.findByRole('menuitem', { name: /impostazioni/i }));
+    const region = await screen.findByRole('region', { name: /timer personalizzati/i });
+    expect(getState().settings?.timer_presets).toEqual([]);
+    await user.click(within(region).getByRole('button', { name: /aggiungi/i })); // 4 min 0 s by default
+    await waitFor(() => expect(getState().settings?.timer_presets).toEqual([240]));
+    expect(within(region).getByText('4:00')).toBeTruthy();
+    const seconds = within(region).getByLabelText('Secondi del timer');
+    await user.clear(seconds);
+    await user.type(seconds, '30');
+    await user.click(within(region).getByRole('button', { name: /aggiungi/i }));
+    await waitFor(() => expect(getState().settings?.timer_presets).toEqual([240, 270]));
+    await user.click(within(region).getByRole('button', { name: /elimina il timer 4:00/i }));
+    await waitFor(() => expect(getState().settings?.timer_presets).toEqual([270]));
+    setDialog(null);
+  });
 });

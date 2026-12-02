@@ -72,3 +72,20 @@ export function timerSummary(a: Extract<Action, { type: 'timer' }>): string {
   const what = a.mode ? ' pomodoro' : a.seconds ? ` ${secondsText(a.seconds)}` : '';
   return a.op === 'pause' ? 'Timer: pausa' : a.op === 'reset' ? 'Timer: azzera' : `${a.op === 'start' ? 'Avvia' : 'Avvia/pausa'}${what}`;
 }
+
+/** "4:00", "1:30", "1:05:00": a length in seconds as a clock (the pad shows the same). */
+export function clockText(seconds: number): string {
+  const h = Math.floor(seconds / 3600), m = Math.floor((seconds % 3600) / 60), s = seconds % 60;
+  return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}` : `${m}:${String(s).padStart(2, '0')}`;
+}
+
+export const MIN_TIMER_S = 5;
+export const MAX_TIMER_S = 43200;
+export const MAX_CUSTOM_TIMERS = 6;
+
+/** Minutes + seconds typed by the user -> seconds, or null if the pad would refuse it. */
+export function timerSeconds(minutes: number, seconds: number): number | null {
+  if (!Number.isFinite(minutes) || !Number.isFinite(seconds)) return null;
+  const total = Math.round(minutes) * 60 + Math.round(seconds);
+  return total >= MIN_TIMER_S && total <= MAX_TIMER_S ? total : null;
+}

@@ -103,6 +103,8 @@ export interface Settings {
   timer_work: string;
   timer_rest: string;
   timer_done: string;
+  /** The user's own countdowns, in seconds (up to 6, each 5..43200): they join the knob list of the Timer page. */
+  timer_presets: number[];
   /** Two keys pressed within this time make a combo, ms (20..200). */
   combo_ms: number;
   /** The next tap of a double / triple tap must come within this time, ms (100..600). */
@@ -128,4 +130,4 @@ export type PadEvent =
   | { evt: 'profile'; id: string };
 
 /** Protocol version this web app speaks (firmware/src/version.h kProto). */
-export const PROTO = 8;
+export const PROTO = 9;

@@ -143,4 +143,14 @@ describe('PadClient against MockPad', () => {
     }
     expect((await client.getSettings()).standby).toBe('text');
   });
+
+  it('stores the user\'s own timers and rejects bad lists', async () => {
+    await client.setSettings({ timer_presets: [240, 90] });
+    expect((await client.getSettings()).timer_presets).toEqual([240, 90]);
+    for (const bad of [[4], [43201], [1, 2, 3, 4, 5, 6, 7], [10.5], 'x']) {
+      const e = await client.setSettings({ timer_presets: bad as never }).catch((x: unknown) => x);
+      expect((e as PadError).code, JSON.stringify(bad)).toBe('validation');
+    }
+    expect((await client.getSettings()).timer_presets).toEqual([240, 90]);
+  });
 });

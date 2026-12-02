@@ -1,4 +1,5 @@
 /** Screensaver and timer colours (Settings dialog). Each change is sent to the pad at once, like the other settings. */
+import { Plus, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
 import { IconPicker } from '@/components/app/IconPicker';
@@ -7,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { clockText, MAX_CUSTOM_TIMERS, timerSeconds } from '@/lib/actionMeta';
 import type { Settings } from '@/model/types';
 import { updateSettings, useStore } from '@/store';
 
@@ -103,6 +105,8 @@ export function DisplaySettings({ settings }: { settings: Settings }) {
           onSelect={(ref) => void updateSettings({ standby_icon: ref ?? '' })} />
       </section>
 
+      <CustomTimers settings={settings} />
+
       <section aria-label="Colori del timer" className="flex flex-col gap-2 rounded-xl border bg-card px-4 py-3">
         <div>
           <h3 className="text-sm font-medium">Colori del timer</h3>
@@ -122,5 +126,46 @@ export function DisplaySettings({ settings }: { settings: Settings }) {
         })}
       </section>
     </>
+  );
+}
+
+/** The user's own countdowns: they appear in the knob list of the pad's Timer page, in order of length. */
+function CustomTimers({ settings }: { settings: Settings }) {
+  const [minutes, setMinutes] = useState('4');
+  const [seconds, setSeconds] = useState('0');
+  const list = settings.timer_presets;
+  const total = timerSeconds(Number(minutes), Number(seconds));
+  const exists = total !== null && list.includes(total);
+  const save = (next: number[]) => void updateSettings({ timer_presets: next });
+  return (
+    <section aria-label="Timer personalizzati" className="flex flex-col gap-2 rounded-xl border bg-card px-4 py-3">
+      <div>
+        <h3 className="text-sm font-medium">Timer personalizzati</h3>
+        <p className="text-xs text-muted-foreground">
+          Durate tue (fino a {MAX_CUSTOM_TIMERS}) che si aggiungono alla lista della manopola nella pagina Timer del pad, in ordine di durata, accanto a Pomodoro e ai tempi di serie (da 1 a 90 minuti).
+        </p>
+      </div>
+      {list.length > 0 && (
+        <ul className="flex flex-wrap gap-1.5">
+          {list.map((value) => (
+            <li key={value} className="flex items-center gap-1 rounded-lg border bg-background py-1 pl-2.5 pr-1 text-sm tabular">
+              {clockText(value)}
+              <Button variant="ghost" size="icon-sm" aria-label={`Elimina il timer ${clockText(value)}`} onClick={() => save(list.filter((x) => x !== value))}><X /></Button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {list.length < MAX_CUSTOM_TIMERS && (
+        <div className="flex flex-wrap items-center gap-2">
+          <Input type="number" min={0} max={720} value={minutes} aria-label="Minuti del timer" className="w-20 tabular" onChange={(e) => setMinutes(e.target.value)} />
+          <span className="text-sm text-muted-foreground">min</span>
+          <Input type="number" min={0} max={59} value={seconds} aria-label="Secondi del timer" className="w-20 tabular" onChange={(e) => setSeconds(e.target.value)} />
+          <span className="text-sm text-muted-foreground">s</span>
+          <Button variant="outline" size="sm" disabled={total === null || exists} onClick={() => total !== null && save([...list, total])}><Plus />Aggiungi</Button>
+          {total === null && <span className="text-xs text-destructive">Da 5 secondi a 12 ore.</span>}
+          {exists && <span className="text-xs text-muted-foreground">C’è già.</span>}
+        </div>
+      )}
+    </section>
   );
 }

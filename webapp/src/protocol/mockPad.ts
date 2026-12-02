@@ -21,7 +21,7 @@ const DEFAULT_SETTINGS: Settings = {
   os: 'win', layout: 'us', brightness: 80, dim_s: 30, off_s: 120, rotation: 0, home: 'icon',
   long_press_ms: 600, hold_ms: 400, enc_invert: true, home_timeout_s: 30, release_trigger: false, combo_ms: 50, tap_ms: 200,
   standby: 'logo', standby_text: 'ULTRAPAD', standby_icon: '', standby_color: '#FFFFFF', standby_level: 15,
-  timer_work: '', timer_rest: '#2EB67D', timer_done: '#E5484D',
+  timer_work: '', timer_rest: '#2EB67D', timer_done: '#E5484D', timer_presets: [],
 };
 
 interface Request {
@@ -235,6 +235,7 @@ export class MockPad implements Transport {
       const v = s[key];
       if (v !== undefined && !(v === '' || (/^#[0-9a-f]{6}$/i.test(String(v)) && String(v) !== '#000000'))) return 'timer colours: #RRGGBB (not black) or empty';
     }
+    if (s.timer_presets !== undefined && !(Array.isArray(s.timer_presets) && s.timer_presets.length <= 6 && s.timer_presets.every((v) => Number.isInteger(v) && v >= 5 && v <= 43200))) return 'timer_presets: up to 6 durations, each 5..43200 seconds';
     if (s.combo_ms !== undefined && !inRange(s.combo_ms, 20, 200)) return 'combo_ms: 20..200';
     if (s.tap_ms !== undefined && !inRange(s.tap_ms, 100, 600)) return 'tap_ms: 100..600';
     return null;
