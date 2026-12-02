@@ -61,7 +61,7 @@ Inside menus: **turn** = move, **click** = enter, **long press** = back.
 
 | Do | Result |
 |---|---|
-| Turn (idle) | Pomodoro, 1 … 90 min |
+| Turn (idle) | Pomodoro, 1 … 90 min, your own timers |
 | Click | Start, pause, resume |
 | Turn (running) | Go to Home (timer continues) |
 | Turn (paused) | Cancel |

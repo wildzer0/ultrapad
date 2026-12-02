@@ -213,7 +213,7 @@ The pad has its own **timer**. It keeps counting while the computer is locked or
 
 Open it with **Menu → Timer**, or control it from a key with the **Timer** action (the *Focus* profile in the library has ready-made keys).
 
-- **Choose.** On the Timer page, turn the knob to pick **Pomodoro** or a countdown (1, 2, 3, 5, 10, 15, 20, 25, 30, 45, 60 or 90 minutes).
+- **Choose.** On the Timer page, turn the knob to pick **Pomodoro** or a countdown (1, 2, 3, 5, 10, 15, 20, 25, 30, 45, 60 or 90 minutes, plus your own, see below).
 - **Start, pause, resume.** Click the knob.
 - **Cancel.** With the timer **paused**, turn the knob. Or **long press** at any time: it cancels the timer (a second long press, when idle, goes back to the menu).
 - **Leave the page.** With the timer running, turn the knob to go to Home. The timer keeps running.
@@ -223,6 +223,8 @@ Open it with **Menu → Timer**, or control it from a key with the **Timer** act
 **While a timer runs**, Home shows a ring around the edge that shrinks (and the time at the bottom). The **screensaver does not start**, and after a while without input the pad returns to the **Timer page**, so you can read it from a distance. Keys keep working on that page.
 
 **When time is up** a countdown shows **Time!** with a red ring, and the display wakes up if it was dark. Press any key or the knob to dismiss it (a key still does its normal action). Pomodoro shows a short *Break* or *Focus* message at each change.
+
+**Your own timers.** Need exactly 4 minutes? In **Settings → Custom timers (Timer personalizzati)** add up to **6 durations** (from 5 seconds to 12 hours, in minutes and seconds). They are added to the knob's list on the Timer page, in order of length, next to the standard ones: with a 4:00 timer saved, turning the knob goes 1:00, 2:00, 3:00, **4:00**, 5:00... You can delete them from the same list.
 
 A key's Timer action can *start/pause*, *start*, *pause* or *reset*, and can use the timer chosen on the pad, the **Pomodoro**, or a **fixed countdown** you set (up to 12 hours). Colours are set in the settings. A power cycle resets the timer.
 
@@ -277,6 +279,7 @@ Open **Settings (Impostazioni)** from the pad menu in the top right.
 | **Return to Home after** | Seconds of inactivity before other screens go back to Home (default 30, or never). |
 | **Run on release** | Keys act when released, with a preview and a way to cancel. |
 | **Invert knob direction** | Swaps clockwise and counter-clockwise. |
+| **Custom timers** | Your own countdowns for the Timer page (up to 6). |
 | **Screensaver**, **Timer colours** | See above. |
 
 The settings are stored on the pad.
@@ -328,7 +331,8 @@ Your profiles, settings and icons are kept. If the web app and the firmware spea
 | Repeat | 2 to 255 times |
 | Profile file size | 4 KB |
 | Custom icons | 32, each up to 48 × 48 pixels |
-| Countdown in a key's Timer action | up to 12 hours |
+| Countdown in a key's Timer action | 1 second to 12 hours |
+| Custom timers in the Settings | 6, each 5 seconds to 12 hours |
 | Share link | about 8000 characters |
 
 ## Web app labels
