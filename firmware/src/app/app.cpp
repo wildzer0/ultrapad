@@ -858,8 +858,9 @@ void App::fill_stats_page() {
         row(0, "Key presses", value);
         const int busiest = stats_.busiest_key();
         if (busiest >= 0) {
-            std::snprintf(value, sizeof(value), "K%d (%lu)", busiest + 1,
-                          static_cast<unsigned long>(stats_.key_presses[busiest]));
+            char count[8];
+            format_count(stats_.key_presses[busiest], count, sizeof(count));
+            std::snprintf(value, sizeof(value), "K%c (%s)", static_cast<char>('1' + busiest), count);
             row(1, "Top key", value);
         }
         std::snprintf(value, sizeof(value), "%lu", static_cast<unsigned long>(stats_.knob_steps));
