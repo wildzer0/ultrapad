@@ -16,3 +16,6 @@ Element.prototype.scrollIntoView ??= () => {};
 
 // jsdom has no canvas: say so quietly (the code that draws icons then falls back to "no preview").
 HTMLCanvasElement.prototype.getContext = (() => null) as unknown as HTMLCanvasElement['getContext'];
+
+// jsdom does not scroll: the manual calls window.scrollTo when it opens.
+window.scrollTo = (() => {}) as typeof window.scrollTo;

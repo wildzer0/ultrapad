@@ -246,4 +246,45 @@ describe('web app', () => {
     await waitFor(() => expect(getState().settings?.timer_work).toBe(''));
     setDialog(null);
   });
+
+  it('lets tall dialogs scroll instead of being cut off by the screen', async () => {
+    const user = await openDemo();
+    await user.click(screen.getByRole('button', { name: /demo/i }));
+    await user.click(await screen.findByRole('menuitem', { name: /impostazioni/i }));
+    const dialog = await screen.findByRole('dialog', { name: /impostazioni/i });
+    expect(dialog.className).toMatch(/max-h-\[calc\(100dvh-2rem\)\]/);
+    expect(dialog.className).toMatch(/overflow-y-auto/);
+    setDialog(null);
+  });
+
+  it('shows the manual and the cheatsheet from the page address, with search', async () => {
+    const user = userEvent.setup();
+    window.location.hash = '#manual';
+    render(<App />);
+    expect(await screen.findByRole('heading', { level: 1, name: /ultrapad user manual/i })).toBeTruthy();
+    const contents = screen.getByRole('navigation', { name: /^contents$/i });
+    expect(within(contents).getByRole('link', { name: 'Timer and Pomodoro' })).toBeTruthy();
+    // search narrows the sections and the contents
+    await user.type(screen.getByRole('searchbox', { name: /search the manual/i }), 'pomodoro');
+    expect(screen.getByRole('status').textContent).toMatch(/sections? match/);
+    expect(screen.queryByRole('region', { name: 'Firmware update' })).toBeNull();
+    expect(screen.getByRole('region', { name: 'Timer and Pomodoro' })).toBeTruthy();
+    await user.clear(screen.getByRole('searchbox', { name: /search the manual/i }));
+    await user.type(screen.getByRole('searchbox', { name: /search the manual/i }), 'zzzz');
+    expect(screen.getByRole('status').textContent).toMatch(/no section contains/i);
+    // a link to a section clears the search
+    window.location.hash = '#manual/troubleshooting';
+    window.dispatchEvent(new HashChangeEvent('hashchange'));
+    await waitFor(() => expect(screen.getByRole('region', { name: 'Troubleshooting' })).toBeTruthy());
+    // the cheatsheet
+    window.location.hash = '#manual/cheatsheet';
+    window.dispatchEvent(new HashChangeEvent('hashchange'));
+    expect(await screen.findByRole('heading', { level: 1, name: /cheatsheet/i })).toBeTruthy();
+    expect(screen.getByRole('region', { name: 'Knob' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /print/i })).toBeTruthy();
+    // back to the app
+    window.location.hash = '';
+    window.dispatchEvent(new HashChangeEvent('hashchange'));
+    expect(await screen.findByRole('heading', { name: /configura il tuo ultrapad/i })).toBeTruthy();
+  });
 });
