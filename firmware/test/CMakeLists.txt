@@ -40,6 +40,7 @@ add_unit_test(hid_keys ${SRC}/actions/hid_keys.cpp)
 add_unit_test(profile_parser
   ${SRC}/storage/profile_parser.cpp ${SRC}/storage/json_view.cpp ${SRC}/actions/hid_keys.cpp)
 add_unit_test(gesture ${SRC}/input/gesture.cpp)
+add_unit_test(timer)
 add_unit_test(stats ${SRC}/storage/stats.cpp ${SRC}/storage/json_view.cpp)
 add_unit_test(executor
   ${SRC}/actions/executor.cpp ${SRC}/actions/layout.cpp ${SRC}/actions/hid_keys.cpp

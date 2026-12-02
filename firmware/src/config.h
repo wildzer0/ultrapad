@@ -122,4 +122,15 @@ constexpr uint32_t kKeyHoldMs          = 400;  ///< key held this long = `hold` 
 constexpr uint32_t kTapPulseMs         = 20;   ///< minimum press length of a quick tap
 constexpr uint32_t kTypeIntervalMs     = 6;    ///< delay between key press/release when typing text
 
+// ---------------------------------------------------------------------------
+// Timer and pomodoro (SPEC.md 11, step 8.2), in seconds
+// ---------------------------------------------------------------------------
+
+constexpr uint32_t kPomodoroWorkS      = 25 * 60;  ///< focus phase
+constexpr uint32_t kPomodoroBreakS     = 5 * 60;   ///< short break after each focus phase
+constexpr uint32_t kPomodoroLongS      = 15 * 60;  ///< long break after kPomodoroCycles focus phases
+constexpr uint8_t  kPomodoroCycles     = 4;
+constexpr uint32_t kTimerMaxS          = 12 * 60 * 60;  ///< longest countdown a profile can ask for
+constexpr uint32_t kTimerFinishedHoldS = 120;  ///< a finished countdown shows "Time!" this long if nobody reacts
+
 }  // namespace cfg
