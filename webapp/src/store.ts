@@ -7,6 +7,10 @@
 import { useSyncExternalStore } from 'react';
 import { toast as sonner } from 'sonner';
 
+import {
+  decodeShare, encodeShare, MAX_SHARE_LENGTH, buildBundle, parseExchange, resolveImport, shareCodeFromHash, shareUrl,
+  type ConflictMode, type ImportItem, type ParsedExchange,
+} from './model/exchange';
 import { cloneProfile, newProfile, normalizeProfile, uniqueId, MAX_PROFILES } from './model/profile';
 import type { Action, DeviceInfo, PadEvent, Profile, ProfileMeta, Settings } from './model/types';
 import { formatIssues, validateProfile } from './model/validate';
@@ -43,17 +47,19 @@ export interface State {
   outdated: { padProto: number } | null;
   /** Counts the user's explicit picks of a key/knob (opens the editor sheet on small screens). */
   pickTick: number;
+  /** Profiles read from a file or a link, waiting for the user to choose what to import. */
+  incoming: ParsedExchange | null;
 }
 
 export type Confirm = { kind: 'delete'; id: string; name: string } | { kind: 'reset' };
 
-export type Dialog = 'settings' | 'backup' | 'firmware' | 'palette' | null;
+export type Dialog = 'settings' | 'backup' | 'firmware' | 'palette' | 'import' | 'export' | null;
 
 const initial: State = {
   link: 'off', demo: false, info: null, metas: [], active: '', settings: null,
   draft: null, savedJson: '', draftOnPad: false,
   selection: { kind: 'key', index: 0 }, slot: 'tap', usePrimary: true,
-  testMode: false, litKey: null, litEnc: null, busy: false, pendingNav: null, dialog: null, confirm: null, outdated: null, pickTick: 0,
+  testMode: false, litKey: null, litEnc: null, busy: false, pendingNav: null, dialog: null, confirm: null, outdated: null, pickTick: 0, incoming: null,
 };
 
 let state: State = initial;
@@ -450,42 +456,111 @@ export async function importFile(file: File): Promise<void> {
     toast('error', 'Il file non è un JSON valido');
     return;
   }
-  const obj = json as { format?: string; profiles?: Profile[] };
-  if (obj.format === 'macropad-backup' && Array.isArray(obj.profiles)) {
-    await importBackup(obj.profiles, json as { settings?: Settings });
-    return;
-  }
-  const p = json as Profile;
-  const issues = validateProfile(p);
-  if (issues.length) {
-    toast('error', `File non valido:\n${formatIssues(issues)}`);
-    return;
-  }
-  openExternal(p);
-  toast('info', 'Profilo aperto: premi “Salva sul pad” per inviarlo');
+  openIncoming(() => parseExchange(json));
 }
 
-async function importBackup(profiles: Profile[], data: { settings?: Settings }): Promise<void> {
-  if (!client) {
-    toast('error', 'Collega il pad per ripristinare un backup');
+/** Show what was read from a file or a link; a lone profile opens straight in the editor. */
+function openIncoming(read: () => ParsedExchange): void {
+  let parsed: ParsedExchange;
+  try {
+    parsed = read();
+  } catch (e) {
+    toast('error', e instanceof Error ? e.message : String(e));
     return;
   }
-  for (const p of profiles) {
-    const issues = validateProfile(p);
-    if (issues.length) {
-      toast('error', `Backup non valido (${p.id}):\n${formatIssues(issues)}`);
-      return;
-    }
+  if (parsed.profiles.length === 0) {
+    toast('error', `Nessun profilo valido nel file:\n${parsed.problems.join('\n')}`);
+    return;
+  }
+  if (parsed.kind === 'profile') {
+    set({ dialog: null });
+    openExternal(parsed.profiles[0]);
+    toast('info', 'Profilo aperto: premi “Salva sul pad” per inviarlo');
+    return;
+  }
+  set({ incoming: parsed, dialog: 'import' });
+}
+
+/** Open the share link found in the page address, if any, then clear it from the address bar. */
+export async function openShareFromLocation(): Promise<void> {
+  const code = shareCodeFromHash(window.location.hash);
+  if (!code) return;
+  history.replaceState(null, '', window.location.pathname + window.location.search);
+  try {
+    const parsed = await decodeShare(code);
+    if (parsed.profiles.length === 0) toast('error', `Il link non contiene profili validi:\n${parsed.problems.join('\n')}`);
+    else set({ incoming: parsed, dialog: 'import' });
+  } catch (e) {
+    toast('error', e instanceof Error ? e.message : String(e));
+  }
+}
+
+export function closeImport(): void {
+  set({ incoming: null, dialog: null });
+}
+
+/** Write the chosen profiles to the pad, then fix the order. */
+export async function applyImport(items: ImportItem[], mode: ConflictMode, withSettings: boolean): Promise<void> {
+  if (!client) {
+    toast('error', 'Collega il pad per importare i profili');
+    return;
+  }
+  const incoming = state.incoming;
+  const result = resolveImport(items, state.metas.map((m) => m.id), mode);
+  if (result.toWrite.length === 0) {
+    toast('info', 'Nessun profilo da importare');
+    return;
   }
   const ok = await guarded(async () => {
-    for (const p of profiles) await client!.putProfile(p);
-    if (data.settings) {
-      const { os, layout } = data.settings;
-      await client!.setSettings({ os, layout });
+    for (const profile of result.toWrite) await client!.putProfile(profile);
+    await client!.setOrder(result.order).catch(() => {});
+    if (withSettings && incoming?.settings) {
+      const { os, layout } = incoming.settings;
+      await client!.setSettings({ ...(os ? { os } : {}), ...(layout ? { layout } : {}) });
     }
-    await client!.setOrder([...profiles.map((p) => p.id), ...state.metas.map((m) => m.id).filter((id) => !profiles.some((p) => p.id === id))]).catch(() => {});
     await refresh();
+    const current = state.draft && state.draftOnPad ? state.draft.id : null;
+    if (current && result.toWrite.some((p) => p.id === current) && !isDirty()) await selectProfile(current);
     return true;
   });
-  if (ok) toast('ok', `Backup ripristinato (${profiles.length} profili)`);
+  if (!ok) return;
+  closeImport();
+  const skipped = result.skipped.length ? ` (${result.skipped.length} non entrano: massimo ${MAX_PROFILES} profili)` : '';
+  toast(result.skipped.length ? 'info' : 'ok', `Importati ${result.toWrite.length} profili${skipped}`);
+}
+
+/** Profiles of the pad, read in full. */
+async function readProfiles(ids: string[]): Promise<Profile[] | undefined> {
+  if (!client) return undefined;
+  return guarded(async () => {
+    const profiles: Profile[] = [];
+    for (const id of ids) profiles.push(await client!.getProfile(id));
+    return profiles;
+  });
+}
+
+export async function exportProfiles(ids: string[]): Promise<void> {
+  const profiles = await readProfiles(ids);
+  if (!profiles?.length) return;
+  if (profiles.length === 1) download(`${profiles[0].id}.json`, profiles[0]);
+  else download('macropad-profili.json', buildBundle(profiles));
+}
+
+/** Copy a link that opens these profiles in the web app. Returns the length, or 0 on failure. */
+export async function copyShareLink(ids: string[]): Promise<number> {
+  const profiles = await readProfiles(ids);
+  if (!profiles?.length) return 0;
+  const url = shareUrl(window.location.href, await encodeShare(profiles));
+  if (url.length > MAX_SHARE_LENGTH) {
+    toast('error', 'Il link sarebbe troppo lungo: scegli meno profili o scarica il file');
+    return 0;
+  }
+  try {
+    await navigator.clipboard.writeText(url);
+  } catch {
+    toast('error', 'Il browser non permette di copiare negli appunti');
+    return 0;
+  }
+  toast('ok', 'Link copiato');
+  return url.length;
 }

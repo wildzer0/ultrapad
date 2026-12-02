@@ -9,6 +9,7 @@ import {
 } from '@/components/ui/dialog';
 import { CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandShortcut } from '@/components/ui/command';
 import { Label } from '@/components/ui/label';
+import { ExportDialog, ImportDialog } from '@/components/app/ExchangeDialogs';
 import { UsbFlasher } from '@/components/app/UsbFlasher';
 import { Switch } from '@/components/ui/switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -163,11 +164,12 @@ export function BackupDialog() {
         </DialogHeader>
         <div className="flex flex-col gap-2">
           <Button variant="outline" className="justify-start" onClick={() => void exportBackup()}><Download />Scarica il backup</Button>
-          <Button variant="outline" className="justify-start" onClick={() => file.current?.click()}><Upload />Ripristina da un file…</Button>
+          <Button variant="outline" className="justify-start" onClick={() => setDialog('export')}><FileUp />Esporta alcuni profili o copia un link…</Button>
+          <Button variant="outline" className="justify-start" onClick={() => file.current?.click()}><Upload />Importa o ripristina da un file…</Button>
           <input ref={file} type="file" accept="application/json,.json" hidden
             onChange={(e) => {
               const f = e.target.files?.[0];
-              if (f) void importFile(f).then(() => setDialog(null));
+              if (f) void importFile(f);
               e.target.value = '';
             }} />
         </div>
@@ -314,6 +316,7 @@ export function CommandPalette() {
           <CommandItem value="nuovo profilo" onSelect={run(() => guard(() => createProfile()))}><Plus />Nuovo profilo</CommandItem>
           <CommandItem value="salva sul pad" disabled={!isDirty(s) && s.draftOnPad} onSelect={run(() => void saveDraft())}><Save />Salva sul pad<CommandShortcut>⌘S</CommandShortcut></CommandItem>
           <CommandItem value="esporta profilo file" onSelect={run(exportDraft)}><FileUp />Esporta il profilo aperto</CommandItem>
+          <CommandItem value="esporta condividi link profili" onSelect={run(() => setDialog('export'))}><FileUp />Esporta o condividi profili…</CommandItem>
           <CommandItem value="backup ripristino" onSelect={run(() => setDialog('backup'))}><Download />Backup e ripristino</CommandItem>
           <CommandItem value="impostazioni sistema layout" onSelect={run(() => setDialog('settings'))}><Settings2 />Impostazioni</CommandItem>
           <CommandItem value="firmware aggiornamento" onSelect={run(() => setDialog('firmware'))}><HardDriveDownload />Firmware</CommandItem>
@@ -330,6 +333,8 @@ export function Dialogs() {
     <>
       <SettingsDialog />
       <BackupDialog />
+      <ExportDialog />
+      <ImportDialog />
       <FirmwareDialog />
       <UnsavedDialog />
       <ConfirmDialog />

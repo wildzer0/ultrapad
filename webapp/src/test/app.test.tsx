@@ -5,11 +5,17 @@
  */
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import './setup';
+
+// NumberFlow animates through a custom element that jsdom does not implement: a plain number is enough here.
+vi.mock('@number-flow/react', () => ({ default: ({ value }: { value: number }) => <span>{value}</span> }));
+
 import { App } from '@/App';
-import { disconnect, getState, setDialog } from '@/store';
+import { buildBundle } from '@/model/exchange';
+import { newProfile } from '@/model/profile';
+import { disconnect, getState, importFile, setDialog } from '@/store';
 
 beforeAll(() => {
   window.matchMedia = ((q: string) => ({
@@ -107,5 +113,38 @@ describe('web app', () => {
     await user.click(await screen.findByRole('menuitem', { name: /profilo vuoto/i }));
     await screen.findByText('Nuovo profilo non ancora sul pad');
     expect(getState().draftOnPad).toBe(false);
+  });
+
+  it('previews a bundle before importing it and keeps both on a name clash', async () => {
+    const user = await openDemo();
+    const before = getState().metas.length;
+    const existing = getState().metas[0].id;
+    const bundle = buildBundle([newProfile('from-file', 'Da file'), newProfile(existing, 'Doppione')]);
+    const file = { text: async () => JSON.stringify(bundle) } as File;
+    await importFile(file);
+    await screen.findByRole('heading', { name: /importa profili/i });
+    expect(screen.getByText('Da file')).toBeTruthy();
+    expect(screen.getByText('già presente')).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: /importa 2 profili/i }));
+    await waitFor(() => expect(getState().metas.length).toBe(before + 2));
+    expect(getState().metas.some((m) => m.id === `${existing}-2`)).toBe(true);
+    expect(getState().dialog).toBeNull();
+  });
+
+  it('opens a lone profile file straight in the editor', async () => {
+    await openDemo();
+    await importFile({ text: async () => JSON.stringify(newProfile('solo', 'Solo')) } as File);
+    await screen.findByText('Nuovo profilo non ancora sul pad');
+    expect(getState().draft?.id).toBe('solo');
+    expect(getState().draftOnPad).toBe(false);
+  });
+
+  it('lists the profiles to export', async () => {
+    await openDemo();
+    setDialog('export');
+    await screen.findByRole('heading', { name: /esporta profili/i });
+    expect(screen.getByRole('button', { name: /copia link/i })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /scarica file/i })).toBeTruthy();
+    setDialog(null);
   });
 });

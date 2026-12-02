@@ -12,7 +12,7 @@ import { Drawer, DrawerContent, DrawerDescription, DrawerTitle } from '@/compone
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { useMediaQuery } from '@/lib/useMediaQuery';
 import { useTheme } from '@/lib/theme';
-import { getState, isDirty, saveDraft, setDialog, useStore } from '@/store';
+import { getState, isDirty, openShareFromLocation, saveDraft, setDialog, useStore } from '@/store';
 
 /** Global shortcuts: ⌘/Ctrl+K opens the palette, ⌘/Ctrl+S saves. */
 function useShortcuts(): void {
@@ -40,6 +40,7 @@ export function App() {
   const wide = useMediaQuery('(min-width: 1024px)');
   const [sheet, setSheet] = useState(false);
   useShortcuts();
+  useEffect(() => { void openShareFromLocation(); }, []);
 
   // On small screens the editor opens as a bottom sheet when a key is picked.
   useEffect(() => {

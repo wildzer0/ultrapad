@@ -314,7 +314,7 @@ Il protocollo è versionato (`proto: 3`). Ogni modifica va fatta insieme su firm
   - **anteprima del display** rotondo (Home e Mappa) con i colori del profilo;
   - **test dal vivo**: premendo un tasto sul pad, si evidenzia nell'editor (eventi `key`);
   - impostazioni: sistema operativo, layout, luminosità, tempi;
-  - **import ed export** di singoli profili e di backup completi (JSON); libreria dei profili predefiniti;
+  - **import ed export** di singoli profili, di gruppi di profili (`macropad-profiles`) e di backup completi (`macropad-backup`, JSON); l'importazione mostra un'anteprima (profili nuovi o già presenti, scelta di quali importare, «tieni entrambi» o «sovrascrivi», ripristino facoltativo di OS e layout); **link condivisibile** (`#share=…`, profili in JSON compresso deflate e base64url, massimo 8000 caratteri) che all'apertura propone l'importazione; libreria dei profili predefiniti;
   - validazione con lo stesso `profile.schema.json` del firmware prima dell'invio;
   - aggiornamento firmware guidato (comando `bootloader` + istruzioni);
   - **implementata** in `webapp/` (Preact, Vite): vedi `webapp/README.md`. Modalità demo con un pad simulato nel browser (`MockPad`), interfaccia in italiano, cache per l'uso offline (`public/sw.js`).
@@ -393,7 +393,7 @@ Richieste dall'utente a pad funzionante. Si procede **una alla volta, nell'ordin
 
 | # | Funzione | Cosa cambia | `proto` |
 |---|---|---|---|
-| 8.1 | **Import/export e libreria** | Solo web app: file `.macropad.json` (uno o più profili, validati con lo schema), esportazione di un profilo o di tutti, importazione con anteprima e scelta di cosa sovrascrivere, link condivisibile (profilo compresso nel frammento `#`). Nessuna modifica al firmware. | 3 |
+| 8.1 | **Import/export e libreria** (fatto, 2026-12-02) | Solo web app: file `.macropad.json` (uno o più profili, validati con lo schema), esportazione di un profilo o di tutti, importazione con anteprima e scelta di cosa sovrascrivere, link condivisibile (profilo compresso nel frammento `#`). Nessuna modifica al firmware. | 3 |
 | 8.2 | **Timer e pomodoro** | Firmware + schermata: nuova schermata Timer (menu), timer a conto alla rovescia e modalità pomodoro (lavoro/pausa, cicli), segnale visivo a fine tempo, il conto continua in Home (anello sul bordo). Nuovo tipo di azione `timer` (`start`, `pause`, `reset`, `toggle`, con `seconds` o `preset`) per comandarlo da un tasto. Il tempo viene da `time_us_64()`, quindi funziona anche a PC bloccato. | 4 |
 | 8.3 | **Combo e tap-dance** | Motore dei gesti: `combos` nel profilo (coppie di tasti premuti entro `combo_ms`, predefinito 50 ms, che eseguono un'azione al posto delle due) e `taps` per tasto (`tap2`, `tap3`: doppio e triplo tocco entro `tap_ms`). Con `tap2` definito il singolo tocco viene ritardato di `tap_ms` (come in QMK); senza, nessuna attesa. Compatibile con `hold` e `release_trigger`. | 4 |
 | 8.4 | **Macro avanzate** | Nuovi passi dentro `seq`: `repeat` (n volte), azione `toggle` (primo tocco avvia la ripetizione, il secondo la ferma), `while_held` (ripete finché il tasto è premuto). Registratore di macro nella web app (tasti reali con i tempi, riusando il registratore di scorciatoie). Limiti di passi e memoria come nel §7, nessuna allocazione dinamica. | 4 |
