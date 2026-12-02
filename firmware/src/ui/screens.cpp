@@ -445,13 +445,13 @@ void Ui::update(const UiSnapshot& snapshot, uint32_t now_ms) {
 
     // Redraw only when something visible changed. Dim and brightness do not alter the picture; standby does
     // (the logo), but only when the logo is in use.
-    UiSnapshot current_frame = snapshot;
-    UiSnapshot shown_frame   = shown_;
-    if (!(cfg::kStandbyLogo && snapshot.power == Power::Off)) current_frame.power = Power::Active;
-    if (!(cfg::kStandbyLogo && shown_.power == Power::Off)) shown_frame.power = Power::Active;
-    if (have_shown_ && !toast_changed && std::memcmp(&current_frame, &shown_frame, sizeof(current_frame)) == 0) return;
+    // The copy lives in the object, NOT on the stack: a UiSnapshot is over 1 KB and core 1 has a small stack
+    // (two local copies once overflowed it and froze the flash lockout, see main.cpp).
+    candidate_       = snapshot;
+    candidate_.power = (cfg::kStandbyLogo && snapshot.power == Power::Off) ? Power::Off : Power::Active;
+    if (have_shown_ && !toast_changed && std::memcmp(&candidate_, &shown_, sizeof(candidate_)) == 0) return;
 
-    shown_      = snapshot;
+    shown_      = candidate_;
     have_shown_ = true;
-    render(snapshot);
+    render(candidate_);
 }

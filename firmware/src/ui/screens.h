@@ -28,7 +28,8 @@ public:
 
 private:
     void              render(const UiSnapshot& snapshot);
-    UiSnapshot        shown_;
+    UiSnapshot        shown_;      ///< what is on screen (power normalised: only Off/Active matter)
+    UiSnapshot        candidate_;  ///< scratch for the comparison, kept here to spare the small core-1 stack
     bool              have_shown_     = false;
     uint32_t          toast_until_    = 0;
     bool              toast_visible_  = false;

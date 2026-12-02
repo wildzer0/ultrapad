@@ -31,6 +31,11 @@ uint32_t now_ms() {
     return to_ms_since_boot(get_absolute_time());
 }
 
+// Core 1 (LCD + LVGL) gets its own 4 KB stack: the SDK default is 2 KB, which a few UiSnapshot-sized locals overflow.
+// An overflow corrupts memory and stops core 1 answering the flash lockout, so every profile save fails with
+// "storage write error (code 6002)" (stage 6 = erase, 2 = PICO_ERROR_TIMEOUT).
+uint32_t g_core1_stack[1024];
+
 void core1_entry() {
     // First thing: become a lockout victim. flash_safe_execute() (every littlefs write, also the
     // format and default profiles at boot) refuses to run unless the other core is one.
@@ -49,7 +54,7 @@ int main() {
 
     // 2) Core 1 first (it only idles until the App exists), then storage: the very first flash
     //    write (format / default profiles) already needs core 1 to be a lockout victim.
-    multicore_launch_core1(core1_entry);
+    multicore_launch_core1_with_stack(core1_entry, g_core1_stack, sizeof(g_core1_stack));
     while (!multicore_lockout_victim_is_initialized(1))
         tight_loop_contents();
 
