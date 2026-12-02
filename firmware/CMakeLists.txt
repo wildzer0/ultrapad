@@ -56,6 +56,7 @@ add_executable(macropad
   src/storage/json_view.cpp
   src/storage/profile_store.cpp
   src/storage/settings.cpp
+  src/storage/stats.cpp
   src/storage/flash_fs.cpp
   src/hid/usb_descriptors.c
   src/hid/usb_hid_sink.cpp
