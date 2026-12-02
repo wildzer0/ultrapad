@@ -66,6 +66,8 @@ void fn_label(const Action& action, const Profile& profile, char* out, size_t ca
 
 }  // namespace
 
+static_assert(limits::kMaxCombos == GestureEngine::kMaxCombos, "profile and gesture engine must agree on combos");
+
 // App owns everything that happens on core 0 after the raw inputs: gestures, the executor, profiles,
 // settings and the protocol handler. The members are wired together here (ExecHost = this).
 App::App(Storage& storage, HidSink& hid)
@@ -217,7 +219,13 @@ void App::pump(uint32_t now_ms) {
 
 const Action& App::key_action(uint8_t key, KeySlot slot) const {
     const KeyBinding& key_binding = active_.keys[key];
-    return slot == KeySlot::Tap ? key_binding.tap : slot == KeySlot::Hold ? key_binding.hold : key_binding.fn;
+    switch (slot) {
+        case KeySlot::Tap: return key_binding.tap;
+        case KeySlot::Hold: return key_binding.hold;
+        case KeySlot::Tap2: return key_binding.tap2;
+        case KeySlot::Tap3: return key_binding.tap3;
+        default: return key_binding.fn;
+    }
 }
 
 const Action& App::enc_action(EncSlot slot) const {
@@ -234,6 +242,10 @@ void App::dispatch(const GestureEvent& gesture, uint32_t now_ms) {
     if (gesture.type == GestureEvent::Type::KeyRelease) {
         exec_.release(gesture.index);
         finish_key(gesture.index, now_ms);  // trigger-at-release: fires the armed action, if any
+    } else if (gesture.type == GestureEvent::Type::ComboRelease) {
+        const uint8_t first_key = gestures_.combo_key(gesture.index);
+        exec_.release(first_key);
+        finish_key(first_key, now_ms);
     }
 
     switch (snap_.screen) {
@@ -276,6 +288,25 @@ void App::dispatch_home(const GestureEvent& gesture, uint32_t now_ms) {
             count_key(gesture.index);
             if (active_.keys[gesture.index].label[0]) show_toast(active_.keys[gesture.index].label);
             if (!remote_test_) exec_.press(gesture.index, action, now_ms);
+            break;
+        }
+        case GestureEvent::Type::ComboPress: {
+            if (gesture.index >= active_.ncombos) break;
+            const Combo& combo = active_.combos[gesture.index];
+            // The two keys may have been previewed as ordinary presses while waiting for each other: forget that.
+            armed_[combo.key_a] = ArmedKey();
+            armed_[combo.key_b] = ArmedKey();
+            if (combo.action.type == ActionType::None) {
+                refresh_preview();
+                break;
+            }
+            if (settings_.release_trigger) {
+                arm_combo(gesture.index);
+                break;
+            }
+            count_key(combo.key_a);
+            count_key(combo.key_b);
+            if (!remote_test_) exec_.press(combo.key_a, combo.action, now_ms);
             break;
         }
         case GestureEvent::Type::EncoderTrigger: {
@@ -390,10 +421,23 @@ void App::dispatch_test(const GestureEvent& gesture) {
     switch (gesture.type) {
         case GestureEvent::Type::KeyPress: {
             const Action& action = key_action(gesture.index, gesture.slot);
-            const char*   slot   = gesture.slot == KeySlot::Tap ? "" : gesture.slot == KeySlot::Hold ? " hold" : " fn";
+            const char*   slot   = gesture.slot == KeySlot::Tap    ? ""
+                                   : gesture.slot == KeySlot::Hold ? " hold"
+                                   : gesture.slot == KeySlot::Tap2 ? " x2"
+                                   : gesture.slot == KeySlot::Tap3 ? " x3"
+                                                                   : " fn";
             std::snprintf(snap_.test_line1, sizeof(snap_.test_line1), "K%u%s %s", gesture.index + 1u, slot,
                           active_.keys[gesture.index].label);
             describe_action(action, active_, desc, sizeof(desc));
+            copy_str(snap_.test_line2, sizeof(snap_.test_line2), desc);
+            break;
+        }
+        case GestureEvent::Type::ComboPress: {
+            if (gesture.index >= active_.ncombos) break;
+            const Combo& combo = active_.combos[gesture.index];
+            std::snprintf(snap_.test_line1, sizeof(snap_.test_line1), "K%u+K%u combo", combo.key_a + 1u,
+                          combo.key_b + 1u);
+            describe_action(combo.action, active_, desc, sizeof(desc));
             copy_str(snap_.test_line2, sizeof(snap_.test_line2), desc);
             break;
         }
@@ -508,6 +552,21 @@ void App::fill_timer(uint32_t now_ms) {
 
 // Make profile #index the active one: parse it, tell the gesture engine which keys have a `hold`
 // action, remember it in settings, give the executor its context, tell the web app, show a toast.
+// Tell the gesture engine what the active profile defines: which keys have a hold, how many taps each key
+// understands, and the combos.
+void App::configure_gestures() {
+    for (uint8_t key_index = 0; key_index < cfg::kKeyCount; ++key_index) {
+        const KeyBinding& key_binding = active_.keys[key_index];
+        gestures_.set_key_has_hold(key_index, key_binding.hold.type != ActionType::None);
+        gestures_.set_key_taps(key_index, key_binding.tap3.type != ActionType::None   ? 3
+                                          : key_binding.tap2.type != ActionType::None ? 2
+                                                                                      : 1);
+    }
+    gestures_.clear_combos();
+    for (uint8_t combo_index = 0; combo_index < active_.ncombos; ++combo_index)
+        gestures_.set_combo(combo_index, active_.combos[combo_index].key_a, active_.combos[combo_index].key_b);
+}
+
 bool App::activate_index(uint8_t index) {
     if (index >= store_.count() || !store_.load(index, &g_loaded)) {
         show_toast("Load error");
@@ -519,9 +578,7 @@ bool App::activate_index(uint8_t index) {
     }
     active_       = g_loaded;
     active_index_ = index;
-    for (uint8_t key_index = 0; key_index < cfg::kKeyCount; ++key_index) {
-        gestures_.set_key_has_hold(key_index, active_.keys[key_index].hold.type != ActionType::None);
-    }
+    configure_gestures();
     if (std::strcmp(settings_.active, active_.id) != 0) {
         copy_str(settings_.active, sizeof(settings_.active), active_.id);
         settings_.dirty = true;
@@ -530,6 +587,8 @@ bool App::activate_index(uint8_t index) {
     GestureEngine::Timing timing;
     timing.long_press_ms = settings_.long_press_ms;
     timing.key_hold_ms   = settings_.key_hold_ms;
+    timing.combo_ms      = settings_.combo_ms;
+    timing.tap_ms        = settings_.tap_ms;
     gestures_.set_timing(timing);
 
     HostEvent host_event;
@@ -610,6 +669,8 @@ void App::apply_settings() {
     GestureEngine::Timing timing;
     timing.long_press_ms = settings_.long_press_ms;
     timing.key_hold_ms   = settings_.key_hold_ms;
+    timing.combo_ms      = settings_.combo_ms;
+    timing.tap_ms        = settings_.tap_ms;
     gestures_.set_timing(timing);
     snap_.brightness = settings_.brightness;
     snap_.rotation   = settings_.rotation;
@@ -787,18 +848,36 @@ void App::arm_key(uint8_t key, KeySlot slot) {
     armed_[key].armed     = true;
     armed_[key].cancelled = false;
     armed_[key].slot      = slot;
+    armed_[key].combo     = false;
     refresh_preview();
+}
+
+// A combo went down (its first key carries the armed state, as the executor slot does).
+void App::arm_combo(uint8_t combo_index) {
+    const uint8_t key       = active_.combos[combo_index].key_a;
+    armed_[key]             = ArmedKey();
+    armed_[key].armed       = true;
+    armed_[key].combo       = true;
+    armed_[key].combo_index = combo_index;
+    refresh_preview();
+}
+
+const Action& App::armed_action(uint8_t key) const {
+    return armed_[key].combo ? active_.combos[armed_[key].combo_index].action : key_action(key, armed_[key].slot);
 }
 
 // A key went up. If it was armed (and not cancelled) its action runs now, as a quick press + release.
 void App::finish_key(uint8_t key, uint32_t now_ms) {
     if (key >= cfg::kKeyCount || (!armed_[key].armed && !armed_[key].cancelled)) return;
-    const bool    fire   = armed_[key].armed && !armed_[key].cancelled && snap_.screen == Screen::Home;
-    const Action& action = key_action(key, armed_[key].slot);
-    armed_[key]          = ArmedKey();
+    const bool    fire      = armed_[key].armed && !armed_[key].cancelled && snap_.screen == Screen::Home;
+    const bool    was_combo = armed_[key].combo;
+    const Action& action    = armed_action(key);
+    const uint8_t partner   = was_combo ? active_.combos[armed_[key].combo_index].key_b : key;
+    armed_[key]             = ArmedKey();
     if (fire && action.type != ActionType::None) {
         count_key(key);
-        if (active_.keys[key].label[0]) show_toast(active_.keys[key].label);
+        if (was_combo) count_key(partner);
+        if (!was_combo && active_.keys[key].label[0]) show_toast(active_.keys[key].label);
         if (!remote_test_) exec_.pulse(key, action, now_ms);
     }
     refresh_preview();
@@ -830,12 +909,20 @@ void App::refresh_preview() {
     if (armed_key >= 0) {
         const KeySlot slot = armed_[armed_key].slot;
         snap_.preview      = 1;
-        std::snprintf(snap_.preview_line1, sizeof(snap_.preview_line1), "%s%s",
-                      active_.keys[armed_key].label[0] ? active_.keys[armed_key].label : "Key",
-                      slot == KeySlot::Hold ? " (hold)"
-                      : slot == KeySlot::Fn ? " (Fn)"
-                                            : "");
-        describe_action(key_action(static_cast<uint8_t>(armed_key), slot), active_, snap_.preview_line2,
+        if (armed_[armed_key].combo) {
+            const Combo& combo = active_.combos[armed_[armed_key].combo_index];
+            std::snprintf(snap_.preview_line1, sizeof(snap_.preview_line1), "K%u + K%u", combo.key_a + 1u,
+                          combo.key_b + 1u);
+        } else {
+            std::snprintf(snap_.preview_line1, sizeof(snap_.preview_line1), "%s%s",
+                          active_.keys[armed_key].label[0] ? active_.keys[armed_key].label : "Key",
+                          slot == KeySlot::Hold   ? " (hold)"
+                          : slot == KeySlot::Fn   ? " (Fn)"
+                          : slot == KeySlot::Tap2 ? " (x2)"
+                          : slot == KeySlot::Tap3 ? " (x3)"
+                                                  : "");
+        }
+        describe_action(armed_action(static_cast<uint8_t>(armed_key)), active_, snap_.preview_line2,
                         sizeof(snap_.preview_line2));
     } else if (cancelled >= 0) {
         snap_.preview = 2;

@@ -118,6 +118,7 @@ private:
     const Action& enc_action(EncSlot slot) const;
 
     bool activate_index(uint8_t index);
+    void configure_gestures();
     void apply_pending_switch();
     void step_profile(int dir);
     void apply_settings();
@@ -150,15 +151,17 @@ private:
 
     // "Trigger at release" (settings.release_trigger): a key press only arms its action and shows a preview;
     // the action runs when the key is released, unless the knob was turned meanwhile (cancel).
-    void arm_key(uint8_t key, KeySlot slot);
-    void finish_key(uint8_t key, uint32_t now_ms);
-    void cancel_armed_keys();
-    void clear_armed_keys();
-    void refresh_preview();
-    void count_key(uint8_t key);
-    bool any_armed() const;
-    void refresh_snapshot();
-    void publish();
+    void          arm_key(uint8_t key, KeySlot slot);
+    void          arm_combo(uint8_t combo_index);
+    const Action& armed_action(uint8_t key) const;
+    void          finish_key(uint8_t key, uint32_t now_ms);
+    void          cancel_armed_keys();
+    void          clear_armed_keys();
+    void          refresh_preview();
+    void          count_key(uint8_t key);
+    bool          any_armed() const;
+    void          refresh_snapshot();
+    void          publish();
 
     Storage&     fs_;
     Settings     settings_;
@@ -191,9 +194,11 @@ private:
     uint32_t stats_saved_ms_       = 0;
 
     struct ArmedKey {
-        bool    armed     = false;  ///< pressed, waiting for the release
-        bool    cancelled = false;  ///< the knob was turned: do nothing at release
-        KeySlot slot      = KeySlot::Tap;
+        bool    armed       = false;  ///< pressed, waiting for the release
+        bool    cancelled   = false;  ///< the knob was turned: do nothing at release
+        KeySlot slot        = KeySlot::Tap;
+        bool    combo       = false;  ///< the action is the profile's combo `combo_index`, not a key slot
+        uint8_t combo_index = 0;
     };
     ArmedKey armed_[cfg::kKeyCount];
 

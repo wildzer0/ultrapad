@@ -103,6 +103,51 @@ static void timer_errors() {
         profile_with(R"({"label":"T","tap":{"type":"timer","op":"start","mode":"pomodoro","seconds":60}})").c_str()));
 }
 
+static void tap2_tap3_and_combos() {
+    const std::string first_key = R"({"label":"A","tap":{"type":"keys","keys":"A"},
+        "tap2":{"type":"keys","keys":"B"},"tap3":{"type":"text","text":"abc"}})";
+    const std::string json      = R"({"id":"t","name":"T","keys":)" + keys9(first_key) + R"(,
+        "combos":[{"keys":[1,2],"action":{"type":"media","code":"MUTE"}},
+                  {"keys":[9,3],"action":{"type":"seq","steps":[{"type":"keys","keys":"A"},{"type":"delay","ms":10}]}}]})";
+    CHECK(parse_str(json.c_str()));
+    CHECK(g_profile.keys[0].tap2.type == ActionType::Keys);
+    CHECK(g_profile.keys[0].tap3.type == ActionType::Text);
+    CHECK(g_profile.keys[1].tap2.type == ActionType::None);
+    CHECK_EQ(g_profile.ncombos, 2);
+    CHECK_EQ(g_profile.combos[0].key_a, 0);
+    CHECK_EQ(g_profile.combos[0].key_b, 1);
+    CHECK(g_profile.combos[0].action.type == ActionType::Media);
+    CHECK_EQ(g_profile.combos[1].key_a, 8);
+    CHECK_EQ(g_profile.combos[1].key_b, 2);
+    CHECK(g_profile.combos[1].action.type == ActionType::Seq);
+
+    CHECK(parse_str(profile_with(R"({"label":"A"})").c_str()));  // no combos: none
+    CHECK_EQ(g_profile.ncombos, 0);
+}
+
+static void combo_errors() {
+    auto with_combos = [](const char* combos) {
+        return std::string(R"({"id":"t","name":"T","keys":)") + keys9() + R"(,"combos":)" + combos + "}";
+    };
+    ParseError parse_error;
+    CHECK(!parse_str(with_combos(R"({})").c_str(), &parse_error));
+    CHECK(!parse_str(with_combos(R"([{"keys":[1],"action":{"type":"none"}}])").c_str(), &parse_error));
+    CHECK(std::strstr(parse_error.path, "combos[0].keys") != nullptr);
+    CHECK(!parse_str(with_combos(R"([{"keys":[1,1],"action":{"type":"none"}}])").c_str()));
+    CHECK(!parse_str(with_combos(R"([{"keys":[0,2],"action":{"type":"none"}}])").c_str()));
+    CHECK(!parse_str(with_combos(R"([{"keys":[1,10],"action":{"type":"none"}}])").c_str()));
+    CHECK(!parse_str(with_combos(R"([{"keys":[1,2]}])").c_str()));
+    CHECK(!parse_str(with_combos(R"([{"keys":[1,2],"action":{"type":"keys","keys":"A"}},
+                                    {"keys":[2,1],"action":{"type":"keys","keys":"B"}}])")
+                         .c_str(),
+                     &parse_error));  // the same pair twice, in the other order
+    CHECK(std::strstr(parse_error.path, "combos[1].keys") != nullptr);
+    std::string seven = "[";
+    for (int combo = 0; combo < 7; ++combo)
+        seven += std::string(combo ? "," : "") + R"({"keys":[1,2],"action":{"type":"none"}})";
+    CHECK(!parse_str(with_combos((seven + "]").c_str()).c_str()));
+}
+
 static void error_paths() {
     ParseError parse_error;
     CHECK(!parse_str(profile_with(R"({"label":"A","tap":{"type":"keys","keys":"NOPE"}})").c_str(), &parse_error));
@@ -188,6 +233,8 @@ int main() {
     text_and_seq();
     other_types();
     timer_actions();
+    tap2_tap3_and_combos();
+    combo_errors();
     timer_errors();
     error_paths();
     pool_overflow_is_reported();

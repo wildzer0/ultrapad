@@ -23,6 +23,7 @@ constexpr size_t kMaxProfiles     = 16;
 constexpr size_t kMaxProfileBytes = 4096;
 constexpr size_t kMaxSeqLen       = 12;   ///< steps in a single Seq
 constexpr size_t kMaxTextLen      = 120;  ///< characters in a single Text action
+constexpr size_t kMaxCombos       = 6;    ///< key pairs per profile that act as one key (SPEC.md 5.2)
 }  // namespace limits
 
 /** Names of the built-in icons; the index is stored in Profile::icon. */
@@ -35,6 +36,13 @@ constexpr uint8_t kIconCount = sizeof(kIconNames) / sizeof(kIconNames[0]);
 struct KeyBinding {
     char   label[limits::kLabelMax + 1] = {};
     Action tap, hold, fn;
+    Action tap2, tap3;  ///< double and triple tap (optional)
+};
+
+/** Two keys pressed together (0-based indices, a != b) run `action` instead of their own. */
+struct Combo {
+    uint8_t key_a = 0, key_b = 0;
+    Action  action;
 };
 
 struct EncoderBinding {
@@ -49,6 +57,8 @@ struct Profile {
     uint32_t       color                      = 0x4C8DFF;  ///< 0xRRGGBB
     KeyBinding     keys[cfg::kKeyCount];
     EncoderBinding encoder;
+    Combo          combos[limits::kMaxCombos];
+    uint8_t        ncombos = 0;
     Action         steps[limits::kMaxSteps];
     uint8_t        nsteps                  = 0;
     char           pool[limits::kPoolSize] = {};

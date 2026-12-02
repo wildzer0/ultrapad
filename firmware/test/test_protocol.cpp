@@ -53,7 +53,7 @@ static void info_and_list() {
     Rig               rig;
     const std::string info = rig.ask(R"({"id":1,"cmd":"info"})");
     CHECK(has(info, R"("id":1,"ok":true)"));
-    CHECK(has(info, R"("proto":4)"));
+    CHECK(has(info, R"("proto":5)"));
     CHECK(has(info, R"("icons":[)"));
     const std::string list = rig.ask(R"({"id":2,"cmd":"list"})");
     CHECK(has(list, R"("id":"vscode-debug")"));
@@ -97,6 +97,18 @@ static void delete_and_order() {
     ids += "]";
     CHECK(has(rig.ask(R"({"id":4,"cmd":"order","ids":)" + ids + "}"), R"("ok":true)"));
     CHECK(has(rig.ask(R"({"id":5,"cmd":"order","ids":["media"]})"), R"("ok":false)"));
+}
+
+static void gesture_time_settings() {
+    Rig rig;
+    CHECK(has(rig.ask(R"({"id":1,"cmd":"get_settings"})"), R"("combo_ms":50)"));
+    CHECK(has(rig.ask(R"({"id":1,"cmd":"get_settings"})"), R"("tap_ms":200)"));
+    CHECK(has(rig.ask(R"({"id":2,"cmd":"set_settings","settings":{"combo_ms":80,"tap_ms":300}})"), R"("ok":true)"));
+    CHECK_EQ(rig.settings.combo_ms, 80);
+    CHECK_EQ(rig.settings.tap_ms, 300);
+    CHECK(has(rig.ask(R"({"id":3,"cmd":"set_settings","settings":{"combo_ms":10}})"), R"("ok":false)"));
+    CHECK(has(rig.ask(R"({"id":4,"cmd":"set_settings","settings":{"tap_ms":700}})"), R"("ok":false)"));
+    CHECK_EQ(rig.settings.combo_ms, 80);
 }
 
 static void release_trigger_and_home_timeout_settings() {
@@ -169,6 +181,7 @@ int main() {
     put_valid_and_invalid();
     delete_and_order();
     release_trigger_and_home_timeout_settings();
+    gesture_time_settings();
     settings_commands();
     activate_test_bootloader_reset();
     malformed_requests();

@@ -649,6 +649,157 @@ static void timer_runs_on_while_other_screens_are_open() {
     CHECK(sim.snap().timer_fraction < 600);
 }
 
+// ---- double tap, triple tap and combos -----------------------------------------------------------------------
+
+// K1: tap A, tap2 B, tap3 C. K2+K3 combo = media mute. K4 has hold + tap2. K5 plain.
+static const char* kGestureProfile = R"({"id":"gest","name":"Gest","keys":[
+  {"label":"Multi","tap":{"type":"keys","keys":"A"},"tap2":{"type":"keys","keys":"B"},"tap3":{"type":"keys","keys":"C"}},
+  {"label":"Two","tap":{"type":"keys","keys":"D"}},
+  {"label":"Three","tap":{"type":"keys","keys":"E"}},
+  {"label":"Hold","tap":{"type":"keys","keys":"F"},"hold":{"type":"keys","keys":"G"},"tap2":{"type":"keys","keys":"H"}},
+  {"label":"Plain","tap":{"type":"keys","keys":"I"}},
+  {"label":"x"},{"label":"x"},{"label":"x"},{"label":"x"}],
+  "combos":[{"keys":[2,3],"action":{"type":"media","code":"MUTE"}}]})";
+
+static void tap_hid(Sim& sim, uint8_t key_index, int taps) {
+    for (int tap = 0; tap < taps; ++tap) {
+        sim.app.on_key(key_index, true, sim.now_ms);
+        sim.adv(40);
+        sim.app.on_key(key_index, false, sim.now_ms);
+        sim.adv(60);
+    }
+}
+
+static void single_double_triple_tap_run_their_own_action() {
+    Sim sim("gest", "", kGestureProfile);
+    tap_hid(sim, 0, 1);
+    sim.adv(300);  // tap_ms passes: the single tap fires
+    CHECK_EQ(sim.sink.presses(), 1u);
+    CHECK_EQ(sim.sink.kb[0].first_key, 0x04);  // A
+
+    Sim double_sim("gest", "", kGestureProfile);
+    tap_hid(double_sim, 0, 2);
+    double_sim.adv(300);
+    CHECK_EQ(double_sim.sink.presses(), 1u);          // only the double tap, not the single as well
+    CHECK_EQ(double_sim.sink.kb[0].first_key, 0x05);  // B
+
+    Sim triple_sim("gest", "", kGestureProfile);
+    tap_hid(triple_sim, 0, 3);
+    triple_sim.adv(300);
+    CHECK_EQ(triple_sim.sink.presses(), 1u);
+    CHECK_EQ(triple_sim.sink.kb[0].first_key, 0x06);  // C
+}
+
+static void a_plain_key_is_not_delayed_by_multi_tap_keys() {
+    Sim sim("gest", "", kGestureProfile);
+    sim.app.on_key(4, true, sim.now_ms);
+    CHECK_EQ(sim.sink.presses(), 1u);  // at once
+    CHECK_EQ(sim.sink.kb[0].first_key, 0x0C);
+}
+
+static void hold_and_double_tap_on_one_key() {
+    Sim sim("gest", "", kGestureProfile);
+    sim.app.on_key(3, true, sim.now_ms);
+    sim.adv(500);
+    CHECK_EQ(sim.sink.kb.back().first_key, 0x0A);  // G (hold)
+    sim.app.on_key(3, false, sim.now_ms);
+    sim.adv(50);
+    Sim second_sim("gest", "", kGestureProfile);
+    tap_hid(second_sim, 3, 2);
+    second_sim.adv(300);
+    CHECK_EQ(second_sim.sink.presses(), 1u);
+    CHECK_EQ(second_sim.sink.kb[0].first_key, 0x0B);  // H
+}
+
+static void combo_runs_its_action_and_not_the_keys() {
+    Sim sim("gest", "", kGestureProfile);
+    sim.app.on_key(1, true, sim.now_ms);
+    sim.adv(20);
+    sim.app.on_key(2, true, sim.now_ms);
+    sim.adv(100);
+    CHECK_EQ(sim.sink.presses(), 0u);       // neither D nor E
+    CHECK(!sim.sink.consumer_log.empty());  // mute
+    CHECK_EQ(sim.sink.consumer_log.back(), 0xE2);
+    sim.app.on_key(1, false, sim.now_ms);
+    sim.adv(20);
+    CHECK_EQ(sim.sink.consumer_log.back(), 0);  // released with the first key
+    sim.app.on_key(2, false, sim.now_ms);
+    sim.adv(300);
+    CHECK_EQ(sim.sink.presses(), 0u);
+    CHECK_EQ(sim.app.stats().key_presses[1], 1u);
+    CHECK_EQ(sim.app.stats().key_presses[2], 1u);
+}
+
+static void combo_keys_alone_still_work() {
+    Sim sim("gest", "", kGestureProfile);
+    sim.key(1);  // K2 alone: acts after the combo window
+    CHECK_EQ(sim.sink.presses(), 1u);
+    CHECK_EQ(sim.sink.kb[0].first_key, 0x07);  // D
+    CHECK(sim.sink.consumer_log.empty());
+}
+
+static void combo_window_is_a_setting() {
+    Sim sim("gest", R"(,"combo_ms":20)", kGestureProfile);
+    sim.app.on_key(1, true, sim.now_ms);
+    sim.adv(40);  // later than 20 ms: not a combo any more
+    sim.app.on_key(2, true, sim.now_ms);
+    sim.adv(60);
+    CHECK_EQ(sim.sink.presses(), 2u);
+    CHECK(sim.sink.consumer_log.empty());
+}
+
+static void release_trigger_previews_and_fires_a_combo_at_release() {
+    Sim sim("gest", R"(,"release_trigger":true)", kGestureProfile);
+    sim.app.on_key(1, true, sim.now_ms);
+    sim.adv(10);
+    sim.app.on_key(2, true, sim.now_ms);
+    sim.adv(100);
+    g_s = sim.snap();
+    CHECK_EQ(g_s.preview, 1);
+    CHECK(std::strstr(g_s.preview_line1, "K2 + K3") != nullptr);
+    CHECK(sim.sink.consumer_log.empty());  // nothing sent while held
+    sim.app.on_key(1, false, sim.now_ms);
+    sim.adv(10);
+    sim.app.on_key(2, false, sim.now_ms);
+    sim.adv(100);
+    CHECK(!sim.sink.consumer_log.empty());
+    CHECK_EQ(sim.snap().preview, 0);
+}
+
+static void release_trigger_combo_can_be_cancelled() {
+    Sim sim("gest", R"(,"release_trigger":true)", kGestureProfile);
+    sim.app.on_key(1, true, sim.now_ms);
+    sim.adv(10);
+    sim.app.on_key(2, true, sim.now_ms);
+    sim.adv(100);
+    sim.rotate(+1);
+    CHECK_EQ(sim.snap().preview, 2);
+    sim.app.on_key(1, false, sim.now_ms);
+    sim.app.on_key(2, false, sim.now_ms);
+    sim.adv(100);
+    CHECK(sim.sink.consumer_log.empty());
+    CHECK_EQ(sim.snap().preview, 0);
+}
+
+static void test_screen_names_double_taps_and_combos() {
+    Sim sim("gest", "", kGestureProfile);
+    sim.long_press();
+    sim.rotate(+1);
+    sim.click();  // Test screen
+    CHECK(sim.snap().screen == Screen::Test);
+    tap_hid(sim, 0, 2);
+    sim.adv(300);
+    CHECK(std::strstr(sim.snap().test_line1, "K1 x2") != nullptr);
+    sim.app.on_key(1, true, sim.now_ms);
+    sim.adv(10);
+    sim.app.on_key(2, true, sim.now_ms);
+    sim.adv(50);
+    CHECK(std::strstr(sim.snap().test_line1, "K2+K3") != nullptr);
+    sim.app.on_key(1, false, sim.now_ms);
+    sim.app.on_key(2, false, sim.now_ms);
+    sim.adv(50);
+}
+
 int main() {
     boot_state();
     key_sends_hid_and_releases();
@@ -662,6 +813,15 @@ int main() {
     timer_screen_choose_start_and_leave();
     timer_dismissing_click_does_not_restart();
     timer_runs_on_while_other_screens_are_open();
+    single_double_triple_tap_run_their_own_action();
+    a_plain_key_is_not_delayed_by_multi_tap_keys();
+    hold_and_double_tap_on_one_key();
+    combo_runs_its_action_and_not_the_keys();
+    combo_keys_alone_still_work();
+    combo_window_is_a_setting();
+    release_trigger_previews_and_fires_a_combo_at_release();
+    release_trigger_combo_can_be_cancelled();
+    test_screen_names_double_taps_and_combos();
     no_display_long_press_opens_no_menu();
     encoder_button_switches_profiles();
     menu_test_screen_sends_nothing();

@@ -340,6 +340,47 @@ int icon_from_name(const char* name, size_t len) {
     return -1;
 }
 
+// "combos": [{"keys":[1,2],"action":{...}}, ...] - key numbers are 1-based like the K1..K9 labels. At most
+// limits::kMaxCombos; two different keys each; a pair may appear only once (in either order).
+static bool parse_combos(Ctx& context, int array_token, Profile* out) {
+    if (array_token < 0) return true;
+    if (!context.view->is_array(array_token)) return fail(context, "combos", "must be an array");
+    const int combo_count = context.view->at(array_token).size;
+    if (combo_count > static_cast<int>(limits::kMaxCombos)) return fail(context, "combos", "too many combos (max 6)");
+    int cursor = array_token + 1;
+    for (int combo_index = 0; combo_index < combo_count; ++combo_index) {
+        char path[32];
+        std::snprintf(path, sizeof(path), "combos[%d]", combo_index);
+        if (!context.view->is_object(cursor)) return fail(context, path, "must be an object");
+        char sub[48];
+        std::snprintf(sub, sizeof(sub), "%s.keys", path);
+        const int keys_token = context.view->find(cursor, "keys");
+        if (keys_token < 0 || !context.view->is_array(keys_token) || context.view->at(keys_token).size != 2)
+            return fail(context, sub, "two key numbers 1..9");
+        int32_t first = 0, second = 0;
+        if (!context.view->get_int(keys_token + 1, &first) || !context.view->get_int(keys_token + 2, &second) ||
+            first < 1 || first > cfg::kKeyCount || second < 1 || second > cfg::kKeyCount)
+            return fail(context, sub, "two key numbers 1..9");
+        if (first == second) return fail(context, sub, "two different keys");
+        for (int earlier = 0; earlier < combo_index; ++earlier) {
+            const Combo& other = out->combos[earlier];
+            if ((other.key_a == first - 1 && other.key_b == second - 1) ||
+                (other.key_a == second - 1 && other.key_b == first - 1))
+                return fail(context, sub, "this pair is already used");
+        }
+        std::snprintf(sub, sizeof(sub), "%s.action", path);
+        const int action_token = context.view->find(cursor, "action");
+        if (action_token < 0) return fail(context, sub, "missing field");
+        Combo& combo = out->combos[combo_index];
+        combo.key_a  = static_cast<uint8_t>(first - 1);
+        combo.key_b  = static_cast<uint8_t>(second - 1);
+        if (!parse_action(context, action_token, sub, &combo.action, false)) return false;
+        out->ncombos = static_cast<uint8_t>(combo_index + 1);
+        cursor       = context.view->skip(cursor);
+    }
+    return true;
+}
+
 // Validate a whole profile and convert it into the fixed-size Profile struct (no heap). This is the
 // single gatekeeper: the same rules as schema/profile.schema.json, which the web app uses. A change
 // to one of them must change the other (and the profiles in profiles/ and the tests).
@@ -390,6 +431,8 @@ bool parse_profile(const char* json, size_t len, Profile* out, ParseError* err) 
         if (!parse_optional_action(context, token_cursor, "tap", path, &key_binding.tap)) return false;
         if (!parse_optional_action(context, token_cursor, "hold", path, &key_binding.hold)) return false;
         if (!parse_optional_action(context, token_cursor, "fn", path, &key_binding.fn)) return false;
+        if (!parse_optional_action(context, token_cursor, "tap2", path, &key_binding.tap2)) return false;
+        if (!parse_optional_action(context, token_cursor, "tap3", path, &key_binding.tap3)) return false;
         token_cursor = view.skip(token_cursor);
     }
 
@@ -402,5 +445,5 @@ bool parse_profile(const char* json, size_t len, Profile* out, ParseError* err) 
         if (!parse_optional_action(context, enc, "ccw", "encoder", &out->encoder.ccw)) return false;
         if (!parse_optional_action(context, enc, "click", "encoder", &out->encoder.click)) return false;
     }
-    return true;
+    return parse_combos(context, view.find(0, "combos"), out);
 }
