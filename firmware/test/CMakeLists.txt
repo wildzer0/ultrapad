@@ -19,11 +19,15 @@ add_custom_command(
   OUTPUT ${DEFAULTS_CPP}
   COMMAND python3 ${REPO}/tools/embed_profiles.py ${DEFAULTS_CPP} ${REPO}/profiles
   DEPENDS ${PROFILE_JSONS} ${REPO}/tools/embed_profiles.py)
+# One target generates the file, every executable waits for it: otherwise a parallel build runs the script
+# several times at once and a compiler can read a half-written file.
+add_custom_target(defaults_data_gen DEPENDS ${DEFAULTS_CPP})
 
 # add_unit_test(<name> [sources...])
 #   builds test_<name>.cpp together with the given sources from firmware/src.
 function(add_unit_test name)
   add_executable(test_${name} test_${name}.cpp ${ARGN})
+  add_dependencies(test_${name} defaults_data_gen)
   target_include_directories(test_${name} PRIVATE ${SRC} ${SRC}/../external .)
   target_compile_definitions(test_${name} PRIVATE REPO_DIR="${REPO}")
   add_test(NAME ${name} COMMAND test_${name})
@@ -61,6 +65,7 @@ add_executable(sim_serial sim_serial.cpp
   ${SRC}/protocol/protocol.cpp ${SRC}/protocol/events.cpp
   ${SRC}/storage/profile_store.cpp ${SRC}/storage/settings.cpp ${SRC}/storage/stats.cpp ${SRC}/storage/profile_parser.cpp
   ${SRC}/storage/json_view.cpp ${DEFAULTS_CPP})
+add_dependencies(sim_serial defaults_data_gen)
 target_include_directories(sim_serial PRIVATE ${SRC} ${SRC}/../external .)
 
 find_package(Python3 COMPONENTS Interpreter)
