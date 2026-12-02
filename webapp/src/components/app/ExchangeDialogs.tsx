@@ -44,6 +44,9 @@ export function ExportDialog() {
             <CheckRow key={m.id} checked={chosen.has(m.id)} onChange={(on) => toggle(m.id, on)}>{m.name}</CheckRow>
           ))}
         </div>
+        {s.icons.length > 0 && (
+          <p className="text-xs text-muted-foreground">Il link non porta le icone personalizzate (sono troppo grandi): per includerle usa “Scarica file”.</p>
+        )}
         <DialogFooter className="gap-2 sm:justify-between">
           <Button variant="ghost" size="sm" onClick={() => setChosen(chosen.size === s.metas.length ? new Set() : new Set(s.metas.map((m) => m.id)))}>
             {chosen.size === s.metas.length ? 'Nessuno' : 'Tutti'}
@@ -65,10 +68,12 @@ export function ImportDialog() {
   const [items, setItems] = useState<ImportItem[]>([]);
   const [mode, setMode] = useState<ConflictMode>('keep-both');
   const [withSettings, setWithSettings] = useState(false);
+  const [withIcons, setWithIcons] = useState(true);
   useEffect(() => {
     if (incoming) {
       setItems(planImport(incoming.profiles, s.metas.map((m) => m.id)));
       setWithSettings(false);
+      setWithIcons(true);
     }
   }, [incoming]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -107,6 +112,11 @@ export function ImportDialog() {
             ))}
           </fieldset>
         )}
+        {incoming && incoming.icons.length > 0 && (
+          <CheckRow checked={withIcons} onChange={setWithIcons}>
+            Importa anche {incoming.icons.length} {incoming.icons.length === 1 ? 'icona personalizzata' : 'icone personalizzate'} ({incoming.icons.map((i) => i.id).join(', ')})
+          </CheckRow>
+        )}
         {hasSettings && (
           <CheckRow checked={withSettings} onChange={setWithSettings}>Ripristina anche sistema operativo e layout</CheckRow>
         )}
@@ -117,7 +127,7 @@ export function ImportDialog() {
         )}
         <DialogFooter>
           {connected ? (
-            <Button disabled={selected === 0 || s.busy} onClick={() => void applyImport(items, mode, withSettings)}>
+            <Button disabled={selected === 0 || s.busy} onClick={() => void applyImport(items, mode, withSettings, withIcons)}>
               Importa {selected} {selected === 1 ? 'profilo' : 'profili'}
             </Button>
           ) : (

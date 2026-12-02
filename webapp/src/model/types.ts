@@ -33,6 +33,10 @@ export interface KeyBinding {
   /** Double and triple tap: the single tap then waits `tap_ms` to see whether another one follows. */
   tap2?: Action;
   tap3?: Action;
+  /** A built-in icon name or `custom:<id>`; shown on the pad's Map screen. */
+  icon?: string;
+  /** Own colour of the key on the Map screen (#RRGGBB); the profile colour is used when absent. */
+  color?: string;
 }
 
 /** Two keys pressed together (within `combo_ms`) run `action` instead of their own. Key numbers are 1..9 (K1..K9). */
@@ -111,4 +115,4 @@ export type PadEvent =
   | { evt: 'profile'; id: string };
 
 /** Protocol version this web app speaks (firmware/src/version.h kProto). */
-export const PROTO = 6;
+export const PROTO = 7;

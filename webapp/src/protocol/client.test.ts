@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 
+import { MAX_ICONS, type PadIcon } from '../model/padIcons';
 import { newProfile, normalizeProfile } from '../model/profile';
 import { PROTO } from '../model/types';
 import { PadClient, PadError, ProtocolMismatch } from './client';
@@ -96,5 +97,37 @@ describe('PadClient against MockPad', () => {
     silent.write = async () => {};
     const c = new PadClient(silent);
     await expect(c.call('info', {}, 20)).rejects.toMatchObject({ code: 'timeout' });
+  });
+
+  it('uploads, lists, reads back and deletes custom icons, in chunks', async () => {
+    const color: PadIcon = { id: 'pic', format: 'color', w: 48, h: 48, data: Uint8Array.from({ length: 6912 }, (_, n) => (n * 13) % 256) };
+    await client.iconPut(color); // 6912 bytes: four chunks
+    const mask: PadIcon = { id: 'ring', format: 'mask', w: 24, h: 24, data: Uint8Array.from({ length: 576 }, (_, n) => n % 256) };
+    await client.iconPut(mask); // one chunk
+    const list = await client.iconList();
+    expect(list.max).toBe(MAX_ICONS);
+    expect(list.icons.map((i) => i.id).sort()).toEqual(['pic', 'ring']);
+    expect(await client.iconGet('pic')).toEqual(color);
+    expect(await client.iconGet('ring')).toEqual(mask);
+    await client.iconDelete('ring');
+    expect((await client.iconList()).icons.map((i) => i.id)).toEqual(['pic']);
+  });
+
+  it('rejects bad icons the way the firmware does', async () => {
+    const bad = (e: unknown) => (e as PadError).code;
+    const icon: PadIcon = { id: 'x', format: 'mask', w: 8, h: 8, data: new Uint8Array(64) };
+    expect(bad(await client.iconPut({ ...icon, id: 'BAD' }).catch((e: unknown) => e))).toBe('bad_request');
+    expect(bad(await client.iconPut({ ...icon, w: 49 }).catch((e: unknown) => e))).toBe('validation');
+    expect(bad(await client.iconPut({ ...icon, data: new Uint8Array(10) }).catch((e: unknown) => e))).toBe('validation');
+    expect(bad(await client.iconGet('nope').catch((e: unknown) => e))).toBe('not_found');
+    expect(bad(await client.iconDelete('nope').catch((e: unknown) => e))).toBe('not_found');
+  });
+
+  it('refuses a 33rd icon but replaces an existing one', async () => {
+    const icon = (id: string, fill: number): PadIcon => ({ id, format: 'mask', w: 8, h: 8, data: new Uint8Array(64).fill(fill) });
+    for (let n = 0; n < MAX_ICONS; n++) await client.iconPut(icon(`i${n}`, 1));
+    expect(((await client.iconPut(icon('extra', 1)).catch((e: unknown) => e)) as PadError).code).toBe('failed');
+    await client.iconPut(icon('i3', 9));
+    expect((await client.iconGet('i3')).data[0]).toBe(9);
   });
 });

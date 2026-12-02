@@ -5,6 +5,7 @@
  * events ({"evt": ...}) are delivered to `onEvent`.
  */
 import type { Action, DeviceInfo, PadEvent, Profile, ProfileMeta, Settings } from '../model/types';
+import { base64ToBytes, bytesToBase64, type PadIcon, type PadIconMeta } from '../model/padIcons';
 import { PROTO } from '../model/types';
 import type { Transport } from './transport';
 
@@ -34,6 +35,9 @@ interface Reply {
   evt?: string;
   [key: string]: unknown;
 }
+
+/** Raw bytes per icon_get / icon_put message (about 2.7 KB of base64 text). */
+const ICON_CHUNK = 2048;
 
 export class PadClient {
   onEvent: ((e: PadEvent) => void) | null = null;
@@ -113,6 +117,51 @@ export class PadClient {
 
   async deleteProfile(id: string): Promise<void> {
     await this.call('delete', { profile: id });
+  }
+
+  // ---- Custom icons (proto 7). Pixel data travels in base64 chunks: a line is at most 4608 bytes. ----------------
+
+  async iconList(): Promise<{ icons: PadIconMeta[]; max: number }> {
+    const r = await this.call<{ icons: PadIconMeta[]; max: number }>('icon_list');
+    return { icons: r.icons, max: r.max };
+  }
+
+  async iconGet(id: string): Promise<PadIcon> {
+    const parts: Uint8Array[] = [];
+    let meta: PadIconMeta | null = null;
+    let total = 0;
+    for (let offset = 0; ; ) {
+      const r = await this.call<{ format: PadIconMeta['format']; w: number; h: number; total: number; data: string }>(
+        'icon_get', { icon: id, offset, len: ICON_CHUNK },
+      );
+      meta = { id, format: r.format, w: r.w, h: r.h };
+      total = r.total;
+      const chunk = base64ToBytes(r.data);
+      parts.push(chunk);
+      offset += chunk.length;
+      if (offset >= total || chunk.length === 0) break;
+    }
+    const data = new Uint8Array(total);
+    let at = 0;
+    for (const part of parts) {
+      data.set(part, at);
+      at += part.length;
+    }
+    return { ...meta!, data };
+  }
+
+  async iconPut(icon: PadIcon): Promise<void> {
+    for (let offset = 0; offset < icon.data.length || offset === 0; offset += ICON_CHUNK) {
+      const chunk = icon.data.subarray(offset, offset + ICON_CHUNK);
+      await this.call('icon_put', {
+        icon: icon.id, format: icon.format, w: icon.w, h: icon.h, offset,
+        data: bytesToBase64(chunk), last: offset + ICON_CHUNK >= icon.data.length,
+      });
+    }
+  }
+
+  async iconDelete(id: string): Promise<void> {
+    await this.call('icon_delete', { icon: id });
   }
 
   async setOrder(ids: string[]): Promise<void> {

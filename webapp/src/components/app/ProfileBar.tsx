@@ -1,19 +1,21 @@
 /** Title row of the open profile (inline name, active state, menu) and the unsaved-changes bar. */
+import { useState } from 'react';
 import { Copy, Download, MoreHorizontal, Play, Save, Trash2, Undo2 } from 'lucide-react';
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Kbd } from '@/components/ui/kbd';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { IconPicker } from '@/components/app/IconPicker';
 import { ProfileIcon } from '@/components/app/ProfileIcon';
-import { DEFAULT_COLOR, ICONS } from '@/model/profile';
+import { DEFAULT_COLOR } from '@/model/profile';
 import {
   activateProfile, askConfirm, discardChanges, duplicateDraft, edit, exportDraft, isDirty, saveDraft, useStore,
 } from '@/store';
 
 export function ProfileBar() {
   const s = useStore();
+  const [picking, setPicking] = useState(false);
   const d = s.draft;
   if (!d) return null;
   const active = s.draftOnPad && s.active === d.id;
@@ -27,14 +29,13 @@ export function ProfileBar() {
         onChange={(e) => edit((p) => (p.name = e.target.value))}
         className="min-w-0 flex-1 rounded-lg border border-transparent bg-transparent px-2 py-1 text-2xl font-semibold tracking-tight outline-none transition-colors hover:border-input focus-visible:border-input focus-visible:bg-card focus-visible:ring-[3px] focus-visible:ring-ring"
       />
-      <Select value={d.icon ?? 'keyboard'} onValueChange={(v) => edit((p) => (p.icon = v))}>
-        <SelectTrigger aria-label="Icona del profilo" className="w-auto gap-1.5">
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          {ICONS.map((i) => <SelectItem key={i} value={i}><ProfileIcon name={i} /> {i}</SelectItem>)}
-        </SelectContent>
-      </Select>
+      <Button variant="outline" size="icon" aria-label="Icona del profilo" title="Cambia icona" onClick={() => setPicking(true)} className="text-lg">
+        <ProfileIcon name={d.icon ?? 'keyboard'} />
+      </Button>
+      <IconPicker
+        open={picking} onOpenChange={setPicking} value={d.icon ?? 'keyboard'} color={d.color ?? DEFAULT_COLOR} title="Icona del profilo"
+        onSelect={(ref) => edit((p) => (p.icon = ref ?? 'keyboard'))}
+      />
       <input
         type="color"
         aria-label="Colore del profilo"

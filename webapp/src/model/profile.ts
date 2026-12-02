@@ -89,6 +89,8 @@ export function normalizeProfile(p: Profile): Profile {
   const clean = (a: Action | undefined): Action | undefined => (a && a.type !== 'none' ? a : undefined);
   out.keys = out.keys.map((k) => {
     const nk: KeyBinding = { label: k.label };
+    if (k.icon) nk.icon = k.icon;
+    if (k.color) nk.color = k.color;
     const tap = clean(k.tap), hold = clean(k.hold), fn = clean(k.fn), tap2 = clean(k.tap2), tap3 = clean(k.tap3);
     if (tap) nk.tap = tap;
     if (tap2) nk.tap2 = tap2;

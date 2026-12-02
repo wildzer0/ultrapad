@@ -3,7 +3,7 @@
  * UI smoke test: connect the demo pad, edit a key, save, create a profile.
  * It exercises the real store and the real protocol client against MockPad (no hardware).
  */
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
@@ -103,7 +103,7 @@ describe('web app', () => {
 
   it('lets the user pick an icon and a colour for the profile', async () => {
     await openDemo();
-    expect(screen.getByRole('combobox', { name: /icona del profilo/i })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /icona del profilo/i })).toBeTruthy();
     expect(screen.getByLabelText(/colore del profilo/i)).toBeTruthy();
   });
 
@@ -183,5 +183,42 @@ describe('web app', () => {
     expect(screen.getByRole('button', { name: /registra una macro/i })).toBeTruthy();
     expect(screen.getByRole('combobox', { name: /ripetizione/i })).toBeTruthy();
     expect(getState().draft?.keys[0].tap).toEqual({ type: 'seq', steps: [{ type: 'keys', keys: '' }] });
+  });
+
+  it('opens the icon picker, lists built-in and own icons, and sets the profile icon', async () => {
+    const user = await openDemo();
+    // an icon already on the pad
+    const { saveIcon } = await import('@/store');
+    expect(await saveIcon({ id: 'logo', format: 'mask', w: 8, h: 8, data: new Uint8Array(64).fill(255) })).toBe(true);
+    await user.click(screen.getByRole('button', { name: /icona del profilo/i }));
+    const builtIn = await screen.findByRole('region', { name: /icone del pad/i });
+    expect(within(builtIn).getByRole('button', { name: 'star' })).toBeTruthy();
+    const own = screen.getByRole('region', { name: /le tue icone/i });
+    expect(within(own).getByRole('button', { name: 'logo' })).toBeTruthy();
+    await user.click(within(own).getByRole('button', { name: 'logo' }));
+    expect(getState().draft?.icon).toBe('custom:logo');
+    expect(getState().icons.map((i) => i.id)).toEqual(['logo']);
+  });
+
+  it('opens the icon creator from the picker', async () => {
+    const user = await openDemo();
+    await user.click(screen.getByRole('button', { name: /icona del profilo/i }));
+    await user.click(await screen.findByRole('button', { name: /nuova icona/i }));
+    await screen.findByRole('heading', { name: /nuova icona/i });
+    expect(screen.getByRole('tab', { name: /immagine o svg/i })).toBeTruthy();
+    expect(screen.getByRole('tab', { name: /emoji o testo/i })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /salva sul pad/i }).hasAttribute('disabled')).toBe(true); // nothing to save yet
+  });
+
+  it('gives a key its own icon and colour', async () => {
+    const user = await openDemo();
+    await user.click(screen.getByRole('button', { name: /icona del tasto/i }));
+    const builtIn = await screen.findByRole('region', { name: /icone del pad/i });
+    await user.click(within(builtIn).getByRole('button', { name: 'star' }));
+    expect(getState().draft?.keys[0].icon).toBe('star');
+    fireEvent.change(screen.getByLabelText(/colore del tasto/i), { target: { value: '#ff8800' } });
+    expect(getState().draft?.keys[0].color).toBe('#FF8800');
+    await user.click(screen.getByRole('button', { name: /colore predefinito/i }));
+    expect(getState().draft?.keys[0].color).toBeUndefined();
   });
 });

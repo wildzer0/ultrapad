@@ -14,6 +14,7 @@ import {
 import { cloneProfile, newProfile, normalizeProfile, uniqueId, MAX_PROFILES } from './model/profile';
 import type { Action, DeviceInfo, PadEvent, Profile, ProfileMeta, Settings } from './model/types';
 import { formatIssues, validateProfile } from './model/validate';
+import { iconToFile, usedIconIds, type PadIcon, type PadIconMeta } from './model/padIcons';
 import { PadClient, PadError, ProtocolMismatch } from './protocol/client';
 import { MockPad } from './protocol/mockPad';
 import { SerialTransport } from './protocol/transport';
@@ -49,6 +50,9 @@ export interface State {
   pickTick: number;
   /** Profiles read from a file or a link, waiting for the user to choose what to import. */
   incoming: ParsedExchange | null;
+  /** Custom icons stored on the pad, and the pixels of those already downloaded. */
+  icons: PadIconMeta[];
+  iconData: Record<string, PadIcon>;
 }
 
 export type Confirm = { kind: 'delete'; id: string; name: string } | { kind: 'reset' };
@@ -59,7 +63,7 @@ const initial: State = {
   link: 'off', demo: false, info: null, metas: [], active: '', settings: null,
   draft: null, savedJson: '', draftOnPad: false,
   selection: { kind: 'key', index: 0 }, slot: 'tap', usePrimary: true,
-  testMode: false, litKey: null, litEnc: null, busy: false, pendingNav: null, dialog: null, confirm: null, outdated: null, pickTick: 0, incoming: null,
+  testMode: false, litKey: null, litEnc: null, busy: false, pendingNav: null, dialog: null, confirm: null, outdated: null, pickTick: 0, incoming: null, icons: [], iconData: {},
 };
 
 let state: State = initial;
@@ -118,7 +122,7 @@ function attach(c: PadClient): void {
   c.onEvent = onPadEvent;
   c.onClose = () => {
     client = null;
-    set({ link: 'off', demo: false, info: null, testMode: false, litKey: null });
+    set({ link: 'off', demo: false, info: null, testMode: false, litKey: null, icons: [], iconData: {} });
     toast('info', 'Pad scollegato');
   };
 }
@@ -189,6 +193,54 @@ export async function refresh(): Promise<void> {
   if (!client) return;
   const [list, settings] = await Promise.all([client.list(), client.getSettings()]);
   set({ metas: list.profiles, active: list.active, settings });
+  await refreshIcons();
+}
+
+// ---- Custom icons -------------------------------------------------------------------------------------------
+
+export async function refreshIcons(): Promise<void> {
+  if (!client) return;
+  const { icons } = await client.iconList();
+  // Forget the pixels of icons that are gone (or were replaced under the same id).
+  const known = new Set(icons.map((i) => i.id));
+  const iconData = Object.fromEntries(Object.entries(state.iconData).filter(([id]) => known.has(id)));
+  set({ icons, iconData });
+}
+
+const loadingIcons = new Map<string, Promise<void>>();
+
+/** Download the pixels of icon `id` (once); components re-render when they arrive. */
+export function loadIcon(id: string): Promise<void> {
+  if (!client || state.iconData[id] || !state.icons.some((i) => i.id === id)) return Promise.resolve();
+  let pending = loadingIcons.get(id);
+  if (!pending) {
+    const current = client;
+    pending = current.iconGet(id).then((icon) => set({ iconData: { ...state.iconData, [id]: icon } })).catch(() => {}).finally(() => loadingIcons.delete(id));
+    loadingIcons.set(id, pending);
+  }
+  return pending;
+}
+
+/** Store an icon on the pad (a new one or a replacement). */
+export async function saveIcon(icon: PadIcon): Promise<boolean> {
+  if (!client) return false;
+  const done = await guarded(async () => {
+    await client!.iconPut(icon);
+    set({ iconData: { ...state.iconData, [icon.id]: icon } });
+    await refreshIcons();
+    return true;
+  });
+  return done === true;
+}
+
+export async function deleteIcon(id: string): Promise<void> {
+  if (!client) return;
+  const done = await guarded(async () => {
+    await client!.iconDelete(id);
+    await refreshIcons();
+    return true;
+  });
+  if (done) toast('ok', 'Icona eliminata dal pad');
 }
 
 function onPadEvent(e: PadEvent): void {
@@ -465,7 +517,9 @@ export async function exportBackup(): Promise<void> {
   const data = await guarded(async () => {
     const profiles: Profile[] = [];
     for (const m of state.metas) profiles.push(await client!.getProfile(m.id));
-    return { format: 'macropad-backup', version: 1, settings: state.settings, profiles };
+    const icons: PadIcon[] = [];
+    for (const meta of state.icons) icons.push(state.iconData[meta.id] ?? (await client!.iconGet(meta.id)));
+    return { format: 'macropad-backup', version: 2, settings: state.settings, profiles, ...(icons.length ? { icons: icons.map(iconToFile) } : {}) };
   });
   if (data) download('macropad-backup.json', data);
 }
@@ -522,7 +576,7 @@ export function closeImport(): void {
 }
 
 /** Write the chosen profiles to the pad, then fix the order. */
-export async function applyImport(items: ImportItem[], mode: ConflictMode, withSettings: boolean): Promise<void> {
+export async function applyImport(items: ImportItem[], mode: ConflictMode, withSettings: boolean, withIcons = true): Promise<void> {
   if (!client) {
     toast('error', 'Collega il pad per importare i profili');
     return;
@@ -534,6 +588,8 @@ export async function applyImport(items: ImportItem[], mode: ConflictMode, withS
     return;
   }
   const ok = await guarded(async () => {
+    // Icons first, so that the profiles that use them show them at once.
+    if (withIcons) for (const icon of incoming?.icons ?? []) await client!.iconPut(icon);
     for (const profile of result.toWrite) await client!.putProfile(profile);
     await client!.setOrder(result.order).catch(() => {});
     if (withSettings && incoming?.settings) {
@@ -561,11 +617,20 @@ async function readProfiles(ids: string[]): Promise<Profile[] | undefined> {
   });
 }
 
+/** The custom icons that these profiles use, read from the pad (or the cache). */
+async function readIconsOf(profiles: Profile[]): Promise<PadIcon[]> {
+  const ids = [...new Set(profiles.flatMap(usedIconIds))].filter((id) => state.icons.some((i) => i.id === id));
+  const found: PadIcon[] = [];
+  for (const id of ids) found.push(state.iconData[id] ?? (await client!.iconGet(id)));
+  return found;
+}
+
 export async function exportProfiles(ids: string[]): Promise<void> {
   const profiles = await readProfiles(ids);
   if (!profiles?.length) return;
-  if (profiles.length === 1) download(`${profiles[0].id}.json`, profiles[0]);
-  else download('macropad-profili.json', buildBundle(profiles));
+  const icons = await guarded(() => readIconsOf(profiles));
+  if (profiles.length === 1 && !icons?.length) download(`${profiles[0].id}.json`, profiles[0]);
+  else download(profiles.length === 1 ? `${profiles[0].id}.json` : 'macropad-profili.json', buildBundle(profiles, icons ?? []));
 }
 
 /** Copy a link that opens these profiles in the web app. Returns the length, or 0 on failure. */

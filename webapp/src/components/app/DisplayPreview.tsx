@@ -1,10 +1,12 @@
 /** Round preview of the pad's display (Home and key map) with the profile colour. Approximate. */
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { iconDataUrl } from '@/lib/iconRender';
 import { ICON_BITMAPS } from '@/model/iconBitmaps';
+import { customIconId } from '@/model/padIcons';
 import { DEFAULT_COLOR, ICON_GLYPHS } from '@/model/profile';
-import { useStore } from '@/store';
+import { loadIcon, useStore } from '@/store';
 
 type View = 'home' | 'map' | 'fn';
 
@@ -17,7 +19,14 @@ export function DisplayPreview() {
   const style = s.settings?.home ?? 'icon';
   const fnLayer = view === 'fn';
   const iconName = d.icon ?? 'keyboard';
-  const bitmap = ICON_BITMAPS[iconName];
+  const customId = customIconId(iconName);
+  const customIcon = customId ? s.iconData[customId] : undefined;
+  useEffect(() => {
+    if (customId) void loadIcon(customId);
+  }, [customId, s.icons]);
+  // A custom mask is drawn like the built-in bitmaps (in the profile colour); a colour icon as it is.
+  const bitmap = customIcon ? (customIcon.format === 'mask' ? iconDataUrl(customIcon) : undefined) : ICON_BITMAPS[iconName];
+  const colorIcon = customIcon?.format === 'color' ? iconDataUrl(customIcon) : '';
   const iconSize = style === 'icon-large' ? 62 : 40; // same sizes as the pad (px on its 240 px screen)
   const iconCenterY = style === 'icon-large' ? 120 : 92;
 
@@ -38,7 +47,10 @@ export function DisplayPreview() {
                 <rect x="0" y="0" width="240" height="240" fill={color} mask="url(#icon-mask)" />
               </>
             )}
-            {style !== 'name' && !bitmap && (
+            {style !== 'name' && colorIcon && (
+              <image href={colorIcon} x={120 - iconSize / 2} y={iconCenterY - iconSize / 2} width={iconSize} height={iconSize} />
+            )}
+            {style !== 'name' && !bitmap && !colorIcon && (
               <text x="120" y={style === 'icon-large' ? 138 : 108} fontSize={style === 'icon-large' ? 74 : 46} fill={color}>
                 {ICON_GLYPHS[iconName] ?? '⌨'}
               </text>
@@ -60,6 +72,7 @@ export function DisplayPreview() {
               return (
                 <g key={i}>
                   <rect x={x} y={y} width="54" height="54" rx="8" fill={fnLayer ? '#F2A93B' : '#1c1c1c'} />
+                  {!fnLayer && k.color && <rect x={x} y={y} width="54" height="54" rx="8" fill={k.color} opacity="0.45" />}
                   <text x={x + 27} y={y + 31} fontSize="12" fill={fnLayer ? '#000' : '#fff'}>{text.slice(0, 8)}</text>
                 </g>
               );

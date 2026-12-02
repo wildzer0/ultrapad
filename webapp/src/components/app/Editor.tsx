@@ -1,5 +1,9 @@
 /** Editor of the selected key or of the knob: slot tabs + the action form. */
+import { useState } from 'react';
+
 import { ActionForm } from '@/components/app/ActionForm';
+import { IconPicker } from '@/components/app/IconPicker';
+import { ProfileIcon } from '@/components/app/ProfileIcon';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -53,6 +57,8 @@ export function Editor({ className }: { className?: string }) {
         </div>
       )}
 
+      {key && <KeyLook index={index} />}
+
       <Tabs value={slot.slot} onValueChange={(v) => setSlot(v as Slot)}>
         <TabsList aria-label="Quando">
           {slots.map((x) => {
@@ -99,6 +105,36 @@ function ComboEditor({ index, className }: { index: number; className?: string }
         <Button variant="ghost" size="sm" className="text-destructive" onClick={() => removeCombo(index)}><Trash2 />Elimina</Button>
       </div>
       <p className="text-xs text-muted-foreground">{summary(combo.action) || 'Nessuna azione: la combinazione non fa nulla.'}</p>
+    </div>
+  );
+}
+
+/** The key's own icon and colour on the pad's Map screen (both optional). */
+function KeyLook({ index }: { index: number }) {
+  const s = useStore();
+  const [picking, setPicking] = useState(false);
+  const key = s.draft?.keys[index];
+  if (!key) return null;
+  const profileColor = s.draft?.color ?? '#4C8DFF';
+  return (
+    <div className="flex flex-col gap-1.5">
+      <Label>Aspetto sulla Mappa del pad</Label>
+      <div className="flex flex-wrap items-center gap-2">
+        <Button variant="outline" size="sm" aria-label="Icona del tasto" onClick={() => setPicking(true)}>
+          {key.icon ? <ProfileIcon name={key.icon} /> : null}{key.icon ? 'Cambia icona' : 'Aggiungi icona'}
+        </Button>
+        {key.icon && <Button variant="ghost" size="sm" onClick={() => edit((p) => delete p.keys[index].icon)}>Togli</Button>}
+        <input
+          type="color" aria-label="Colore del tasto" value={key.color ?? profileColor}
+          onChange={(e) => edit((p) => (p.keys[index].color = e.target.value.toUpperCase()))}
+          className="size-8 cursor-pointer rounded-lg border bg-transparent p-0.5"
+        />
+        {key.color && <Button variant="ghost" size="sm" onClick={() => edit((p) => delete p.keys[index].color)}>Colore predefinito</Button>}
+      </div>
+      <IconPicker
+        open={picking} onOpenChange={setPicking} value={key.icon} color={key.color ?? profileColor} allowNone title={`Icona del tasto ${index + 1}`}
+        onSelect={(ref) => edit((p) => (ref ? (p.keys[index].icon = ref) : delete p.keys[index].icon))}
+      />
     </div>
   );
 }

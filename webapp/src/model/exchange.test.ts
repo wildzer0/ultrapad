@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   buildBundle, decodeShare, encodeShare, parseExchange, planImport, resolveImport, shareCodeFromHash, shareUrl,
 } from './exchange';
+import { iconToFile, type PadIcon } from './padIcons';
 import { MAX_PROFILES, newProfile } from './profile';
 
 const profile = (id: string, name = id) => newProfile(id, name);
@@ -55,6 +56,31 @@ describe('resolveImport', () => {
     const result = resolveImport(planImport(incoming, full), full, 'overwrite');
     expect(result.toWrite).toHaveLength(0);
     expect(result.skipped).toHaveLength(2);
+  });
+});
+
+describe('custom icons in files', () => {
+  const icon: PadIcon = { id: 'logo', format: 'mask', w: 8, h: 8, data: Uint8Array.from({ length: 64 }, (_, n) => n) };
+
+  it('a bundle without icons stays version 1, with icons it is version 2 and reads back', () => {
+    expect(buildBundle([profile('a')]).version).toBe(1);
+    const bundle = buildBundle([profile('a')], [icon]);
+    expect(bundle.version).toBe(2);
+    expect(bundle.icons).toEqual([iconToFile(icon)]);
+    const parsed = parseExchange(JSON.parse(JSON.stringify(bundle)));
+    expect(parsed.icons).toEqual([icon]);
+    expect(parsed.problems).toEqual([]);
+  });
+
+  it('a backup carries icons too, and bad ones are reported, not imported', () => {
+    const backup = { format: 'macropad-backup', version: 2, profiles: [profile('a')], icons: [iconToFile(icon), { ...iconToFile(icon), id: 'BAD' }, iconToFile(icon)] };
+    const parsed = parseExchange(backup);
+    expect(parsed.icons).toHaveLength(1);
+    expect(parsed.problems.some((p) => /icona non valida: BAD/.test(p))).toBe(true);
+  });
+
+  it('files from before icons have none', () => {
+    expect(parseExchange(buildBundle([profile('a')])).icons).toEqual([]);
   });
 });
 

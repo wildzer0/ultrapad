@@ -5,6 +5,7 @@
  * same schema and limits as the real firmware, but is NOT the firmware: behaviour on
  * the actual pad is checked with docs/test-hardware.md.
  */
+import { base64ToBytes, bytesToBase64, iconDataSize, isValidIconId, MAX_ICONS, type IconFormat, type PadIcon } from '../model/padIcons';
 import { ICONS, MAX_PROFILES } from '../model/profile';
 import type { DeviceInfo, PadEvent, Profile, Settings } from '../model/types';
 import { PROTO } from '../model/types';
@@ -34,6 +35,9 @@ export class MockPad implements Transport {
   settings: Settings = { ...DEFAULT_SETTINGS };
   active: string = DEFAULT_PROFILES[0].id;
   testMode = false;
+  /** Custom icons, by id (the firmware keeps 32 slots in flash). */
+  icons = new Map<string, PadIcon>();
+  private upload: { id: string; format: IconFormat; w: number; h: number; data: number[] } | null = null;
   /** Tests: pretend to be a pad with another protocol version (an old firmware). */
   protoOverride: number | null = null;
 
@@ -135,6 +139,11 @@ export class MockPad implements Transport {
       case 'bootloader':
         setTimeout(() => this.onClose?.(), 50);
         return this.ok(id);
+      case 'icon_list':
+      case 'icon_put':
+      case 'icon_get':
+      case 'icon_delete':
+        return this.handleIcon(r);
       case 'factory_reset':
         this.profiles = structuredClone(DEFAULT_PROFILES);
         this.settings = { ...DEFAULT_SETTINGS };
@@ -143,6 +152,62 @@ export class MockPad implements Transport {
       default:
         return this.err(id, 'unknown_cmd', String(r.cmd));
     }
+  }
+
+  /** Icon commands, with the same checks as firmware/src/protocol/protocol.cpp. */
+  private handleIcon(r: Request): object {
+    const id = r.id;
+    if (r.cmd === 'icon_list') {
+      return this.ok(id, { max: MAX_ICONS, icons: [...this.icons.values()].map(({ id: iconId, format, w, h }) => ({ id: iconId, format, w, h })) });
+    }
+    const iconId = typeof r.icon === 'string' ? r.icon : '';
+    if (!isValidIconId(iconId)) return this.err(id, 'bad_request', 'icon (id of 1..12 a-z 0-9 - _) required', 'icon');
+    if (r.cmd === 'icon_delete') {
+      return this.icons.delete(iconId) ? this.ok(id) : this.err(id, 'not_found', 'no such icon');
+    }
+    if (r.cmd === 'icon_get') {
+      const icon = this.icons.get(iconId);
+      if (!icon) return this.err(id, 'not_found', 'no such icon');
+      const offset = typeof r.offset === 'number' ? r.offset : 0;
+      const len = typeof r.len === 'number' ? r.len : 2048;
+      if (offset < 0 || offset > icon.data.length || len < 1 || len > 2048) return this.err(id, 'bad_request', 'offset 0..size and len 1..2048 required');
+      const chunk = icon.data.subarray(offset, offset + len);
+      return this.ok(id, { icon: icon.id, format: icon.format, w: icon.w, h: icon.h, total: icon.data.length, offset, data: bytesToBase64(chunk) });
+    }
+    // icon_put
+    const { format, w, h, data } = r as { format?: string; w?: number; h?: number; data?: unknown };
+    if ((format !== 'mask' && format !== 'color') || typeof w !== 'number' || typeof h !== 'number' || typeof data !== 'string') {
+      return this.err(id, 'bad_request', 'icon, format, w, h and data required');
+    }
+    if (w < 1 || w > 48 || h < 1 || h > 48) return this.err(id, 'validation', '1..48', 'w');
+    const total = iconDataSize(format, w, h);
+    const offset = typeof r.offset === 'number' ? r.offset : 0;
+    if (offset === 0) {
+      this.upload = { id: iconId, format, w, h, data: [] };
+    } else if (!this.upload || this.upload.id !== iconId || this.upload.format !== format || this.upload.w !== w || this.upload.h !== h || offset !== this.upload.data.length) {
+      this.upload = null;
+      return this.err(id, 'validation', 'chunk does not continue the upload (start again at offset 0)', 'offset');
+    }
+    let bytes: Uint8Array;
+    try {
+      bytes = base64ToBytes(data);
+    } catch {
+      this.upload = null;
+      return this.err(id, 'validation', 'data is not valid base64 or is longer than the icon', 'data');
+    }
+    if (this.upload!.data.length + bytes.length > total) {
+      this.upload = null;
+      return this.err(id, 'validation', 'data is not valid base64 or is longer than the icon', 'data');
+    }
+    this.upload!.data.push(...bytes);
+    if (r.last !== false) {
+      const done = this.upload!;
+      this.upload = null;
+      if (done.data.length !== total) return this.err(id, 'validation', 'the icon is incomplete', 'data');
+      if (!this.icons.has(iconId) && this.icons.size >= MAX_ICONS) return this.err(id, 'failed', 'could not store the icon (no free slot or flash error)');
+      this.icons.set(iconId, { id: iconId, format, w, h, data: Uint8Array.from(done.data) });
+    }
+    return this.ok(id);
   }
 
   private checkSettings(s: Partial<Settings>): string | null {

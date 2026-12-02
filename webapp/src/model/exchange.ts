@@ -2,6 +2,7 @@
  * Profile exchange: files (single profile, bundle, full backup) and share links.
  * Pure logic, no UI and no I/O besides the browser's compression streams.
  */
+import { iconFromFile, iconToFile, type IconFile, type PadIcon } from './padIcons';
 import { MAX_ID_LENGTH, MAX_PROFILES, uniqueId } from './profile';
 import type { Profile, Settings } from './types';
 import { formatIssues, validateProfile } from './validate';
@@ -20,6 +21,8 @@ export interface ParsedExchange {
   profiles: Profile[];
   /** Present only in a full backup. */
   settings?: Partial<Settings>;
+  /** Custom icons carried by the file (backups and exports made with the file option; never by links). */
+  icons: PadIcon[];
   /** One line per profile that was left out because it is not valid. */
   problems: string[];
   kind: 'profile' | 'bundle' | 'backup';
@@ -47,6 +50,14 @@ export function parseExchange(json: unknown): ParsedExchange {
     throw new Error('Il contenuto non è un profilo né un backup');
   }
   const profiles: Profile[] = [];
+  const icons: PadIcon[] = [];
+  if (Array.isArray(json.icons)) {
+    for (const entry of json.icons) {
+      const icon = iconFromFile(entry);
+      if (icon && !icons.some((x) => x.id === icon.id)) icons.push(icon);
+      else if (!icon) problems.push(`icona non valida: ${isObject(entry) && typeof entry.id === 'string' ? entry.id : '(senza id)'}`);
+    }
+  }
   const seen = new Set<string>();
   for (const candidate of candidates) {
     const profile = candidate as Profile;
@@ -61,11 +72,14 @@ export function parseExchange(json: unknown): ParsedExchange {
       profiles.push(profile);
     }
   }
-  return { profiles, settings, problems, kind };
+  return { profiles, settings, icons, problems, kind };
 }
 
-export function buildBundle(profiles: Profile[]): { format: string; version: number; profiles: Profile[] } {
-  return { format: BUNDLE_FORMAT, version: 1, profiles };
+export function buildBundle(
+  profiles: Profile[], icons: PadIcon[] = [],
+): { format: string; version: number; profiles: Profile[]; icons?: IconFile[] } {
+  // Links use version 1 (no icons: they would not fit); files with custom icons use version 2.
+  return icons.length ? { format: BUNDLE_FORMAT, version: 2, profiles, icons: icons.map(iconToFile) } : { format: BUNDLE_FORMAT, version: 1, profiles };
 }
 
 export type ConflictMode = 'overwrite' | 'keep-both';
