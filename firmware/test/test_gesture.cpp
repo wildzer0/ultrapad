@@ -163,6 +163,209 @@ static void works_across_clock_wraparound() {
     CHECK(events[0].slot == KeySlot::Hold);
 }
 
+// ---- double / triple tap -------------------------------------------------------------------------------------
+
+static void single_tap_waits_for_a_second_tap() {
+    GestureEngine engine;
+    engine.set_key_taps(0, 2);
+    GestureEvent events[4];
+    engine.key_event(0, true, 0);
+    engine.key_event(0, false, 50);
+    CHECK_EQ(drain(engine, events, 4), 0);  // not yet: a second tap may follow
+    engine.tick(50 + cfg::kTapMs - 1);
+    CHECK_EQ(drain(engine, events, 4), 0);
+    engine.tick(50 + cfg::kTapMs);
+    CHECK_EQ(drain(engine, events, 4), 1);
+    CHECK(events[0].type == T::KeyPress && events[0].slot == KeySlot::Tap);
+    engine.tick(50 + cfg::kTapMs + cfg::kTapPulseMs);
+    CHECK_EQ(drain(engine, events, 4), 1);
+    CHECK(events[0].type == T::KeyRelease && events[0].slot == KeySlot::Tap);
+}
+
+static void double_tap_fires_at_the_second_release() {
+    GestureEngine engine;
+    engine.set_key_taps(3, 2);
+    GestureEvent events[4];
+    engine.key_event(3, true, 0);
+    engine.key_event(3, false, 40);
+    engine.key_event(3, true, 120);  // within tap_ms
+    CHECK_EQ(drain(engine, events, 4), 0);
+    engine.key_event(3, false, 160);
+    CHECK_EQ(drain(engine, events, 4), 1);  // maximum reached: no further waiting
+    CHECK(events[0].type == T::KeyPress && events[0].slot == KeySlot::Tap2 && events[0].index == 3);
+    engine.tick(160 + cfg::kTapPulseMs);
+    CHECK_EQ(drain(engine, events, 4), 1);
+    CHECK(events[0].type == T::KeyRelease && events[0].slot == KeySlot::Tap2);
+}
+
+static void triple_tap_and_the_two_tap_result_of_a_triple_key() {
+    GestureEngine engine;
+    engine.set_key_taps(1, 3);
+    GestureEvent events[4];
+    for (int tap = 0; tap < 3; ++tap) {
+        engine.key_event(1, true, tap * 100);
+        engine.key_event(1, false, tap * 100 + 30);
+    }
+    CHECK_EQ(drain(engine, events, 4), 1);
+    CHECK(events[0].slot == KeySlot::Tap3);
+    engine.tick(1000);
+    drain(engine, events, 4);
+
+    engine.key_event(1, true, 2000);
+    engine.key_event(1, false, 2030);
+    engine.key_event(1, true, 2100);
+    engine.key_event(1, false, 2130);
+    CHECK_EQ(drain(engine, events, 4), 0);  // a third tap could still come
+    engine.tick(2130 + cfg::kTapMs);
+    CHECK_EQ(drain(engine, events, 4), 1);
+    CHECK(events[0].slot == KeySlot::Tap2);
+}
+
+static void taps_too_far_apart_are_separate_single_taps() {
+    GestureEngine engine;
+    engine.set_key_taps(0, 2);
+    GestureEvent events[4];
+    engine.key_event(0, true, 0);
+    engine.key_event(0, false, 30);
+    engine.key_event(0, true, 30 + cfg::kTapMs + 50);  // the wait ended first: tap fired, then a new press
+    CHECK(drain(engine, events, 4) >= 1);
+    CHECK(events[0].slot == KeySlot::Tap);
+}
+
+static void key_with_hold_and_taps_keeps_both() {
+    GestureEngine engine;
+    engine.set_key_has_hold(0, true);
+    engine.set_key_taps(0, 2);
+    GestureEvent events[4];
+    engine.key_event(0, true, 0);
+    engine.tick(cfg::kKeyHoldMs);
+    CHECK_EQ(drain(engine, events, 4), 1);
+    CHECK(events[0].slot == KeySlot::Hold);  // held: the hold, as always
+    engine.key_event(0, false, 600);
+    CHECK_EQ(drain(engine, events, 4), 1);
+    CHECK(events[0].type == T::KeyRelease && events[0].slot == KeySlot::Hold);
+
+    engine.key_event(0, true, 1000);  // quick tap, quick tap: double
+    engine.key_event(0, false, 1050);
+    engine.key_event(0, true, 1100);
+    engine.key_event(0, false, 1150);
+    CHECK_EQ(drain(engine, events, 4), 1);
+    CHECK(events[0].slot == KeySlot::Tap2);
+}
+
+static void multi_tap_key_has_no_held_tap() {
+    GestureEngine engine;
+    engine.set_key_taps(0, 2);
+    GestureEvent events[4];
+    engine.key_event(0, true, 0);
+    CHECK_EQ(drain(engine, events, 4), 0);  // nothing while it is down
+    engine.key_event(0, false, 2000);       // even a long press counts as one tap
+    engine.tick(2000 + cfg::kTapMs);
+    CHECK_EQ(drain(engine, events, 4), 1);
+    CHECK(events[0].slot == KeySlot::Tap);
+}
+
+// ---- combos --------------------------------------------------------------------------------------------------
+
+static void two_keys_within_the_window_make_a_combo() {
+    GestureEngine engine;
+    engine.set_combo(0, 0, 1);
+    GestureEvent events[6];
+    engine.key_event(0, true, 0);
+    CHECK_EQ(drain(engine, events, 6), 0);  // waiting for the partner
+    engine.key_event(1, true, 20);
+    CHECK_EQ(drain(engine, events, 6), 1);
+    CHECK(events[0].type == T::ComboPress && events[0].index == 0);
+    engine.key_event(1, false, 300);
+    CHECK_EQ(drain(engine, events, 6), 1);
+    CHECK(events[0].type == T::ComboRelease && events[0].index == 0);
+    engine.key_event(0, false, 320);  // the other key going up does nothing
+    CHECK_EQ(drain(engine, events, 6), 0);
+    engine.key_event(0, true, 1000);  // and both work again afterwards
+    engine.tick(1000 + cfg::kComboMs);
+    CHECK_EQ(drain(engine, events, 6), 1);
+    CHECK(events[0].type == T::KeyPress && events[0].index == 0);
+}
+
+static void a_lone_key_of_a_combo_acts_after_the_window() {
+    GestureEngine engine;
+    engine.set_combo(0, 0, 1);
+    GestureEvent events[6];
+    engine.key_event(0, true, 0);
+    engine.tick(cfg::kComboMs - 1);
+    CHECK_EQ(drain(engine, events, 6), 0);
+    engine.tick(cfg::kComboMs);
+    CHECK_EQ(drain(engine, events, 6), 1);
+    CHECK(events[0].type == T::KeyPress && events[0].index == 0 && events[0].slot == KeySlot::Tap);
+    engine.key_event(0, false, 500);
+    CHECK_EQ(drain(engine, events, 6), 1);
+    CHECK(events[0].type == T::KeyRelease);
+    // the partner pressed much later is no combo
+    engine.key_event(0, true, 1000);
+    engine.tick(1000 + cfg::kComboMs);
+    drain(engine, events, 6);
+    engine.key_event(1, true, 1200);
+    engine.tick(1200 + cfg::kComboMs);
+    CHECK_EQ(drain(engine, events, 6), 1);
+    CHECK(events[0].type == T::KeyPress && events[0].index == 1);
+}
+
+static void quick_release_of_a_combo_key_is_still_a_tap() {
+    GestureEngine engine;
+    engine.set_combo(0, 0, 1);
+    GestureEvent events[6];
+    engine.key_event(0, true, 0);
+    engine.key_event(0, false, 10);  // released inside the window, no partner
+    CHECK_EQ(drain(engine, events, 6), 1);
+    CHECK(events[0].type == T::KeyPress && events[0].slot == KeySlot::Tap);
+    engine.tick(10 + cfg::kTapPulseMs);
+    CHECK_EQ(drain(engine, events, 6), 1);
+    CHECK(events[0].type == T::KeyRelease);
+}
+
+static void keys_outside_any_combo_are_not_delayed() {
+    GestureEngine engine;
+    engine.set_combo(0, 0, 1);
+    GestureEvent events[6];
+    engine.key_event(4, true, 0);
+    CHECK_EQ(drain(engine, events, 6), 1);
+    CHECK(events[0].type == T::KeyPress && events[0].index == 4);
+}
+
+static void the_fn_layer_beats_combos() {
+    GestureEngine engine;
+    engine.set_combo(0, 0, 1);
+    GestureEvent events[6];
+    engine.encoder_button(true, 0);
+    engine.key_event(0, true, 10);
+    CHECK_EQ(drain(engine, events, 6), 1);
+    CHECK(events[0].type == T::KeyPress && events[0].slot == KeySlot::Fn);
+}
+
+static void a_combo_key_with_a_hold_still_holds() {
+    GestureEngine engine;
+    engine.set_combo(0, 0, 1);
+    engine.set_key_has_hold(0, true);
+    GestureEvent events[6];
+    engine.key_event(0, true, 0);
+    engine.tick(cfg::kComboMs + cfg::kKeyHoldMs - 1);  // the hold counts from the real press, not from the wait's end
+    CHECK_EQ(drain(engine, events, 6), 0);
+    engine.tick(cfg::kKeyHoldMs);
+    CHECK_EQ(drain(engine, events, 6), 1);
+    CHECK(events[0].slot == KeySlot::Hold);
+}
+
+static void two_combos_share_a_key() {
+    GestureEngine engine;
+    engine.set_combo(0, 0, 1);
+    engine.set_combo(1, 1, 2);
+    GestureEvent events[6];
+    engine.key_event(1, true, 0);
+    engine.key_event(2, true, 10);
+    CHECK_EQ(drain(engine, events, 6), 1);
+    CHECK(events[0].type == T::ComboPress && events[0].index == 1);
+}
+
 int main() {
     key_without_hold_presses_and_releases_with_switch();
     key_with_hold_quick_release_is_tap();
@@ -176,5 +379,18 @@ int main() {
     key_held_before_encoder_cancels_click();
     keys_ignored_while_selector_open();
     works_across_clock_wraparound();
+    single_tap_waits_for_a_second_tap();
+    double_tap_fires_at_the_second_release();
+    triple_tap_and_the_two_tap_result_of_a_triple_key();
+    taps_too_far_apart_are_separate_single_taps();
+    key_with_hold_and_taps_keeps_both();
+    multi_tap_key_has_no_held_tap();
+    two_keys_within_the_window_make_a_combo();
+    a_lone_key_of_a_combo_acts_after_the_window();
+    quick_release_of_a_combo_key_is_still_a_tap();
+    keys_outside_any_combo_are_not_delayed();
+    the_fn_layer_beats_combos();
+    a_combo_key_with_a_hold_still_holds();
+    two_combos_share_a_key();
     return test_failures();
 }

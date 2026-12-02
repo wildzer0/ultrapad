@@ -20,7 +20,12 @@
  *  - encoder held >= long press (no rotation, no key) -> menu;
  *  - encoder held + key Kn  -> the key's "fn" action (stays pressed while Kn is held);
  *  - key with `hold` defined: tap on quick release, hold after kKeyHoldMs;
- *  - key without `hold`: tap fires immediately and stays pressed while the key is held.
+ *  - key without `hold`: tap fires immediately and stays pressed while the key is held;
+ *  - key with `tap2` / `tap3` (set_key_taps): taps are counted; the action of the last tap runs as a short pulse
+ *    when the count reaches the maximum or tap_ms passes without another tap (so a single tap is delayed by tap_ms);
+ *  - combos (set_combo): when both keys of a pair go down within combo_ms the pair gives ONE ComboPress (held until
+ *    either key goes up, then ComboRelease) and neither key does anything on its own; a key that belongs to a combo
+ *    waits up to combo_ms for its partner before acting.
  */
 #pragma once
 
@@ -29,7 +34,7 @@
 #include "config.h"
 
 /** Which action slot of a key a KeyPress/KeyRelease refers to. */
-enum class KeySlot : uint8_t { Tap = 0, Hold = 1, Fn = 2 };
+enum class KeySlot : uint8_t { Tap = 0, Hold = 1, Fn = 2, Tap2 = 3, Tap3 = 4 };
 
 /** Which encoder action an EncoderTrigger refers to. */
 enum class EncSlot : uint8_t { Cw = 0, Ccw = 1, Click = 2 };
@@ -43,6 +48,8 @@ struct GestureEvent {
         SelectorOpen,     ///< encoder pressed and rotated: open the profile selector
         SelectorStep,     ///< dir = +1/-1
         SelectorConfirm,  ///< encoder released while the selector was open
+        ComboPress,       ///< index = combo number (see set_combo): both keys went down within combo_ms
+        ComboRelease,     ///< index = combo number: one of its keys went up
     };
     Type    type  = Type::KeyPress;
     KeySlot slot  = KeySlot::Tap;
@@ -58,6 +65,8 @@ public:
         uint32_t long_press_ms = cfg::kEncoderLongPressMs;
         uint32_t key_hold_ms   = cfg::kKeyHoldMs;
         uint32_t tap_pulse_ms  = cfg::kTapPulseMs;
+        uint32_t combo_ms      = cfg::kComboMs;
+        uint32_t tap_ms        = cfg::kTapMs;
     };
 
     GestureEngine() = default;
@@ -70,6 +79,17 @@ public:
     void set_key_has_hold(uint8_t key_index, bool has_hold) {
         if (key_index < cfg::kKeyCount) has_hold_[key_index] = has_hold;
     }
+
+    /** How many taps key `i` understands: 1 (default), 2 or 3 (the highest of tap/tap2/tap3 defined). */
+    void set_key_taps(uint8_t key_index, uint8_t max_taps) {
+        if (key_index < cfg::kKeyCount) max_taps_[key_index] = max_taps < 1 ? 1 : max_taps > 3 ? 3 : max_taps;
+    }
+    /** Define combo number `combo` (0..kMaxCombos-1) as keys `key_a` + `key_b` (0-based). */
+    void set_combo(uint8_t combo, uint8_t key_a, uint8_t key_b);
+    void clear_combos() { combo_count_ = 0; }
+    /** First key of a combo (the one whose executor slot the combo uses). */
+    uint8_t combo_key(uint8_t combo) const { return combo < combo_count_ ? combo_a_[combo] : 0; }
+    uint8_t combo_other_key(uint8_t combo) const { return combo < combo_count_ ? combo_b_[combo] : 0; }
 
     /** Debounced key edge. */
     void key_event(uint8_t index, bool down, uint32_t now_ms);
@@ -84,20 +104,46 @@ public:
     bool pop(GestureEvent* out);
 
 private:
-    enum class KeyState : uint8_t { Idle, PendingHold, TapHeld, HoldHeld, FnHeld, PulseTap, Ignored };
+    enum class KeyState : uint8_t {
+        Idle,
+        PendingHold,  ///< down, has a hold action: tap or hold?
+        TapHeld,
+        HoldHeld,
+        FnHeld,
+        PulseTap,  ///< a pulse was started; key_t_ = when to release it, pulse_slot_ = which one
+        Ignored,
+        PendingCombo,  ///< down, waiting up to combo_ms for the partner of a combo
+        ComboHeld,     ///< part of a pressed combo
+        MultiDown,     ///< down, counting taps (tap2/tap3)
+        MultiWait      ///< up, waiting tap_ms for one more tap; key_t_ = deadline
+    };
     enum class EncState : uint8_t { Idle, Pressed, Selector, FnMode, Cancelled };
 
     static constexpr uint8_t kQueueSize = 32;
 
+public:
+    static constexpr uint8_t kMaxCombos = 6;
+
+private:
     void push(const GestureEvent& gesture);
+    void begin_press(uint8_t key_index, uint32_t pressed_at_ms);
+    void fire_pulse(uint8_t key_index, KeySlot slot, uint32_t now_ms);
+    int  combo_with(uint8_t key_index, KeyState partner_state) const;
     bool any_key_active() const;
 
     Timing   timing_;
-    bool     has_hold_[cfg::kKeyCount] = {};
-    KeyState key_[cfg::kKeyCount]      = {};
-    uint32_t key_t_[cfg::kKeyCount]    = {};  // PendingHold: press time; PulseTap: release time
-    EncState enc_                      = EncState::Idle;
-    uint32_t enc_t_                    = 0;
+    bool     has_hold_[cfg::kKeyCount]   = {};
+    uint8_t  max_taps_[cfg::kKeyCount]   = {1, 1, 1, 1, 1, 1, 1, 1, 1};
+    uint8_t  tap_count_[cfg::kKeyCount]  = {};
+    KeySlot  pulse_slot_[cfg::kKeyCount] = {};
+    uint8_t  combo_of_[cfg::kKeyCount]   = {};  // ComboHeld: which combo
+    uint8_t  combo_a_[kMaxCombos]        = {};
+    uint8_t  combo_b_[kMaxCombos]        = {};
+    uint8_t  combo_count_                = 0;
+    KeyState key_[cfg::kKeyCount]        = {};
+    uint32_t key_t_[cfg::kKeyCount]      = {};  // PendingHold: press time; PulseTap: release time
+    EncState enc_                        = EncState::Idle;
+    uint32_t enc_t_                      = 0;
 
     GestureEvent queue_[kQueueSize];
     uint8_t      head_ = 0, tail_ = 0;
