@@ -216,16 +216,19 @@ uint32_t timer_color(const UiSnapshot& snapshot) {
     return snapshot.timer_color_work ? snapshot.timer_color_work : snapshot.color;
 }
 
-// An arc along the edge of the display that shrinks as the time runs out (0..1000 = full circle).
+// An arc along the edge of the display that is used up CLOCKWISE from 12 o'clock, like the hand of a clock:
+// `fraction` (0..1000) is how much of the circle is still left. What is left stays anchored at 12 and its other
+// end moves clockwise as time passes (full ring at the start, nothing at the end).
 void make_timer_arc(lv_obj_t* parent, uint32_t color, uint16_t fraction, int width) {
+    if (fraction == 0) return;  // nothing left to draw (and a zero-length arc would be drawn as a full one)
+    if (fraction > 1000) fraction = 1000;
     lv_obj_t* arc = lv_arc_create(parent);
     lv_obj_remove_style(arc, nullptr, LV_PART_KNOB);
     lv_obj_remove_flag(arc, LV_OBJ_FLAG_CLICKABLE);
     lv_obj_set_size(arc, 240, 240);
-    lv_arc_set_rotation(arc, 270);
+    lv_arc_set_rotation(arc, 270);  // 0 degrees = 12 o'clock
     lv_arc_set_bg_angles(arc, 0, 360);
-    lv_arc_set_range(arc, 0, 1000);
-    lv_arc_set_value(arc, fraction);
+    lv_arc_set_angles(arc, static_cast<int32_t>((1000 - fraction) * 360 / 1000), 360);
     lv_obj_set_style_arc_width(arc, width, LV_PART_MAIN);
     lv_obj_set_style_arc_opa(arc, LV_OPA_TRANSP, LV_PART_MAIN);
     lv_obj_set_style_arc_width(arc, width, LV_PART_INDICATOR);
