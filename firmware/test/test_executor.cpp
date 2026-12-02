@@ -22,6 +22,8 @@ struct Rec : HidSink, ExecHost {
     int             switches    = 0;
     ProfileTarget   last_target = ProfileTarget::Next;
     std::string     last_id;
+    int             timer_calls = 0;
+    Action          last_timer;
 
     void keyboard(uint8_t mods, const uint8_t keys[6]) override {
         Kb report;
@@ -35,6 +37,10 @@ struct Rec : HidSink, ExecHost {
         ++switches;
         last_target = target;
         last_id.assign(id ? id : "", id ? len : 0);
+    }
+    void timer_action(const Action& action) override {
+        ++timer_calls;
+        last_timer = action;
     }
 };
 
@@ -139,6 +145,19 @@ static void profile_switch_is_forwarded() {
     executor.press(0, action, 0);
     CHECK_EQ(recorder.switches, 1);
     CHECK(recorder.last_target == ProfileTarget::Next);
+}
+
+static void timer_action_is_forwarded() {
+    Rec      recorder;
+    Executor executor(recorder, recorder);
+    executor.set_context(&g_profile, hidkeys::HostOs::Win, Layout::Us);
+    Action action;
+    action.type = ActionType::Timer;
+    action.sub  = 1;
+    action.code = 300;
+    executor.press(0, action, 0);
+    CHECK_EQ(recorder.timer_calls, 1);
+    CHECK_EQ(recorder.last_timer.code, 300);
 }
 
 // Collect the usages typed (press events) by a text macro.
@@ -256,6 +275,7 @@ int main() {
     pulse_releases_after_delay();
     media_and_mouse();
     profile_switch_is_forwarded();
+    timer_action_is_forwarded();
     text_us();
     text_italian_windows();
     text_skips_untypeable_characters();

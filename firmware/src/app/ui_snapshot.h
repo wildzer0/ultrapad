@@ -15,10 +15,10 @@
 
 #include "storage/profile.h"
 
-enum class Screen : uint8_t { Home, Selector, Menu, Map, Test, Settings, Stats };
+enum class Screen : uint8_t { Home, Selector, Menu, Map, Test, Settings, Stats, Timer };
 enum class Power : uint8_t { Active, Dim, Off };
 
-constexpr uint8_t kMenuItems    = 4;   ///< Map, Test, Settings, Exit
+constexpr uint8_t kMenuItems    = 5;   ///< Map, Test, Timer, Settings, Exit
 constexpr uint8_t kSettingsRows = 12;  ///< most rows the settings screen can have, see App::SettingsItem
 constexpr uint8_t kStatsPages   = 3;   ///< Time, Usage, Keys (heat map)
 constexpr uint8_t kStatsRows    = 5;   ///< label/value rows of a text page
@@ -69,6 +69,14 @@ struct UiSnapshot {
     uint8_t preview           = 0;
     char    preview_line1[28] = {};
     char    preview_line2[40] = {};
+
+    // Timer (a running timer is also drawn on Home): state 0 idle, 1 running, 2 paused, 3 finished;
+    // phase 0 countdown, 1 work, 2 break, 3 long break.
+    uint8_t  timer_state       = 0;
+    uint8_t  timer_phase       = 0;
+    uint16_t timer_fraction    = 0;   ///< 0..1000 of the current phase still to go
+    char     timer_time[12]    = {};  ///< "24:59"; while idle, the length the knob has selected
+    char     timer_caption[20] = {};  ///< "Pomodoro", "Work 2/4", "Break", "Time!"...
 
     // Statistics screen: a page of label/value rows, or (page 2) the use of each key as 0..100
     uint8_t stats_page                         = 0;

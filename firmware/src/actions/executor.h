@@ -48,6 +48,8 @@ public:
     virtual ~ExecHost() = default;
     /** Switch profile. `id`/`len` are valid only for ProfileTarget::ById. */
     virtual void switch_profile(ProfileTarget target, const char* id, size_t len) = 0;
+    /** Timer control (ActionType::Timer); the action carries the operation and its parameters. */
+    virtual void timer_action(const Action& action) = 0;
 };
 
 class Executor {

@@ -105,6 +105,7 @@ void Executor::press(uint8_t source, const Action& action, uint32_t now_ms) {
             host_.switch_profile(static_cast<ProfileTarget>(action.sub),
                                  profile_ ? profile_->pool + action.off : nullptr, action.len);
             break;
+        case ActionType::Timer: host_.timer_action(action); break;
         case ActionType::Delay:
         case ActionType::None: break;
     }
@@ -204,7 +205,8 @@ void Executor::step(uint32_t now_ms) {
                     phase_    = Phase::TextPress;
                     return;
                 case ActionType::Delay: next_at_ = now_ms + static_cast<uint32_t>(action.amount); break;
-                case ActionType::Profile: press(kMacroSource, action, now_ms); break;
+                case ActionType::Profile:
+                case ActionType::Timer: press(kMacroSource, action, now_ms); break;
                 default: break;
             }
             ++index_;

@@ -23,6 +23,7 @@
 #include <cstdint>
 
 #include "actions/executor.h"
+#include "app/timer.h"
 #include "app/ui_snapshot.h"
 #include "input/gesture.h"
 #include "protocol/events.h"
@@ -61,6 +62,7 @@ public:
 
     // --- ExecHost ----------------------------------------------------------------------------
     void switch_profile(ProfileTarget target, const char* id, size_t len) override;
+    void timer_action(const Action& action) override;
 
     // --- ProtocolHost ------------------------------------------------------------------------
     bool        activate_profile(const char* id, size_t len) override;
@@ -73,6 +75,7 @@ public:
     // --- testing / inspection ------------------------------------------------------------------
     const Settings& settings() const { return settings_; }
     const Stats&    stats() const { return stats_; }
+    const Timer&    timer() const { return timer_; }
     const Profile&  active_profile() const { return active_; }
     /** Rotation direction swap (a setting, so it can be changed without recompiling). Core 0 only. */
     bool encoder_invert() const { return settings_.encoder_invert; }
@@ -107,6 +110,9 @@ private:
     void dispatch_test(const GestureEvent& gesture);
     void dispatch_map(const GestureEvent& gesture);
     void dispatch_stats(const GestureEvent& gesture);
+    void dispatch_timer(const GestureEvent& gesture);
+    void update_timer(uint32_t now_ms);
+    void fill_timer(uint32_t now_ms);
 
     const Action& key_action(uint8_t key, KeySlot slot) const;
     const Action& enc_action(EncSlot slot) const;
@@ -157,6 +163,9 @@ private:
     Storage&     fs_;
     Settings     settings_;
     Stats        stats_;
+    Timer        timer_;
+    uint32_t     now_ms_    = 0;      ///< time of the latest input or tick, for actions that arrive without it
+    bool         ack_click_ = false;  ///< the knob press that dismissed a finished timer must not also act
     ProfileStore store_;
     Profile      active_;
     int          active_index_        = 0;

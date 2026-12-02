@@ -57,5 +57,18 @@ void describe_action(const Action& action, const Profile& profile, char* buf, si
                 std::snprintf(buf, cap, "profile %.*s", static_cast<int>(action.len), profile.pool + action.off);
             return;
         case ActionType::Delay: std::snprintf(buf, cap, "delay %d", action.amount); return;
+        case ActionType::Timer: {
+            static const char* const kOps[] = {"timer", "timer start", "timer pause", "timer reset"};
+            const char*              name   = kOps[action.sub < 4 ? action.sub : 0];
+            if (action.amount == 1)
+                std::snprintf(buf, cap, "%s pomodoro", name);
+            else if (action.code > 0 && action.code % 60 == 0)
+                std::snprintf(buf, cap, "%s %u min", name, action.code / 60);
+            else if (action.code > 0)
+                std::snprintf(buf, cap, "%s %u s", name, action.code);
+            else
+                std::snprintf(buf, cap, "%s", name);
+            return;
+        }
     }
 }

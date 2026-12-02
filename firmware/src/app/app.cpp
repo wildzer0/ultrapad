@@ -107,7 +107,8 @@ void App::init(uint32_t now_ms) {
 // event for the web app (only if one is connected), feed the gesture engine, then pump() the
 // resulting gestures and publish a fresh snapshot for core 1.
 void App::on_key(uint8_t index, bool down, uint32_t now_ms) {
-    last_input_ms_ = now_ms;
+    last_input_ms_ = now_ms_ = now_ms;
+    if (down) timer_.acknowledge();
     HostEvent host_event;
     host_event.kind  = HostEvent::Kind::Key;
     host_event.index = index;
@@ -127,7 +128,8 @@ void App::on_key(uint8_t index, bool down, uint32_t now_ms) {
 }
 
 void App::on_encoder_rotate(int8_t dir, uint32_t now_ms) {
-    last_input_ms_ = now_ms;
+    last_input_ms_ = now_ms_ = now_ms;
+    if (timer_.state() == Timer::State::Finished) timer_.acknowledge();
     HostEvent host_event;
     host_event.kind = HostEvent::Kind::Encoder;
     host_event.dir  = dir;
@@ -139,8 +141,9 @@ void App::on_encoder_rotate(int8_t dir, uint32_t now_ms) {
 }
 
 void App::on_encoder_button(bool down, uint32_t now_ms) {
-    last_input_ms_ = now_ms;
-    enc_down_      = down;
+    last_input_ms_ = now_ms_ = now_ms;
+    if (down && timer_.acknowledge()) ack_click_ = true;
+    enc_down_ = down;
     if (!down) map_fn_ = false;
     HostEvent host_event;
     host_event.kind = HostEvent::Kind::EncoderButton;
@@ -148,12 +151,14 @@ void App::on_encoder_button(bool down, uint32_t now_ms) {
     push_event(host_event);
     gestures_.encoder_button(down, now_ms);
     pump(now_ms);
+    if (!down) ack_click_ = false;
     update_power(now_ms);
     publish();
 }
 
 // Called every main-loop iteration (about 1 ms): timers of the executor and the gesture engine, deferred profile switches, power state, delayed settings save.
 void App::tick(uint32_t now_ms) {
+    now_ms_ = now_ms;
     exec_.tick(now_ms);
     gestures_.tick(now_ms);
     pump(now_ms);
@@ -161,6 +166,7 @@ void App::tick(uint32_t now_ms) {
     update_power(now_ms);
     update_home_timeout(now_ms);
     update_stats(now_ms);
+    update_timer(now_ms);
 
     // Save settings 2 s after the last change, never while typing a macro.
     // Settings are written 2 s after the last change (not on every step of the on-screen editor) and never while a macro is typing, because a flash write pauses the other core.
@@ -248,6 +254,7 @@ void App::dispatch(const GestureEvent& gesture, uint32_t now_ms) {
         case Screen::Test: dispatch_test(gesture); break;
         case Screen::Map: dispatch_map(gesture); break;
         case Screen::Stats: dispatch_stats(gesture); break;
+        case Screen::Timer: dispatch_timer(gesture); break;
     }
 }
 
@@ -332,7 +339,8 @@ void App::dispatch_menu(const GestureEvent& gesture) {
                 snap_.test_line1[0] = snap_.test_line2[0] = '\0';
                 go(Screen::Test);
                 break;
-            case 2:
+            case 2: go(Screen::Timer); break;
+            case 3:
                 snap_.settings_row     = 0;
                 snap_.settings_editing = false;
                 confirm_update_        = false;
@@ -419,6 +427,78 @@ void App::dispatch_stats(const GestureEvent& gesture) {
     } else if (gesture.type == GestureEvent::Type::EncoderTrigger) {
         const int dir    = gesture.enc == EncSlot::Cw ? 1 : -1;
         snap_.stats_page = static_cast<uint8_t>((snap_.stats_page + kStatsPages + dir) % kStatsPages);
+    }
+}
+
+// Timer screen: the knob picks a preset while idle (pomodoro, then countdowns); click starts / pauses; turning
+// it while paused or finished goes back to the choice; long press goes back to the menu (the timer keeps going).
+void App::dispatch_timer(const GestureEvent& gesture) {
+    if (gesture.type == GestureEvent::Type::MenuOpen) {
+        go(Screen::Menu);
+        return;
+    }
+    if (gesture.type != GestureEvent::Type::EncoderTrigger) return;
+    if (gesture.enc == EncSlot::Click) {
+        if (ack_click_) return;
+        timer_.apply(Timer::Op::Toggle, false, 0, now_ms_);
+        return;
+    }
+    const int dir = gesture.enc == EncSlot::Cw ? 1 : -1;
+    if (timer_.state() == Timer::State::Idle)
+        timer_.step_preset(dir);
+    else if (timer_.state() == Timer::State::Paused)
+        timer_.reset();
+}
+
+// The profile action `timer` (and the Timer screen) land here.
+void App::timer_action(const Action& action) {
+    timer_.apply(static_cast<Timer::Op>(action.sub), action.amount == 1, action.code, now_ms_);
+    switch (timer_.state()) {
+        case Timer::State::Running: show_toast(timer_.pomodoro() ? "Pomodoro" : "Timer on"); break;
+        case Timer::State::Paused: show_toast("Paused"); break;
+        default: show_toast("Timer off"); break;
+    }
+}
+
+// Advance the timer; when a phase ends wake the display (a standby screen must not hide the alarm) and say so.
+void App::update_timer(uint32_t now_ms) {
+    const Timer::Event event = timer_.tick(now_ms);
+    if (event == Timer::Event::None) return;
+    last_input_ms_ = now_ms;
+    if (event == Timer::Event::Finished)
+        show_toast("Time!");
+    else
+        show_toast(timer_.phase() == Timer::Phase::Work        ? "Focus!"
+                   : timer_.phase() == Timer::Phase::LongBreak ? "Long break"
+                                                               : "Break");
+}
+
+// Text and numbers the display needs for the Home ring and the Timer screen.
+void App::fill_timer(uint32_t now_ms) {
+    const Timer::State state = timer_.state();
+    snap_.timer_state        = static_cast<uint8_t>(state);
+    snap_.timer_phase        = static_cast<uint8_t>(timer_.phase());
+    snap_.timer_fraction     = timer_.fraction_left(now_ms);
+    if (state == Timer::State::Idle) {
+        const uint32_t preset_s = Timer::kPresetsS[timer_.preset()];
+        format_clock(preset_s ? preset_s : cfg::kPomodoroWorkS, snap_.timer_time, sizeof(snap_.timer_time));
+        copy_str(snap_.timer_caption, sizeof(snap_.timer_caption), preset_s ? "Timer" : "Pomodoro");
+        return;
+    }
+    if (state == Timer::State::Finished) {
+        copy_str(snap_.timer_time, sizeof(snap_.timer_time), "0:00");
+        copy_str(snap_.timer_caption, sizeof(snap_.timer_caption), "Time!");
+        return;
+    }
+    format_clock(timer_.remaining_s(now_ms), snap_.timer_time, sizeof(snap_.timer_time));
+    switch (timer_.phase()) {
+        case Timer::Phase::Countdown: copy_str(snap_.timer_caption, sizeof(snap_.timer_caption), "Timer"); break;
+        case Timer::Phase::Work:
+            std::snprintf(snap_.timer_caption, sizeof(snap_.timer_caption), "Focus %u/%u", timer_.cycle() + 1u,
+                          static_cast<unsigned>(cfg::kPomodoroCycles));
+            break;
+        case Timer::Phase::Break: copy_str(snap_.timer_caption, sizeof(snap_.timer_caption), "Break"); break;
+        case Timer::Phase::LongBreak: copy_str(snap_.timer_caption, sizeof(snap_.timer_caption), "Long break"); break;
     }
 }
 
@@ -794,6 +874,7 @@ void App::refresh_snapshot() {
         }
     }
     if (snap_.screen == Screen::Stats) fill_stats_page();
+    fill_timer(now_ms_);
     if (snap_.screen == Screen::Settings) {
         snap_.settings_count = settings_row_count();
         for (uint8_t row_index = 0; row_index < snap_.settings_count; ++row_index)

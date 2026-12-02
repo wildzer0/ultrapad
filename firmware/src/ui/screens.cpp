@@ -192,6 +192,31 @@ void status_dots(lv_obj_t* parent, const UiSnapshot& snapshot) {
     if (snapshot.remote_test) make_label(parent, "TEST", font_small(), kColorWarn, 0, -88);
 }
 
+// Colour of the timer ring and time: focus in the profile colour, breaks green, finished red.
+uint32_t timer_color(const UiSnapshot& snapshot) {
+    if (snapshot.timer_state == 3) return kColorBad;
+    if (snapshot.timer_phase == 2 || snapshot.timer_phase == 3) return kColorOk;
+    return snapshot.color;
+}
+
+// An arc along the edge of the display that shrinks as the time runs out (0..1000 = full circle).
+void make_timer_arc(lv_obj_t* parent, uint32_t color, uint16_t fraction, int width) {
+    lv_obj_t* arc = lv_arc_create(parent);
+    lv_obj_remove_style(arc, nullptr, LV_PART_KNOB);
+    lv_obj_remove_flag(arc, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_size(arc, 240, 240);
+    lv_arc_set_rotation(arc, 270);
+    lv_arc_set_bg_angles(arc, 0, 360);
+    lv_arc_set_range(arc, 0, 1000);
+    lv_arc_set_value(arc, fraction);
+    lv_obj_set_style_arc_width(arc, width, LV_PART_MAIN);
+    lv_obj_set_style_arc_opa(arc, LV_OPA_TRANSP, LV_PART_MAIN);
+    lv_obj_set_style_arc_width(arc, width, LV_PART_INDICATOR);
+    lv_obj_set_style_arc_color(arc, C(color), LV_PART_INDICATOR);
+    lv_obj_set_style_arc_rounded(arc, false, LV_PART_INDICATOR);
+    lv_obj_align(arc, LV_ALIGN_CENTER, 0, 0);
+}
+
 // ---- Screens ---------------------------------------------------------------------------------
 
 // Each build_* function draws one screen from the snapshot. To ADD a screen: a Screen enum value
@@ -219,7 +244,7 @@ void build_home(lv_obj_t* root, const UiSnapshot& snapshot, bool toast) {
         build_preview(root, snapshot);
         return;
     }
-    make_ring(root, snapshot.color);
+    make_ring(root, snapshot.timer_state != 0 ? kColorCell : snapshot.color);  // the timer arc draws over it
     status_dots(root, snapshot);
     const bool show_icon = snapshot.home_style != 1;
     const bool show_name = snapshot.home_style != 2;
@@ -230,6 +255,11 @@ void build_home(lv_obj_t* root, const UiSnapshot& snapshot, bool toast) {
     if (show_name) {
         const lv_font_t* const name_fonts[] = {font_large(), font_medium(), font_small(), font_mini()};
         make_fit_label(root, snapshot.name, name_fonts, kColorText, 0, show_icon ? 24 : 0, 170, show_icon ? 50 : 90);
+    }
+    if (snapshot.timer_state != 0) {  // a running (or paused, or finished) timer: ring over the border + time below
+        const uint32_t color = timer_color(snapshot);
+        make_timer_arc(root, color, snapshot.timer_state == 3 ? 1000 : snapshot.timer_fraction, kRingWidth);
+        make_label(root, snapshot.timer_time, font_medium(), snapshot.timer_state == 2 ? kColorDim : color, 0, 90);
     }
     if (snapshot.enc_label[0] && snapshot.home_style == 0)
         make_label(root, snapshot.enc_label, font_small(), kColorDim, 0, 62, 150);
@@ -258,12 +288,12 @@ void build_selector(lv_obj_t* root, const UiSnapshot& snapshot) {
 
 void build_menu(lv_obj_t* root, const UiSnapshot& snapshot) {
     make_ring(root, snapshot.color);
-    static const char* const kItems[kMenuItems] = {"Map", "Test", "Settings", "Exit"};
+    static const char* const kItems[kMenuItems] = {"Map", "Test", "Timer", "Settings", "Exit"};
     for (uint8_t item_index = 0; item_index < kMenuItems; ++item_index) {
         const bool sel = item_index == snapshot.menu_index;
         char       text[24];
         std::snprintf(text, sizeof(text), "%s%s", sel ? "> " : "", kItems[item_index]);
-        make_label(root, text, font_large(), sel ? snapshot.color : kColorDim, 0, -60 + item_index * 40, 170);
+        make_label(root, text, font_large(), sel ? snapshot.color : kColorDim, 0, -72 + item_index * 36, 170);
     }
 }
 
@@ -357,6 +387,23 @@ void stats_row(lv_obj_t* root, const char* label, const char* value, int y, uint
     lv_obj_align(number, LV_ALIGN_RIGHT_MID, 0, 0);
 }
 
+// Timer: big clock inside a ring that empties. Idle shows the preset the knob has picked.
+void build_timer(lv_obj_t* root, const UiSnapshot& snapshot) {
+    const uint32_t color = timer_color(snapshot);
+    make_ring(root, kColorCell);
+    if (snapshot.timer_state != 0)
+        make_timer_arc(root, color, snapshot.timer_state == 3 ? 1000 : snapshot.timer_fraction, kRingWidth);
+    make_label(root, snapshot.timer_caption, font_medium(), color, 0, -64, 150);
+    make_label(root, snapshot.timer_time, font_icon(), snapshot.timer_state == 2 ? kColorDim : kColorText, 0, -8, 190);
+    const char* hint = snapshot.timer_state == 0   ? "click to start"
+                       : snapshot.timer_state == 1 ? "click to pause"
+                       : snapshot.timer_state == 2 ? "click: resume  turn: reset"
+                                                   : "press any key";
+    make_label(root, hint, font_mini(), kColorDim, 0, 54, 170);
+    make_label(root, snapshot.timer_state == 0 ? "turn to choose" : "long press: menu", font_mini(), kColorDim, 0, 74,
+               170);
+}
+
 // Statistics: pages Time and Usage are label/value rows; the last page is a heat map of the 9 keys.
 void build_stats(lv_obj_t* root, const UiSnapshot& snapshot) {
     make_ring(root, snapshot.color, 3);
@@ -426,6 +473,7 @@ void Ui::render(const UiSnapshot& snapshot) {
         case Screen::Map: build_map(root_, snapshot); break;
         case Screen::Test: build_test(root_, snapshot); break;
         case Screen::Stats: build_stats(root_, snapshot); break;
+        case Screen::Timer: build_timer(root_, snapshot); break;
     }
 }
 

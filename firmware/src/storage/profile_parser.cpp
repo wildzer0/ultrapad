@@ -7,6 +7,7 @@
 #include <cstdio>
 #include <cstring>
 
+#include "config.h"
 #include "storage/json_view.h"
 
 namespace {
@@ -126,6 +127,49 @@ bool parse_mouse(Ctx& context, int obj, const char* path, Action* out) {
     return true;
 }
 
+// {"type":"timer","op":"toggle|start|pause|reset","mode":"pomodoro","seconds":300}. `op` is required; `mode` and
+// `seconds` are optional and exclusive (neither = use the preset chosen on the pad's Timer screen). The codes
+// stored in Action::sub are the values of Timer::Op (app/timer.h).
+bool parse_timer(Ctx& context, int obj, const char* path, Action* out) {
+    char sub[96];
+    char text[12];
+    if (!get_str(context, obj, "op", path, text, sizeof(text), true)) return false;
+    std::snprintf(sub, sizeof(sub), "%s.op", path);
+    uint8_t op = 0;
+    if (!std::strcmp(text, "toggle"))
+        op = 0;
+    else if (!std::strcmp(text, "start"))
+        op = 1;
+    else if (!std::strcmp(text, "pause"))
+        op = 2;
+    else if (!std::strcmp(text, "reset"))
+        op = 3;
+    else
+        return fail(context, sub, "toggle, start, pause or reset");
+    out->type = ActionType::Timer;
+    out->sub  = op;
+
+    const int mode_token    = context.view->find(obj, "mode");
+    const int seconds_token = context.view->find(obj, "seconds");
+    if (mode_token >= 0 && seconds_token >= 0) return fail(context, path, "use either mode or seconds");
+    if (mode_token >= 0) {
+        std::snprintf(sub, sizeof(sub), "%s.mode", path);
+        if (!context.view->is_string(mode_token) || context.view->copy_string(mode_token, text, sizeof(text)) < 0 ||
+            std::strcmp(text, "pomodoro") != 0)
+            return fail(context, sub, "only \"pomodoro\"");
+        out->amount = 1;
+    }
+    if (seconds_token >= 0) {
+        std::snprintf(sub, sizeof(sub), "%s.seconds", path);
+        int32_t seconds = 0;
+        if (!context.view->get_int(seconds_token, &seconds) || seconds < 1 ||
+            seconds > static_cast<int32_t>(cfg::kTimerMaxS))
+            return fail(context, sub, "integer 1..43200");
+        out->code = static_cast<uint16_t>(seconds);
+    }
+    return true;
+}
+
 // Parse one action object. To ADD an action type: a new branch here, a new ActionType (action.h), a
 // case in Executor::press (and step), describe.cpp, schema/profile.schema.json, the web app model,
 // and the tests. `in_seq` restricts the types: no nested seq, and `delay` only inside a seq.
@@ -229,6 +273,8 @@ bool parse_action(Ctx& context, int token, const char* path, Action* out, bool i
         out->len = static_cast<uint16_t>(std::strlen(target));
         return true;
     }
+
+    if (!std::strcmp(type, "timer")) return parse_timer(context, token, path, out);
 
     return fail(context, sub, "unknown action type");
 }

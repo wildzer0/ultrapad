@@ -31,7 +31,10 @@ struct Sim {
     App        app;
     uint32_t   now_ms = 1000;
 
-    explicit Sim(const char* active = "vscode-debug", const char* settings_extra = "") : app(storage, sink) {
+    explicit Sim(const char* active = "vscode-debug", const char* settings_extra = "",
+                 const char* profile_json = nullptr)
+        : app(storage, sink) {
+        if (profile_json) storage.files[std::string("/profiles/") + active + ".json"] = profile_json;
         storage.files["/settings.json"] = std::string(R"({"active":")") + active + "\"" + settings_extra + "}";
         app.init(now_ms);
     }
@@ -241,6 +244,7 @@ static void settings_edit_changes_os_and_primary() {
     Sim sim;
     sim.long_press();
     sim.rotate(+1);
+    sim.rotate(+1);
     sim.rotate(+1);  // Settings
     sim.click();
     CHECK(sim.snap().screen == Screen::Settings);
@@ -262,6 +266,7 @@ static void update_firmware_needs_two_clicks() {
     sim.long_press();
     sim.rotate(+1);
     sim.rotate(+1);
+    sim.rotate(+1);
     sim.click();  // Settings
     uint8_t row = 0;
     for (int step = 0; step < kSettingsRows && std::strncmp(sim.snap().settings_text[row], "Update", 6) != 0; ++step) {
@@ -280,6 +285,7 @@ static void update_firmware_needs_two_clicks() {
 static void settings_screen_hides_brightness_and_dim_without_backlight_pin() {
     Sim sim;
     sim.long_press();
+    sim.rotate(+1);
     sim.rotate(+1);
     sim.rotate(+1);
     sim.click();  // Settings
@@ -490,6 +496,7 @@ static void statistics_screen_counts_and_pages() {
     sim.long_press();
     sim.rotate(+1);
     sim.rotate(+1);
+    sim.rotate(+1);
     sim.click();  // Settings
     uint8_t row = 0;
     for (int step = 0; step < kSettingsRows && std::strcmp(sim.snap().settings_text[row], "Statistics") != 0; ++step) {
@@ -532,6 +539,116 @@ static void statistics_are_saved_rarely() {
     CHECK_EQ(again.app.stats().key_presses[0], 1u);
 }
 
+// ---- timer ---------------------------------------------------------------------------------------------------
+
+// A profile whose keys control the timer: K1 toggle 1 min, K2 pomodoro, K3 reset, K4 pause, K5 start with the preset.
+static const char* kTimerProfile = R"({"id":"timers","name":"Timers","keys":[
+  {"label":"1 min","tap":{"type":"timer","op":"toggle","seconds":60}},
+  {"label":"Pomo","tap":{"type":"timer","op":"start","mode":"pomodoro"}},
+  {"label":"Reset","tap":{"type":"timer","op":"reset"}},
+  {"label":"Pause","tap":{"type":"timer","op":"pause"}},
+  {"label":"Go","tap":{"type":"timer","op":"start"}},
+  {"label":"x"},{"label":"x"},{"label":"x"},{"label":"x"}]})";
+
+static void timer_keys_start_pause_and_reset() {
+    Sim sim("timers", "", kTimerProfile);
+    CHECK(std::strcmp(sim.app.active_profile().id, "timers") == 0);
+    sim.key(0);
+    CHECK(sim.app.timer().state() == Timer::State::Running);
+    CHECK(sim.snap().timer_state == 1);
+    CHECK(std::strcmp(sim.snap().timer_time, "0:59") == 0 || std::strcmp(sim.snap().timer_time, "1:00") == 0);
+    sim.key(3);
+    CHECK(sim.app.timer().state() == Timer::State::Paused);
+    sim.key(0);  // toggle resumes
+    CHECK(sim.app.timer().state() == Timer::State::Running);
+    sim.key(2);
+    CHECK(sim.app.timer().state() == Timer::State::Idle);
+    CHECK_EQ(sim.snap().timer_state, 0);
+    CHECK_EQ(sim.sink.presses(), 0u);  // a timer action sends no HID
+}
+
+static void timer_pomodoro_key_and_preset_key() {
+    Sim sim("timers", "", kTimerProfile);
+    sim.key(1);
+    CHECK(sim.app.timer().pomodoro());
+    CHECK(std::strncmp(sim.snap().timer_caption, "Focus 1/4", 9) == 0);
+    sim.key(2);
+    sim.key(4);  // start with the selected preset: pomodoro is the default
+    CHECK(sim.app.timer().pomodoro());
+}
+
+// A countdown that ends wakes a dimmed display, shows "Time!" and goes away with any input (which still acts).
+static void timer_finish_wakes_the_display_and_any_input_dismisses_it() {
+    Sim sim("timers", R"(,"dim_s":10,"off_s":60,"home_timeout_s":0)", kTimerProfile);
+    sim.key(0);  // 60 s countdown
+    sim.adv(61000);
+    CHECK(sim.app.timer().state() == Timer::State::Finished);
+    g_s = sim.snap();
+    CHECK(std::strcmp(g_s.toast, "Time!") == 0);
+    CHECK(std::strcmp(g_s.timer_caption, "Time!") == 0);
+    CHECK(g_s.power == Power::Active);  // woken by the alarm although nobody touched the pad for 60 s
+    sim.key(1);                         // any key: dismisses, and its own action still runs (pomodoro starts)
+    CHECK(sim.app.timer().pomodoro());
+}
+
+static void timer_screen_choose_start_and_leave() {
+    Sim sim;
+    sim.long_press();
+    sim.rotate(+1);
+    sim.rotate(+1);  // Timer
+    sim.click();
+    CHECK(sim.snap().screen == Screen::Timer);
+    CHECK(std::strcmp(sim.snap().timer_caption, "Pomodoro") == 0);
+    CHECK(std::strcmp(sim.snap().timer_time, "25:00") == 0);
+    sim.rotate(+1);  // 1 min
+    CHECK(std::strcmp(sim.snap().timer_time, "1:00") == 0);
+    CHECK(std::strcmp(sim.snap().timer_caption, "Timer") == 0);
+    sim.rotate(-1);
+    sim.rotate(-1);  // wraps to the longest preset: 1:30:00
+    CHECK(std::strcmp(sim.snap().timer_time, "1:30:00") == 0);
+    sim.rotate(+1);
+    sim.rotate(+1);  // 1 min again
+    sim.click();     // start
+    CHECK(sim.app.timer().state() == Timer::State::Running);
+    sim.rotate(+1);  // ignored while running
+    CHECK(sim.app.timer().state() == Timer::State::Running);
+    sim.click();  // pause
+    CHECK(sim.app.timer().state() == Timer::State::Paused);
+    sim.rotate(+1);  // turning while paused = reset
+    CHECK(sim.app.timer().state() == Timer::State::Idle);
+    sim.click();
+    sim.long_press();  // back to the menu, the timer keeps running
+    CHECK(sim.snap().screen == Screen::Menu);
+    CHECK(sim.app.timer().state() == Timer::State::Running);
+}
+
+// The knob press that dismisses a finished timer must not start a new one on release.
+static void timer_dismissing_click_does_not_restart() {
+    Sim sim("timers", R"(,"home_timeout_s":0)", kTimerProfile);
+    sim.long_press();
+    sim.rotate(+1);
+    sim.rotate(+1);
+    sim.click();  // Timer screen
+    sim.rotate(+1);
+    sim.click();  // 1 min countdown running
+    sim.adv(61000);
+    CHECK(sim.app.timer().state() == Timer::State::Finished);
+    sim.click();
+    CHECK(sim.app.timer().state() == Timer::State::Idle);
+    sim.click();  // a real second click starts again
+    CHECK(sim.app.timer().state() == Timer::State::Running);
+}
+
+static void timer_runs_on_while_other_screens_are_open() {
+    Sim sim("timers", "", kTimerProfile);
+    sim.key(0);
+    sim.long_press();
+    CHECK(sim.snap().screen == Screen::Menu);
+    sim.adv(30000);
+    CHECK(sim.snap().timer_state == 1);
+    CHECK(sim.snap().timer_fraction < 600);
+}
+
 int main() {
     boot_state();
     key_sends_hid_and_releases();
@@ -539,6 +656,12 @@ int main() {
     encoder_rotation_and_click_send_pulses();
     fn_layer_switches_profile();
     selector_changes_profile_on_release();
+    timer_keys_start_pause_and_reset();
+    timer_pomodoro_key_and_preset_key();
+    timer_finish_wakes_the_display_and_any_input_dismisses_it();
+    timer_screen_choose_start_and_leave();
+    timer_dismissing_click_does_not_restart();
+    timer_runs_on_while_other_screens_are_open();
     no_display_long_press_opens_no_menu();
     encoder_button_switches_profiles();
     menu_test_screen_sends_nothing();

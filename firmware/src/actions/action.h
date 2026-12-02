@@ -24,6 +24,7 @@ enum class ActionType : uint8_t {
     Mouse,     ///< scroll / horizontal scroll / click, see MouseKind
     Profile,   ///< switch profile, see ProfileTarget
     Delay,     ///< only inside a Seq: wait `amount` milliseconds
+    Timer,  ///< timer / pomodoro control: `sub` = Timer::Op, `amount` = 1 for pomodoro, `code` = seconds (0 = preset)
 };
 
 enum class MouseKind : uint8_t { Scroll = 0, HScroll = 1, Click = 2 };
@@ -36,7 +37,7 @@ enum class ProfileTarget : uint8_t { Next = 0, Prev = 1, ById = 2 };
 /** One action. Fixed size so profiles never need dynamic allocation. */
 struct Action {
     ActionType type                         = ActionType::None;
-    uint8_t    sub                          = 0;  ///< MouseKind or ProfileTarget
+    uint8_t    sub                          = 0;  ///< MouseKind, ProfileTarget or Timer::Op
     uint8_t    mods                         = 0;  ///< Keys: modifier bits (may contain kModPrimary)
     uint8_t    nkeys                        = 0;  ///< Keys: number of entries in keys[]
     uint8_t    keys[hidkeys::kMaxComboKeys] = {};

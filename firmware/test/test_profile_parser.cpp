@@ -65,6 +65,44 @@ static void other_types() {
     CHECK_EQ(g_profile.keys[0].fn.len, 5);
 }
 
+static void timer_actions() {
+    CHECK(parse_str(profile_with(R"({"label":"T","tap":{"type":"timer","op":"toggle"}})").c_str()));
+    Action action = g_profile.keys[0].tap;
+    CHECK(action.type == ActionType::Timer);
+    CHECK_EQ(action.sub, 0);
+    CHECK_EQ(action.amount, 0);
+    CHECK_EQ(action.code, 0);
+
+    CHECK(parse_str(profile_with(R"({"label":"T","tap":{"type":"timer","op":"start","seconds":300}})").c_str()));
+    action = g_profile.keys[0].tap;
+    CHECK_EQ(action.sub, 1);
+    CHECK_EQ(action.code, 300);
+
+    CHECK(parse_str(profile_with(R"({"label":"T","hold":{"type":"timer","op":"reset"},
+        "tap":{"type":"timer","op":"start","mode":"pomodoro"}})")
+                        .c_str()));
+    CHECK_EQ(g_profile.keys[0].tap.amount, 1);
+    CHECK_EQ(g_profile.keys[0].hold.sub, 3);
+
+    // valid inside a seq as well
+    CHECK(parse_str(
+        profile_with(
+            R"({"label":"T","tap":{"type":"seq","steps":[{"type":"timer","op":"pause"},{"type":"keys","keys":"A"}]}})")
+            .c_str()));
+}
+
+static void timer_errors() {
+    ParseError parse_error;
+    CHECK(!parse_str(profile_with(R"({"label":"T","tap":{"type":"timer","op":"stop"}})").c_str(), &parse_error));
+    CHECK(std::strstr(parse_error.path, "op") != nullptr);
+    CHECK(!parse_str(profile_with(R"({"label":"T","tap":{"type":"timer"}})").c_str()));
+    CHECK(!parse_str(profile_with(R"({"label":"T","tap":{"type":"timer","op":"start","seconds":0}})").c_str()));
+    CHECK(!parse_str(profile_with(R"({"label":"T","tap":{"type":"timer","op":"start","seconds":43201}})").c_str()));
+    CHECK(!parse_str(profile_with(R"({"label":"T","tap":{"type":"timer","op":"start","mode":"zen"}})").c_str()));
+    CHECK(!parse_str(
+        profile_with(R"({"label":"T","tap":{"type":"timer","op":"start","mode":"pomodoro","seconds":60}})").c_str()));
+}
+
 static void error_paths() {
     ParseError parse_error;
     CHECK(!parse_str(profile_with(R"({"label":"A","tap":{"type":"keys","keys":"NOPE"}})").c_str(), &parse_error));
@@ -149,6 +187,8 @@ int main() {
     keys_action_is_parsed();
     text_and_seq();
     other_types();
+    timer_actions();
+    timer_errors();
     error_paths();
     pool_overflow_is_reported();
     shipped_profiles_are_valid();
