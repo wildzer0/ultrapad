@@ -16,6 +16,9 @@
 
 #include <cstddef>
 
+#include "protocol/json_writer.h"
+#include "storage/icon_store.h"
+#include "storage/json_view.h"
 #include "storage/profile_store.h"
 #include "storage/settings.h"
 
@@ -41,8 +44,10 @@ constexpr size_t kMaxLineLen = 4608;  ///< longest request/response line, in byt
 
 class Protocol {
 public:
-    Protocol(ProfileStore& store, Settings& settings, Storage& storage, ProtocolHost& host)
-        : store_(store), settings_(settings), fs_(storage), host_(host) {}
+    /** `icons` may be null (a build without the icon region): the icon commands then answer "failed". */
+    Protocol(ProfileStore& store, Settings& settings, Storage& storage, ProtocolHost& host,
+             icons::IconStore* icons = nullptr)
+        : store_(store), settings_(settings), fs_(storage), host_(host), icons_(icons) {}
 
     /**
    * Handle one request line.
@@ -53,8 +58,11 @@ public:
     size_t handle_line(const char* line, size_t len, char* out, size_t cap);
 
 private:
-    ProfileStore& store_;
-    Settings&     settings_;
-    Storage&      fs_;
-    ProtocolHost& host_;
+    ProfileStore&     store_;
+    Settings&         settings_;
+    Storage&          fs_;
+    ProtocolHost&     host_;
+    icons::IconStore* icons_;
+
+    void handle_icon(const char* cmd, const JsonView& request, long id, JsonWriter& writer);
 };

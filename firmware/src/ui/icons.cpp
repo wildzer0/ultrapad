@@ -7,6 +7,7 @@
 #include <cstring>
 
 #include "lvgl.h"
+#include "storage/icon_store.h"
 #include "storage/profile.h"
 #include "ui/icon_bitmaps.h"
 
@@ -72,4 +73,38 @@ const lv_image_dsc_t* icon_image(uint8_t icon) {
         if (std::strcmp(kIconNames[icon], bitmap_icon.name) == 0) return &bitmap_icon.image;
     }
     return nullptr;
+}
+
+// ---- User icons -------------------------------------------------------------------------------------------------
+
+namespace {
+const icons::IconStore* g_store = nullptr;
+constexpr int           kPool   = 40;  // more than the icons one screen can show (1 + 16 selector, or 9 map cells)
+lv_image_dsc_t          g_pool[kPool];
+int                     g_pool_used = 0;
+}  // namespace
+
+void icons_set_store(const icons::IconStore* store) {
+    g_store = store;
+}
+
+void icons_begin_frame() {
+    g_pool_used = 0;
+}
+
+const lv_image_dsc_t* custom_icon_image(const char* id, bool* is_color) {
+    icons::View view;
+    if (!g_store || !id || !id[0] || !g_store->find(id, &view) || g_pool_used >= kPool) return nullptr;
+    lv_image_dsc_t& image = g_pool[g_pool_used++];
+    std::memset(&image, 0, sizeof(image));
+    const bool color    = view.format == icons::Format::Color;
+    image.header.magic  = LV_IMAGE_HEADER_MAGIC;
+    image.header.cf     = color ? LV_COLOR_FORMAT_RGB565A8 : LV_COLOR_FORMAT_A8;
+    image.header.w      = view.width;
+    image.header.h      = view.height;
+    image.header.stride = static_cast<uint16_t>(color ? view.width * 2 : view.width);
+    image.data_size     = view.size;
+    image.data          = view.data;  // straight from flash: nothing is copied
+    if (is_color) *is_color = color;
+    return &image;
 }

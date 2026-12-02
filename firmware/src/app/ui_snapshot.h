@@ -35,6 +35,8 @@ struct UiSnapshot {
     // Active profile
     char     name[limits::kNameMax + 1]       = {};
     uint8_t  icon                             = 0;
+    char     icon_id[kIconIdMax + 1]          = {};  ///< the user icon when icon == kIconCustom
+    uint32_t icon_gen                         = 0;   ///< changes when a user icon is stored or removed: redraw
     uint32_t color                            = 0;
     char     enc_label[limits::kLabelMax + 1] = {};
 
@@ -43,11 +45,12 @@ struct UiSnapshot {
     uint32_t toast_seq = 0;
 
     // Selector
-    uint8_t  sel_count                        = 0;
-    uint8_t  sel_index                        = 0;
-    uint8_t  sel_icons[limits::kMaxProfiles]  = {};
-    uint32_t sel_colors[limits::kMaxProfiles] = {};
-    char     sel_name[limits::kNameMax + 1]   = {};
+    uint8_t  sel_count                                          = 0;
+    uint8_t  sel_index                                          = 0;
+    uint8_t  sel_icons[limits::kMaxProfiles]                    = {};
+    char     sel_icon_ids[limits::kMaxProfiles][kIconIdMax + 1] = {};
+    uint32_t sel_colors[limits::kMaxProfiles]                   = {};
+    char     sel_name[limits::kNameMax + 1]                     = {};
 
     // Menu and settings
     uint8_t menu_index                       = 0;
@@ -60,6 +63,11 @@ struct UiSnapshot {
     char map_labels[cfg::kKeyCount][limits::kLabelMax + 1]    = {};
     char map_fn_labels[cfg::kKeyCount][limits::kLabelMax + 1] = {};
     bool map_fn_layer                                         = false;
+    // Per-key icon (a built-in index, kIconCustom with map_icon_ids, or kIconNone) and colour (0xFF000000 | rgb, 0 = none)
+    uint8_t  map_icons[cfg::kKeyCount]                    = {kIconNone, kIconNone, kIconNone, kIconNone, kIconNone,
+                                                             kIconNone, kIconNone, kIconNone, kIconNone};
+    char     map_icon_ids[cfg::kKeyCount][kIconIdMax + 1] = {};
+    uint32_t map_colors[cfg::kKeyCount]                   = {};
 
     // Test screen: two lines, e.g. "K5 - Step Over" / "F10"
     char test_line1[40] = {};

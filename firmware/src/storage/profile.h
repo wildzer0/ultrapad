@@ -32,11 +32,19 @@ constexpr const char* kIconNames[] = {
     "window",   "code", "home", "settings", "edit",      "copy",      "star",     "volume", "terminal",
 };
 constexpr uint8_t kIconCount = sizeof(kIconNames) / sizeof(kIconNames[0]);
+/** Profile::icon / KeyBinding::icon values beyond the built-in names. */
+constexpr uint8_t kIconCustom = 0xFF;  ///< a user icon, named by `icon_id` (see storage/icon_store.h)
+constexpr uint8_t kIconNone   = 0xFE;  ///< a key without an icon
+constexpr size_t  kIconIdMax  = 12;    ///< icons::kIdMax
 
 struct KeyBinding {
-    char   label[limits::kLabelMax + 1] = {};
-    Action tap, hold, fn;
-    Action tap2, tap3;  ///< double and triple tap (optional)
+    char     label[limits::kLabelMax + 1] = {};
+    Action   tap, hold, fn;
+    Action   tap2, tap3;                           ///< double and triple tap (optional)
+    uint8_t  icon                    = kIconNone;  ///< built-in index, kIconCustom or kIconNone
+    char     icon_id[kIconIdMax + 1] = {};         ///< the user icon when icon == kIconCustom
+    bool     has_color               = false;      ///< `color` is set (otherwise the profile colour is used)
+    uint32_t color                   = 0;          ///< 0xRRGGBB
 };
 
 /** Two keys pressed together (0-based indices, a != b) run `action` instead of their own. */
@@ -53,7 +61,8 @@ struct EncoderBinding {
 struct Profile {
     char           id[limits::kIdMax + 1]     = {};
     char           name[limits::kNameMax + 1] = {};
-    uint8_t        icon                       = 0;         ///< index into kIconNames
+    uint8_t        icon                       = 0;         ///< index into kIconNames, or kIconCustom
+    char           icon_id[kIconIdMax + 1]    = {};        ///< the user icon when icon == kIconCustom
     uint32_t       color                      = 0x4C8DFF;  ///< 0xRRGGBB
     KeyBinding     keys[cfg::kKeyCount];
     EncoderBinding encoder;
@@ -70,6 +79,7 @@ struct ProfileMeta {
     char     id[limits::kIdMax + 1]     = {};
     char     name[limits::kNameMax + 1] = {};
     uint8_t  icon                       = 0;
+    char     icon_id[kIconIdMax + 1]    = {};
     uint32_t color                      = 0;
 };
 

@@ -47,7 +47,8 @@ void ProfileStore::rebuild() {
         ProfileMeta& meta = found[nfound++];
         std::strcpy(meta.id, g_scratch.id);
         std::strcpy(meta.name, g_scratch.name);
-        meta.icon  = g_scratch.icon;
+        meta.icon = g_scratch.icon;
+        std::strcpy(meta.icon_id, g_scratch.icon_id);
         meta.color = g_scratch.color;
     }
 
@@ -149,7 +150,8 @@ bool ProfileStore::put(const char* json, size_t len, ParseError* err) {
     ProfileMeta& meta             = meta_[profile_position];
     std::strcpy(meta.id, g_scratch.id);
     std::strcpy(meta.name, g_scratch.name);
-    meta.icon  = g_scratch.icon;
+    meta.icon = g_scratch.icon;
+    std::strcpy(meta.icon_id, g_scratch.icon_id);
     meta.color = g_scratch.color;
     return true;
 }

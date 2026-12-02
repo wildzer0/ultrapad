@@ -190,6 +190,43 @@ static void longer_sequences_are_allowed() {
     CHECK(!parse_str(json.c_str()));  // 9 x 24 = 216 steps > 64
 }
 
+static void custom_icons_and_key_colors() {
+    CHECK(parse_str(R"({"id":"t","name":"T","icon":"custom:my-logo_1","color":"#112233","keys":[
+        {"label":"A","icon":"star","color":"#FF8800"},
+        {"label":"B","icon":"custom:pic"},{"label":"C","color":"#00ff00"},
+        {"label":"x"},{"label":"x"},{"label":"x"},{"label":"x"},{"label":"x"},{"label":"x"}]})"));
+    CHECK_EQ(g_profile.icon, kIconCustom);
+    CHECK(std::strcmp(g_profile.icon_id, "my-logo_1") == 0);
+    CHECK_EQ(g_profile.keys[0].icon, icon_from_name("star", 4));
+    CHECK(g_profile.keys[0].has_color);
+    CHECK_EQ(g_profile.keys[0].color, 0xFF8800u);
+    CHECK_EQ(g_profile.keys[1].icon, kIconCustom);
+    CHECK(std::strcmp(g_profile.keys[1].icon_id, "pic") == 0);
+    CHECK(!g_profile.keys[1].has_color);
+    CHECK_EQ(g_profile.keys[2].icon, kIconNone);
+    CHECK_EQ(g_profile.keys[2].color, 0x00FF00u);
+    CHECK_EQ(g_profile.keys[3].icon, kIconNone);
+    CHECK(!g_profile.keys[3].has_color);
+
+    // built-in profile icon still works and leaves no custom id
+    CHECK(parse_str((std::string(R"({"id":"t","name":"T","icon":"bug","keys":)") + keys9() + "}").c_str()));
+    CHECK_EQ(g_profile.icon, icon_from_name("bug", 3));
+    CHECK(g_profile.icon_id[0] == '\0');
+}
+
+static void icon_and_color_errors() {
+    auto       key_with = [](const char* extra) { return profile_with(std::string(R"({"label":"A",)") + extra + "}"); };
+    ParseError parse_error;
+    CHECK(!parse_str(key_with(R"("icon":"nope")").c_str(), &parse_error));
+    CHECK(std::strstr(parse_error.path, "icon") != nullptr);
+    CHECK(!parse_str(key_with(R"("icon":"custom:")").c_str()));
+    CHECK(!parse_str(key_with(R"("icon":"custom:UPPER")").c_str()));
+    CHECK(!parse_str(key_with(R"("icon":"custom:thirteen_char")").c_str()));
+    CHECK(!parse_str(key_with(R"("color":"red")").c_str(), &parse_error));
+    CHECK(std::strstr(parse_error.path, "keys[0].color") != nullptr);
+    CHECK(!parse_str(R"({"id":"t","name":"T","icon":"custom:A b","keys":[]})"));
+}
+
 static void error_paths() {
     ParseError parse_error;
     CHECK(!parse_str(profile_with(R"({"label":"A","tap":{"type":"keys","keys":"NOPE"}})").c_str(), &parse_error));
@@ -279,6 +316,8 @@ int main() {
     combo_errors();
     seq_repeat_and_loop();
     longer_sequences_are_allowed();
+    custom_icons_and_key_colors();
+    icon_and_color_errors();
     timer_errors();
     error_paths();
     pool_overflow_is_reported();

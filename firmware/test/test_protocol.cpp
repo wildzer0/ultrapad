@@ -5,6 +5,8 @@
 #include "mem_storage.h"
 #include "protocol/events.h"
 #include "protocol/protocol.h"
+#include "ram_icon_flash.h"
+#include "protocol/base64.h"
 #include "test_util.h"
 
 struct Host : ProtocolHost {
@@ -25,11 +27,13 @@ struct Host : ProtocolHost {
 };
 
 struct Rig {
-    MemStorage   storage;
-    Settings     settings;
-    ProfileStore store{storage, settings};
-    Host         host;
-    Protocol     proto{store, settings, storage, host};
+    MemStorage       storage;
+    Settings         settings;
+    ProfileStore     store{storage, settings};
+    Host             host;
+    RamFlash         flash;
+    icons::IconStore icons{flash};
+    Protocol         proto{store, settings, storage, host, &icons};
     Rig() { store.begin(); }
     std::string ask(const std::string& req) {
         static char  out[kMaxLineLen + 1];
@@ -53,7 +57,7 @@ static void info_and_list() {
     Rig               rig;
     const std::string info = rig.ask(R"({"id":1,"cmd":"info"})");
     CHECK(has(info, R"("id":1,"ok":true)"));
-    CHECK(has(info, R"("proto":6)"));
+    CHECK(has(info, R"("proto":7)"));
     CHECK(has(info, R"("icons":[)"));
     const std::string list = rig.ask(R"({"id":2,"cmd":"list"})");
     CHECK(has(list, R"("id":"vscode-debug")"));
@@ -175,6 +179,111 @@ static void events_are_formatted() {
     CHECK(std::string(buf) == R"({"evt":"profile","id":"media"})");
 }
 
+// ---- icons ---------------------------------------------------------------------------------------------------
+
+static std::string b64(const std::vector<uint8_t>& bytes) {
+    char         text[9000];
+    const size_t length = base64::encode(bytes.data(), bytes.size(), text, sizeof(text));
+    return std::string(text, length);
+}
+
+static std::vector<uint8_t> ramp(size_t count, uint8_t seed) {
+    std::vector<uint8_t> out(count);
+    for (size_t index = 0; index < count; ++index)
+        out[index] = static_cast<uint8_t>(seed + index * 5);
+    return out;
+}
+
+static std::string put_chunk(Rig& rig, int id, const char* icon, const char* format, int dim, size_t offset,
+                             const std::vector<uint8_t>& chunk, bool last) {
+    return rig.ask("{\"id\":" + std::to_string(id) + ",\"cmd\":\"icon_put\",\"icon\":\"" + icon + "\",\"format\":\"" +
+                   format + "\",\"w\":" + std::to_string(dim) + ",\"h\":" + std::to_string(dim) +
+                   ",\"offset\":" + std::to_string(offset) + ",\"data\":\"" + b64(chunk) +
+                   "\",\"last\":" + (last ? "true" : "false") + "}");
+}
+
+static void icons_upload_in_chunks_and_read_back() {
+    Rig                        rig;
+    const auto                 pixels = ramp(48 * 48 * 3, 7);  // a Color icon: 6912 bytes in three chunks
+    const std::vector<uint8_t> first(pixels.begin(), pixels.begin() + 2304);
+    const std::vector<uint8_t> second(pixels.begin() + 2304, pixels.begin() + 4608);
+    const std::vector<uint8_t> third(pixels.begin() + 4608, pixels.end());
+    CHECK(has(put_chunk(rig, 1, "pic", "color", 48, 0, first, false), R"("ok":true)"));
+    CHECK(has(rig.ask(R"({"id":2,"cmd":"icon_list"})"), R"("icons":[])"));  // not committed yet
+    CHECK(has(put_chunk(rig, 3, "pic", "color", 48, 2304, second, false), R"("ok":true)"));
+    CHECK(has(put_chunk(rig, 4, "pic", "color", 48, 4608, third, true), R"("ok":true)"));
+    const std::string list = rig.ask(R"({"id":5,"cmd":"icon_list"})");
+    CHECK(has(list, R"("id":"pic","format":"color","w":48,"h":48)"));
+    CHECK(has(list, R"("max":32)"));
+
+    // read it back in chunks and compare
+    std::vector<uint8_t> back;
+    for (size_t offset = 0; offset < pixels.size(); offset += 2048) {
+        const std::string reply = rig.ask(
+            "{\"id\":6,\"cmd\":\"icon_get\",\"icon\":\"pic\",\"offset\":" + std::to_string(offset) + ",\"len\":2048}");
+        CHECK(has(reply, R"("total":6912)"));
+        const size_t start = reply.find("\"data\":\"") + 8;
+        const size_t end   = reply.find('"', start);
+        uint8_t      chunk[2048];
+        const int    got = base64::decode(reply.data() + start, end - start, chunk, sizeof(chunk));
+        CHECK(got > 0);
+        back.insert(back.end(), chunk, chunk + got);
+    }
+    CHECK(back == pixels);
+}
+
+static void icon_in_a_single_message_and_delete() {
+    Rig        rig;
+    const auto pixels = ramp(24 * 24, 3);
+    CHECK(has(put_chunk(rig, 1, "tiny", "mask", 24, 0, pixels, true), R"("ok":true)"));
+    CHECK(has(rig.ask(R"({"id":2,"cmd":"icon_list"})"), R"("id":"tiny")"));
+    CHECK(has(rig.ask(R"({"id":3,"cmd":"icon_delete","icon":"tiny"})"), R"("ok":true)"));
+    CHECK(has(rig.ask(R"({"id":4,"cmd":"icon_delete","icon":"tiny"})"), R"("error":"not_found")"));
+    CHECK(has(rig.ask(R"({"id":5,"cmd":"icon_get","icon":"tiny"})"), R"("error":"not_found")"));
+}
+
+static void icon_errors() {
+    Rig        rig;
+    const auto pixels = ramp(24 * 24, 3);
+    CHECK(has(rig.ask(R"({"id":1,"cmd":"icon_put"})"), R"("error":"bad_request")"));
+    CHECK(has(put_chunk(rig, 2, "BAD", "mask", 24, 0, pixels, true), R"("error":"bad_request")"));
+    CHECK(has(put_chunk(rig, 3, "ok", "gif", 24, 0, pixels, true), R"("error":"validation")"));
+    CHECK(has(put_chunk(rig, 4, "ok", "mask", 49, 0, pixels, true), R"("error":"validation")"));
+    // too short for the declared size
+    CHECK(has(put_chunk(rig, 5, "ok", "mask", 24, 0, ramp(100, 1), true), R"("error":"validation")"));
+    // a chunk that does not continue the upload
+    CHECK(has(put_chunk(rig, 6, "ok", "mask", 24, 0, ramp(300, 1), false), R"("ok":true)"));
+    CHECK(has(put_chunk(rig, 7, "ok", "mask", 24, 999, ramp(10, 1), false), R"("error":"validation")"));
+    // data longer than the icon
+    CHECK(has(put_chunk(rig, 8, "ok", "mask", 8, 0, ramp(100, 1), true), R"("error":"validation")"));
+    // not base64
+    CHECK(has(rig.ask(R"({"id":9,"cmd":"icon_put","icon":"ok","format":"mask","w":8,"h":8,"data":"!!!!"})"),
+              R"("error":"validation")"));
+    CHECK(has(rig.ask(R"({"id":10,"cmd":"icon_get","icon":"ok","len":99999})"), R"("error")"));
+    CHECK(has(rig.ask(R"({"id":11,"cmd":"icon_nope","icon":"ok"})"), R"("error":"unknown_cmd")"));
+}
+
+static void icons_unavailable_without_a_store() {
+    MemStorage   storage;
+    Settings     settings;
+    ProfileStore store{storage, settings};
+    Host         host;
+    Protocol     proto{store, settings, storage, host};
+    store.begin();
+    static char  out[kMaxLineLen + 1];
+    const char   request[] = R"({"id":1,"cmd":"icon_list"})";
+    const size_t length    = proto.handle_line(request, sizeof(request) - 1, out, sizeof(out));
+    CHECK(has(std::string(out, length), R"("error":"failed")"));
+}
+
+static void list_names_custom_icons() {
+    Rig               rig;
+    const std::string profile =
+        R"({"id":"cust","name":"C","icon":"custom:logo","keys":[{"label":"a"},{"label":"b"},{"label":"c"},{"label":"d"},{"label":"e"},{"label":"f"},{"label":"g"},{"label":"h"},{"label":"i"}]})";
+    CHECK(has(rig.ask(R"({"id":1,"cmd":"put","profile":)" + profile + "}"), R"("ok":true)"));
+    CHECK(has(rig.ask(R"({"id":2,"cmd":"list"})"), R"("icon":"custom:logo")"));
+}
+
 int main() {
     info_and_list();
     get_returns_the_stored_profile();
@@ -186,5 +295,10 @@ int main() {
     activate_test_bootloader_reset();
     malformed_requests();
     events_are_formatted();
+    icons_upload_in_chunks_and_read_back();
+    icon_in_a_single_message_and_delete();
+    icon_errors();
+    icons_unavailable_without_a_store();
+    list_names_custom_icons();
     return test_failures();
 }

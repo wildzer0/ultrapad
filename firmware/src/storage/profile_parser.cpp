@@ -8,6 +8,7 @@
 #include <cstring>
 
 #include "config.h"
+#include "storage/icon_store.h"
 #include "storage/json_view.h"
 
 namespace {
@@ -192,6 +193,26 @@ bool parse_timer(Ctx& context, int obj, const char* path, Action* out) {
     return true;
 }
 
+// "icon": a built-in name (kIconNames) or "custom:<id>" (a user icon, see storage/icon_store.h). Optional.
+bool parse_icon_ref(Ctx& context, int obj, const char* path, uint8_t* icon, char* icon_id) {
+    char text[24];
+    if (!get_str(context, obj, "icon", path, text, sizeof(text), false)) return false;
+    if (text[0] == '\0') return true;
+    char sub[48];
+    std::snprintf(sub, sizeof(sub), "%s%sicon", path, path[0] ? "." : "");
+    if (!std::strncmp(text, "custom:", 7)) {
+        if (!icons::is_valid_id(text + 7, std::strlen(text + 7)))
+            return fail(context, sub, "custom:<1..12 of a-z 0-9 - _>");
+        *icon = kIconCustom;
+        std::strcpy(icon_id, text + 7);
+        return true;
+    }
+    const int position = icon_from_name(text, std::strlen(text));
+    if (position < 0) return fail(context, sub, "unknown icon");
+    *icon = static_cast<uint8_t>(position);
+    return true;
+}
+
 // Parse one action object. To ADD an action type: a new branch here, a new ActionType (action.h), a
 // case in Executor::press (and step), describe.cpp, schema/profile.schema.json, the web app model,
 // and the tests. `in_seq` restricts the types: no nested seq, and `delay` only inside a seq.
@@ -315,13 +336,14 @@ bool parse_optional_action(Ctx& context, int obj, const char* key, const char* p
 }
 
 // "#RRGGBB" -> 0xRRGGBB. Optional; the default colour is kept when absent.
-bool parse_color(Ctx& context, int root, uint32_t* out) {
+bool parse_color(Ctx& context, int root, const char* path, uint32_t* out, bool* present = nullptr) {
     const int token = context.view->find(root, "color");
+    if (present) *present = token >= 0;
     if (token < 0) return true;  // keep default
     char hex_text[12];
     if (!context.view->is_string(token) || context.view->copy_string(token, hex_text, sizeof(hex_text)) != 7 ||
         hex_text[0] != '#')
-        return fail(context, "color", "expected #RRGGBB");
+        return fail(context, path, "expected #RRGGBB");
     uint32_t value = 0;
     for (int digit_index = 1; digit_index < 7; ++digit_index) {
         const char digit_char = hex_text[digit_index];
@@ -333,7 +355,7 @@ bool parse_color(Ctx& context, int root, uint32_t* out) {
         else if (digit_char >= 'A' && digit_char <= 'F')
             digit_value = digit_char - 'A' + 10;
         else
-            return fail(context, "color", "expected #RRGGBB");
+            return fail(context, path, "expected #RRGGBB");
         value = (value << 4) | static_cast<uint32_t>(digit_value);
     }
     *out = value;
@@ -430,14 +452,8 @@ bool parse_profile(const char* json, size_t len, Profile* out, ParseError* err) 
     if (!get_str(context, 0, "name", "", out->name, sizeof(out->name), true)) return false;
     if (out->name[0] == '\0') return fail(context, "name", "empty name");
 
-    char icon[24];
-    if (!get_str(context, 0, "icon", "", icon, sizeof(icon), false)) return false;
-    if (icon[0] != '\0') {
-        const int icon_position = icon_from_name(icon, std::strlen(icon));
-        if (icon_position < 0) return fail(context, "icon", "unknown icon");
-        out->icon = static_cast<uint8_t>(icon_position);
-    }
-    if (!parse_color(context, 0, &out->color)) return false;
+    if (!parse_icon_ref(context, 0, "", &out->icon, out->icon_id)) return false;
+    if (!parse_color(context, 0, "color", &out->color)) return false;
 
     const int keys = view.find(0, "keys");
     if (keys < 0 || !view.is_array(keys) || view.at(keys).size != cfg::kKeyCount)
@@ -455,6 +471,13 @@ bool parse_profile(const char* json, size_t len, Profile* out, ParseError* err) 
         if (!parse_optional_action(context, token_cursor, "fn", path, &key_binding.fn)) return false;
         if (!parse_optional_action(context, token_cursor, "tap2", path, &key_binding.tap2)) return false;
         if (!parse_optional_action(context, token_cursor, "tap3", path, &key_binding.tap3)) return false;
+        if (!parse_icon_ref(context, token_cursor, path, &key_binding.icon, key_binding.icon_id)) return false;
+        {
+            char color_path[40];
+            std::snprintf(color_path, sizeof(color_path), "%s.color", path);
+            if (!parse_color(context, token_cursor, color_path, &key_binding.color, &key_binding.has_color))
+                return false;
+        }
         token_cursor = view.skip(token_cursor);
     }
 

@@ -15,7 +15,8 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 pico_sdk_init()
 
 set(REPO ${CMAKE_CURRENT_LIST_DIR}/..)
-set(FS_SIZE 524288)  # 512 KB for littlefs, see storage/flash_fs.h
+set(FS_SIZE 524288)    # 512 KB for littlefs, see storage/flash_fs.h
+set(ICON_SIZE 262144)  # 256 KB for the custom icons (32 slots), see storage/icon_store.h
 
 # --- Default profiles embedded from profiles/*.json ---------------------------------------
 set(DEFAULTS_CPP ${CMAKE_CURRENT_BINARY_DIR}/defaults_data.cpp)
@@ -57,6 +58,8 @@ add_executable(macropad
   src/storage/profile_store.cpp
   src/storage/settings.cpp
   src/storage/stats.cpp
+  src/storage/icon_store.cpp
+  src/storage/icon_flash.cpp
   src/storage/flash_fs.cpp
   src/hid/usb_descriptors.c
   src/hid/usb_hid_sink.cpp
@@ -88,7 +91,7 @@ pico_add_extra_outputs(macropad)  # produces macropad.uf2
 # Fail if the image grows into the file-system area.
 add_custom_command(TARGET macropad POST_BUILD
   COMMAND python3 ${REPO}/tools/check_flash_size.py $<TARGET_FILE:macropad>
-          "${PICO_FLASH_SIZE_BYTES}" ${FS_SIZE} ${CMAKE_OBJCOPY}
+          "${PICO_FLASH_SIZE_BYTES}" ${FS_SIZE} ${ICON_SIZE} ${CMAKE_OBJCOPY}
   VERBATIM)
 
 # --- LCD test firmware -------------------------------------------------------------------------------

@@ -2,8 +2,8 @@
  * @file flash_fs.h
  * @brief littlefs on the last 512 KB of the Pico flash, as a Storage. Core 0 only.
  *
- * Layout: [ firmware ... | free | littlefs (kFsSize) ] up to the end of the flash.
- * The firmware must stay below PICO_FLASH_SIZE_BYTES - kFsSize (checked at build
+ * Layout: [ firmware ... | free | icons (icons::kRegionSize) | littlefs (kFsSize) ] up to the end of the flash.
+ * The firmware must stay below PICO_FLASH_SIZE_BYTES - kFsSize - icons::kRegionSize (checked at build
  * time by tools/check_flash_size.py).
  *
  * Writes go through flash_safe_execute(), which pauses the other core (the LCD

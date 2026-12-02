@@ -20,6 +20,9 @@
 #include "pico/multicore.h"
 #include "pico/stdlib.h"
 #include "storage/flash_fs.h"
+#include "storage/icon_flash.h"
+#include "storage/icon_store.h"
+#include "ui/icons.h"
 #include "tusb.h"
 #include "output/led_blinker.h"
 #include "ui/lcd_core.h"
@@ -60,11 +63,14 @@ int main() {
 
     static FlashFs flash_fs;
     flash_fs.mount();  // formats on first boot; if unusable the app still runs with defaults in RAM-less mode
-    static UsbHidSink hid;
-    static App        app(flash_fs, hid);
+    static UsbHidSink       hid;
+    static IconFlash        icon_flash;  // user icons: a flash region the LCD core reads directly
+    static icons::IconStore icon_store(icon_flash);
+    static App              app(flash_fs, hid, &icon_store);
     app.set_display_present(cfg::kLcdEnabled);
     app.set_encoder_button_profiles(cfg::kEncoderButtonSelectsProfile);
     app.init(now_ms());
+    icons_set_store(&icon_store);
     __dmb();  // App fully built before core 1 can see the pointer
     g_app_for_core1 = &app;
 

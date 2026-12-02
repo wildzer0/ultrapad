@@ -4,9 +4,11 @@
  */
 #include "protocol/protocol.h"
 
+#include <algorithm>
 #include <cstdio>
 #include <cstring>
 
+#include "protocol/base64.h"
 #include "protocol/json_writer.h"
 #include "storage/json_view.h"
 #include "version.h"
@@ -51,6 +53,181 @@ void color_hex(uint32_t rgb, char* out) {
 }
 
 }  // namespace
+
+namespace {
+
+// An icon being uploaded in chunks: the web app sends `icon_put` with growing offsets, the last one commits it.
+uint8_t g_upload[icons::kMaxData];
+struct Upload {
+    bool          active = false;
+    char          id[icons::kIdMax + 1];
+    icons::Format format = icons::Format::Mask;
+    uint8_t       width = 0, height = 0;
+    size_t        received = 0;
+} g_upload_state;
+
+const char* format_name(icons::Format format) {
+    return format == icons::Format::Color ? "color" : "mask";
+}
+
+}  // namespace
+
+// Icon commands (SPEC.md 7): icon_list, icon_put (chunked), icon_get (chunked), icon_delete.
+void Protocol::handle_icon(const char* cmd, const JsonView& request, long id, JsonWriter& writer) {
+    if (!icons_) {
+        error(writer, id, true, "failed", "icons are not available on this build");
+        return;
+    }
+    char       icon_id[icons::kIdMax + 2] = {};
+    const int  id_token                   = request.find(0, "icon");
+    const bool has_icon = id_token >= 0 && request.copy_string(id_token, icon_id, sizeof(icon_id)) >= 0;
+
+    if (!std::strcmp(cmd, "icon_list")) {
+        icons::View views[icons::kMaxSlots];
+        const int   count = icons_->list(views, icons::kMaxSlots);
+        ok_open(writer, id);
+        writer.raw(",\"max\":");
+        writer.num(icons::kMaxSlots);
+        writer.raw(",\"icons\":[");
+        for (int index = 0; index < count && index < icons::kMaxSlots; ++index) {
+            if (index) writer.raw(",");
+            writer.raw("{\"id\":");
+            writer.str(views[index].id);
+            writer.raw(",\"format\":");
+            writer.str(format_name(views[index].format));
+            writer.raw(",\"w\":");
+            writer.num(views[index].width);
+            writer.raw(",\"h\":");
+            writer.num(views[index].height);
+            writer.raw("}");
+        }
+        writer.raw("]}");
+        return;
+    }
+
+    if (!has_icon || !icons::is_valid_id(icon_id, std::strlen(icon_id))) {
+        error(writer, id, true, "bad_request", "icon (id of 1..12 a-z 0-9 - _) required", "icon");
+        return;
+    }
+
+    if (!std::strcmp(cmd, "icon_delete")) {
+        if (!icons_->remove(icon_id)) {
+            error(writer, id, true, "not_found", "no such icon");
+            return;
+        }
+        ok_open(writer, id);
+        writer.raw("}");
+        return;
+    }
+
+    if (!std::strcmp(cmd, "icon_get")) {
+        icons::View view;
+        int32_t     offset = 0, length = 2048;
+        const int   offset_token = request.find(0, "offset");
+        const int   length_token = request.find(0, "len");
+        if (offset_token >= 0 && !request.get_int(offset_token, &offset)) offset = -1;
+        if (length_token >= 0 && !request.get_int(length_token, &length)) length = -1;
+        if (!icons_->find(icon_id, &view)) {
+            error(writer, id, true, "not_found", "no such icon");
+        } else if (offset < 0 || offset > view.size || length < 1 || length > 2048) {
+            error(writer, id, true, "bad_request", "offset 0..size and len 1..2048 required");
+        } else {
+            const size_t chunk = std::min<size_t>(static_cast<size_t>(length), view.size - static_cast<size_t>(offset));
+            char         text[base64::encoded_length(2048) + 1];
+            const size_t chars = base64::encode(view.data + offset, chunk, text, sizeof(text) - 1);
+            text[chars]        = '\0';
+            ok_open(writer, id);
+            writer.raw(",\"icon\":");
+            writer.str(view.id);
+            writer.raw(",\"format\":");
+            writer.str(format_name(view.format));
+            writer.raw(",\"w\":");
+            writer.num(view.width);
+            writer.raw(",\"h\":");
+            writer.num(view.height);
+            writer.raw(",\"total\":");
+            writer.num(view.size);
+            writer.raw(",\"offset\":");
+            writer.num(offset);
+            writer.raw(",\"data\":");
+            writer.str(text);
+            writer.raw("}");
+        }
+        return;
+    }
+
+    if (!std::strcmp(cmd, "icon_put")) {
+        char      format_text[8] = {};
+        int32_t   width = 0, height = 0, offset = 0;
+        bool      last         = true;
+        const int format_token = request.find(0, "format"), width_token = request.find(0, "w"),
+                  height_token = request.find(0, "h"), offset_token = request.find(0, "offset"),
+                  last_token = request.find(0, "last"), data_token = request.find(0, "data");
+        if (format_token < 0 || request.copy_string(format_token, format_text, sizeof(format_text)) < 0 ||
+            width_token < 0 || !request.get_int(width_token, &width) || height_token < 0 ||
+            !request.get_int(height_token, &height) || data_token < 0 || !request.is_string(data_token) ||
+            (offset_token >= 0 && !request.get_int(offset_token, &offset)) ||
+            (last_token >= 0 && !request.get_bool(last_token, &last))) {
+            error(writer, id, true, "bad_request", "icon, format, w, h and data required");
+            return;
+        }
+        icons::Format format;
+        if (!std::strcmp(format_text, "mask"))
+            format = icons::Format::Mask;
+        else if (!std::strcmp(format_text, "color"))
+            format = icons::Format::Color;
+        else {
+            error(writer, id, true, "validation", "mask or color", "format");
+            return;
+        }
+        if (width < 1 || width > icons::kMaxDim || height < 1 || height > icons::kMaxDim) {
+            error(writer, id, true, "validation", "1..48", "w");
+            return;
+        }
+        const size_t total = icons::data_size(format, static_cast<uint8_t>(width), static_cast<uint8_t>(height));
+        if (offset == 0) {  // a new upload (replaces an abandoned one)
+            g_upload_state        = Upload();
+            g_upload_state.active = true;
+            std::strcpy(g_upload_state.id, icon_id);
+            g_upload_state.format = format;
+            g_upload_state.width  = static_cast<uint8_t>(width);
+            g_upload_state.height = static_cast<uint8_t>(height);
+        } else if (!g_upload_state.active || std::strcmp(g_upload_state.id, icon_id) != 0 ||
+                   g_upload_state.format != format || g_upload_state.width != width ||
+                   g_upload_state.height != height || static_cast<size_t>(offset) != g_upload_state.received) {
+            g_upload_state.active = false;
+            error(writer, id, true, "validation", "chunk does not continue the upload (start again at offset 0)",
+                  "offset");
+            return;
+        }
+        const int decoded = base64::decode(request.raw(data_token), request.raw_len(data_token),
+                                           g_upload + g_upload_state.received, total - g_upload_state.received);
+        if (decoded < 0) {
+            g_upload_state.active = false;
+            error(writer, id, true, "validation", "data is not valid base64 or is longer than the icon", "data");
+            return;
+        }
+        g_upload_state.received += static_cast<size_t>(decoded);
+        if (last) {
+            const bool complete   = g_upload_state.received == total;
+            g_upload_state.active = false;
+            if (!complete) {
+                error(writer, id, true, "validation", "the icon is incomplete", "data");
+                return;
+            }
+            if (!icons_->put(icon_id, format, static_cast<uint8_t>(width), static_cast<uint8_t>(height), g_upload,
+                             total)) {
+                error(writer, id, true, "failed", "could not store the icon (no free slot or flash error)");
+                return;
+            }
+        }
+        ok_open(writer, id);
+        writer.raw("}");
+        return;
+    }
+
+    error(writer, id, true, "unknown_cmd", cmd);
+}
 
 // One request line in, one reply line out (no trailing newline). The id is echoed so the client can
 // match replies to requests. Every command below follows the same shape: validate the arguments,
@@ -123,7 +300,13 @@ size_t Protocol::handle_line(const char* line, size_t len, char* out, size_t cap
             writer.raw(",\"name\":");
             writer.str(meta.name);
             writer.raw(",\"icon\":");
-            writer.str(kIconNames[meta.icon < kIconCount ? meta.icon : 0]);
+            if (meta.icon == kIconCustom) {
+                char reference[kIconIdMax + 8];
+                std::snprintf(reference, sizeof(reference), "custom:%s", meta.icon_id);
+                writer.str(reference);
+            } else {
+                writer.str(kIconNames[meta.icon < kIconCount ? meta.icon : 0]);
+            }
             writer.raw(",\"color\":");
             writer.str(color_text);
             writer.raw("}");
@@ -280,6 +463,9 @@ size_t Protocol::handle_line(const char* line, size_t len, char* out, size_t cap
         } else {
             error(writer, id, true, "failed", "could not restore the default profiles");
         }
+
+    } else if (!std::strncmp(cmd, "icon_", 5)) {
+        handle_icon(cmd, request, id, writer);
 
     } else {
         error(writer, id, true, "unknown_cmd", cmd);

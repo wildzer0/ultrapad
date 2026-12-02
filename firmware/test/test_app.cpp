@@ -5,6 +5,7 @@
 
 #include "app/app.h"
 #include "mem_storage.h"
+#include "ram_icon_flash.h"
 #include "test_util.h"
 
 struct Sink : HidSink {
@@ -26,14 +27,16 @@ struct Sink : HidSink {
 };
 
 struct Sim {
-    MemStorage storage;
-    Sink       sink;
-    App        app;
-    uint32_t   now_ms = 1000;
+    MemStorage       storage;
+    Sink             sink;
+    RamFlash         icon_flash;
+    icons::IconStore icon_store{icon_flash};
+    App              app;
+    uint32_t         now_ms = 1000;
 
     explicit Sim(const char* active = "vscode-debug", const char* settings_extra = "",
                  const char* profile_json = nullptr)
-        : app(storage, sink) {
+        : app(storage, sink, &icon_store) {
         if (profile_json) storage.files[std::string("/profiles/") + active + ".json"] = profile_json;
         storage.files["/settings.json"] = std::string(R"({"active":")") + active + "\"" + settings_extra + "}";
         app.init(now_ms);
@@ -884,6 +887,39 @@ static void a_double_tap_loop_runs_once() {
     CHECK(!sim.app.busy());
 }
 
+// ---- custom icons and key colours ----------------------------------------------------------------------------
+
+static const char* kIconProfile = R"({"id":"icons","name":"Icons","icon":"custom:logo","color":"#112233","keys":[
+  {"label":"A","icon":"star","color":"#FF8800"},{"label":"B","icon":"custom:pic"},{"label":"C","color":"#00FF00"},
+  {"label":"x"},{"label":"x"},{"label":"x"},{"label":"x"},{"label":"x"},{"label":"x"}]})";
+
+static void custom_icons_reach_the_display_snapshot() {
+    Sim sim("icons", "", kIconProfile);
+    g_s = sim.snap();
+    CHECK_EQ(g_s.icon, kIconCustom);
+    CHECK(std::strcmp(g_s.icon_id, "logo") == 0);
+    sim.long_press();
+    sim.click();  // Map
+    CHECK(sim.snap().screen == Screen::Map);
+    g_s = sim.snap();
+    CHECK_EQ(g_s.map_icons[0], icon_from_name("star", 4));
+    CHECK_EQ(g_s.map_colors[0], 0xFFFF8800u);
+    CHECK_EQ(g_s.map_icons[1], kIconCustom);
+    CHECK(std::strcmp(g_s.map_icon_ids[1], "pic") == 0);
+    CHECK_EQ(g_s.map_colors[1], 0u);
+    CHECK_EQ(g_s.map_icons[2], kIconNone);
+    CHECK_EQ(g_s.map_colors[2], 0xFF00FF00u);
+}
+
+static void storing_an_icon_changes_the_generation() {
+    Sim                  sim("icons", "", kIconProfile);
+    const uint32_t       before = sim.snap().icon_gen;
+    std::vector<uint8_t> pixels(64, 200);
+    CHECK(sim.icon_store.put("logo", icons::Format::Mask, 8, 8, pixels.data(), pixels.size()));
+    sim.adv(5);
+    CHECK(sim.snap().icon_gen != before);
+}
+
 int main() {
     boot_state();
     key_sends_hid_and_releases();
@@ -912,6 +948,8 @@ int main() {
     pressing_the_knob_stops_a_toggle_loop();
     a_profile_switch_stops_a_loop();
     a_double_tap_loop_runs_once();
+    custom_icons_reach_the_display_snapshot();
+    storing_an_icon_changes_the_generation();
     no_display_long_press_opens_no_menu();
     encoder_button_switches_profiles();
     menu_test_screen_sends_nothing();

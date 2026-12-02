@@ -22,27 +22,8 @@
     },
     "icon": {
       "type": "string",
-      "enum": [
-        "keyboard",
-        "bug",
-        "play",
-        "pause",
-        "step-over",
-        "step-into",
-        "step-out",
-        "stop",
-        "breakpoint",
-        "media",
-        "window",
-        "code",
-        "home",
-        "settings",
-        "edit",
-        "copy",
-        "star",
-        "volume",
-        "terminal"
-      ]
+      "description": "A built-in icon name, or custom:<id> for an icon uploaded to the pad (1..12 of a-z 0-9 - _).",
+      "pattern": "^(keyboard|bug|play|pause|step-over|step-into|step-out|stop|breakpoint|media|window|code|home|settings|edit|copy|star|volume|terminal|custom:[a-z0-9_-]{1,12})$"
     },
     "color": {
       "type": "string",
@@ -130,6 +111,15 @@
         },
         "tap3": {
           "$ref": "#/definitions/action"
+        },
+        "icon": {
+          "type": "string",
+          "description": "A built-in icon name, or custom:<id> for an icon uploaded to the pad (1..12 of a-z 0-9 - _).",
+          "pattern": "^(keyboard|bug|play|pause|step-over|step-into|step-out|stop|breakpoint|media|window|code|home|settings|edit|copy|star|volume|terminal|custom:[a-z0-9_-]{1,12})$"
+        },
+        "color": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$"
         }
       }
     },

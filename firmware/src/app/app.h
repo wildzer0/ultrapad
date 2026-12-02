@@ -34,7 +34,8 @@
 
 class App : public ExecHost, public ProtocolHost {
 public:
-    App(Storage& storage, HidSink& hid);
+    /** `icons` is the store of user icons (null: none, e.g. in tests that do not need it). */
+    App(Storage& storage, HidSink& hid, icons::IconStore* icons = nullptr);
 
     /** Load settings and profiles, activate the saved profile. Call once at boot. */
     void init(uint32_t now_ms);
@@ -163,17 +164,18 @@ private:
     void          refresh_snapshot();
     void          publish();
 
-    Storage&     fs_;
-    Settings     settings_;
-    Stats        stats_;
-    Timer        timer_;
-    uint32_t     now_ms_    = 0;      ///< time of the latest input or tick, for actions that arrive without it
-    bool         ack_click_ = false;  ///< the knob press that dismissed a finished timer must not also act
-    ProfileStore store_;
-    Profile      active_;
-    int          active_index_        = 0;
-    bool         display_present_     = true;
-    bool         enc_button_profiles_ = false;
+    Storage&          fs_;
+    Settings          settings_;
+    Stats             stats_;
+    icons::IconStore* icons_;
+    Timer             timer_;
+    uint32_t          now_ms_    = 0;      ///< time of the latest input or tick, for actions that arrive without it
+    bool              ack_click_ = false;  ///< the knob press that dismissed a finished timer must not also act
+    ProfileStore      store_;
+    Profile           active_;
+    int               active_index_        = 0;
+    bool              display_present_     = true;
+    bool              enc_button_profiles_ = false;
 
     GestureEngine gestures_;
     Executor      exec_;

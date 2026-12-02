@@ -70,8 +70,9 @@ static_assert(limits::kMaxCombos == GestureEngine::kMaxCombos, "profile and gest
 
 // App owns everything that happens on core 0 after the raw inputs: gestures, the executor, profiles,
 // settings and the protocol handler. The members are wired together here (ExecHost = this).
-App::App(Storage& storage, HidSink& hid)
-    : fs_(storage), store_(fs_, settings_), exec_(hid, *this), protocol_(store_, settings_, fs_, *this) {}
+App::App(Storage& storage, HidSink& hid, icons::IconStore* icons)
+    : fs_(storage), icons_(icons), store_(fs_, settings_), exec_(hid, *this),
+      protocol_(store_, settings_, fs_, *this, icons) {}
 
 // ------------------------------------------------------------------------------------------
 // Boot
@@ -349,7 +350,9 @@ void App::dispatch_home(const GestureEvent& gesture, uint32_t now_ms) {
             snap_.sel_count = store_.count();
             snap_.sel_index = static_cast<uint8_t>(active_index_);
             for (uint8_t profile_index = 0; profile_index < store_.count(); ++profile_index) {
-                snap_.sel_icons[profile_index]  = store_.meta(profile_index).icon;
+                snap_.sel_icons[profile_index] = store_.meta(profile_index).icon;
+                copy_str(snap_.sel_icon_ids[profile_index], sizeof(snap_.sel_icon_ids[profile_index]),
+                         store_.meta(profile_index).icon_id);
                 snap_.sel_colors[profile_index] = store_.meta(profile_index).color;
             }
             copy_str(snap_.sel_name, sizeof(snap_.sel_name), store_.meta(snap_.sel_index).name);
@@ -959,11 +962,18 @@ void App::refresh_snapshot() {
     copy_str(snap_.name, sizeof(snap_.name), active_.name);
     snap_.icon  = active_.icon;
     snap_.color = active_.color;
+    copy_str(snap_.icon_id, sizeof(snap_.icon_id), active_.icon_id);
+    snap_.icon_gen = icons_ ? icons_->generation() : 0;
     copy_str(snap_.enc_label, sizeof(snap_.enc_label), active_.encoder.label);
     if (snap_.screen == Screen::Map) {
         snap_.map_fn_layer = map_fn_ && enc_down_;
         for (uint8_t key_index = 0; key_index < cfg::kKeyCount; ++key_index) {
             copy_str(snap_.map_labels[key_index], sizeof(snap_.map_labels[key_index]), active_.keys[key_index].label);
+            snap_.map_icons[key_index] = active_.keys[key_index].icon;
+            copy_str(snap_.map_icon_ids[key_index], sizeof(snap_.map_icon_ids[key_index]),
+                     active_.keys[key_index].icon_id);
+            snap_.map_colors[key_index] =
+                active_.keys[key_index].has_color ? 0xFF000000u | active_.keys[key_index].color : 0u;
             fn_label(active_.keys[key_index].fn, active_, snap_.map_fn_labels[key_index],
                      sizeof(snap_.map_fn_labels[key_index]));
         }

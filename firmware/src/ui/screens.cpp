@@ -146,7 +146,26 @@ lv_obj_t* make_fit_label(lv_obj_t* parent, const char* text, const lv_font_t* co
 
 // A profile icon about `size_px` tall: a bitmap (recoloured) when the icon has one, otherwise a font glyph.
 // Glyph sizes are the three fonts we have (20, 28, 40 px); anything bigger scales the 40 px glyph.
-lv_obj_t* make_icon(lv_obj_t* parent, uint8_t icon, uint32_t color, int size_px, int x, int y) {
+// A user icon (`icon == kIconCustom`, named by `custom_id`) is drawn from the flash scaled to `size_px`; a missing one
+// falls back to the keyboard glyph. Masks take `color`, full-colour icons are drawn as they are.
+lv_obj_t* make_icon(lv_obj_t* parent, uint8_t icon, const char* custom_id, uint32_t color, int size_px, int x, int y) {
+    if (icon == kIconCustom) {
+        bool                  is_color = false;
+        const lv_image_dsc_t* image    = custom_icon_image(custom_id, &is_color);
+        if (image) {
+            const int larger  = image->header.w > image->header.h ? image->header.w : image->header.h;
+            lv_obj_t* picture = lv_image_create(parent);
+            lv_image_set_src(picture, image);
+            lv_image_set_scale(picture, static_cast<uint32_t>(256 * size_px / larger));
+            if (!is_color) {
+                lv_obj_set_style_image_recolor(picture, C(color), 0);
+                lv_obj_set_style_image_recolor_opa(picture, LV_OPA_COVER, 0);
+            }
+            lv_obj_align(picture, LV_ALIGN_CENTER, x, y);
+            return picture;
+        }
+        icon = 0;
+    }
     const lv_image_dsc_t* image = icon_image(icon);
     if (image) {
         lv_obj_t* picture = lv_image_create(parent);
@@ -249,7 +268,7 @@ void build_home(lv_obj_t* root, const UiSnapshot& snapshot, bool toast) {
     const bool show_icon = snapshot.home_style != 1;
     const bool show_name = snapshot.home_style != 2;
     if (show_icon) {
-        make_icon(root, snapshot.icon, snapshot.color, snapshot.home_style == 2 ? 62 : 40, 0,
+        make_icon(root, snapshot.icon, snapshot.icon_id, snapshot.color, snapshot.home_style == 2 ? 62 : 40, 0,
                   snapshot.home_style == 2 ? 0 : -28);
     }
     if (show_name) {
@@ -278,10 +297,11 @@ void build_selector(lv_obj_t* root, const UiSnapshot& snapshot) {
         const int     x     = static_cast<int>((lv_trigo_cos(static_cast<int16_t>(angle)) * kRadius) >> 15);
         const int     y     = static_cast<int>((lv_trigo_sin(static_cast<int16_t>(angle)) * kRadius) >> 15);
         const bool    sel   = profile_index == snapshot.sel_index;
-        make_icon(root, snapshot.sel_icons[profile_index], sel ? kColorText : snapshot.sel_colors[profile_index],
-                  sel ? 28 : 20, x, y);
+        make_icon(root, snapshot.sel_icons[profile_index], snapshot.sel_icon_ids[profile_index],
+                  sel ? kColorText : snapshot.sel_colors[profile_index], sel ? 28 : 20, x, y);
     }
-    make_icon(root, snapshot.sel_icons[snapshot.sel_index], snapshot.sel_colors[snapshot.sel_index], 40, 0, -14);
+    make_icon(root, snapshot.sel_icons[snapshot.sel_index], snapshot.sel_icon_ids[snapshot.sel_index],
+              snapshot.sel_colors[snapshot.sel_index], 40, 0, -14);
     const lv_font_t* const name_fonts[] = {font_medium(), font_small(), font_mini()};
     make_fit_label(root, snapshot.sel_name, name_fonts, kColorText, 0, 34, 130, 40);
 }
@@ -327,18 +347,33 @@ void build_map(lv_obj_t* root, const UiSnapshot& snapshot) {
     constexpr int kCellWidth = 60, kCellHeight = 46, kGap = 3;
     for (int row = 0; row < 3; ++row) {
         for (int column = 0; column < 3; ++column) {
-            const int   key_index = row * 3 + column;
-            const int   x         = (column - 1) * (kCellWidth + kGap);
-            const int   y         = (row - 1) * (kCellHeight + kGap);
-            lv_obj_t*   cell  = make_box(root, kCellWidth, kCellHeight, fn_layer ? kColorWarn : kColorCell, 9, x, y);
-            const char* label = fn_layer ? snapshot.map_fn_labels[key_index] : snapshot.map_labels[key_index];
-            const bool  empty = label[0] == '\0' || std::strcmp(label, "-") == 0;
+            const int key_index = row * 3 + column;
+            const int x         = (column - 1) * (kCellWidth + kGap);
+            const int y         = (row - 1) * (kCellHeight + kGap);
+            // A key with its own colour tints its cell (the Fn layer keeps its orange).
+            const bool has_color  = !fn_layer && snapshot.map_colors[key_index] != 0;
+            uint32_t   cell_color = fn_layer ? kColorWarn : kColorCell;
+            if (has_color) {
+                const lv_color_t tint = lv_color_mix(C(snapshot.map_colors[key_index] & 0xFFFFFF), C(kColorCell), 120);
+                cell_color            = lv_color_to_u32(tint) & 0xFFFFFF;
+            }
+            lv_obj_t*   cell     = make_box(root, kCellWidth, kCellHeight, cell_color, 9, x, y);
+            const char* label    = fn_layer ? snapshot.map_fn_labels[key_index] : snapshot.map_labels[key_index];
+            const bool  empty    = label[0] == '\0' || std::strcmp(label, "-") == 0;
+            const bool  has_icon = !fn_layer && snapshot.map_icons[key_index] != kIconNone;
             char        number[4];
             std::snprintf(number, sizeof(number), "%d", key_index + 1);
-            make_label(cell, number, font_tiny(), fn_layer ? 0x6B4A10 : 0x5A5A5A, -21, -14);
-            const lv_font_t* const label_fonts[] = {font_small(), font_mini(), font_tiny()};
-            make_fit_label(cell, empty ? "-" : label, label_fonts,
-                           fn_layer ? kColorBg : (empty ? kColorDim : kColorText), 0, 5, kCellWidth - 2, 32);
+            make_label(cell, number, font_tiny(), fn_layer ? 0x6B4A10 : has_color ? 0xC8C8C8 : 0x5A5A5A, -21, -14);
+            const uint32_t text_color = fn_layer ? kColorBg : (empty ? kColorDim : kColorText);
+            if (has_icon) {  // icon above, a one-line label below
+                make_icon(cell, snapshot.map_icons[key_index], snapshot.map_icon_ids[key_index],
+                          has_color ? kColorText : snapshot.color, 22, 0, -5);
+                const lv_font_t* const small_fonts[] = {font_mini(), font_tiny()};
+                if (!empty) make_fit_label(cell, label, small_fonts, text_color, 0, 15, kCellWidth - 2, 14, false);
+            } else {
+                const lv_font_t* const label_fonts[] = {font_small(), font_mini(), font_tiny()};
+                make_fit_label(cell, empty ? "-" : label, label_fonts, text_color, 0, 5, kCellWidth - 2, 32);
+            }
         }
     }
     if (fn_layer) {
@@ -461,6 +496,7 @@ void Ui::init() {
 // The UI is rebuilt from scratch on every change (cheap at this size); nothing keeps state between frames.
 void Ui::render(const UiSnapshot& snapshot) {
     lv_obj_clean(root_);
+    icons_begin_frame();
     if (cfg::kStandbyLogo && snapshot.power == Power::Off) {
         build_standby(root_);
         return;
