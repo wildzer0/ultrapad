@@ -289,6 +289,7 @@ void App::dispatch_home(const GestureEvent& gesture, uint32_t now_ms) {
                 break;
             }
             light_key(gesture.index, now_ms);
+            set_exec_note(gesture.slot, false, action, now_ms);
             count_key(gesture.index);
             if (active_.keys[gesture.index].label[0]) show_toast(active_.keys[gesture.index].label);
             if (remote_test_) break;
@@ -315,6 +316,7 @@ void App::dispatch_home(const GestureEvent& gesture, uint32_t now_ms) {
             }
             light_key(combo.key_a, now_ms);
             light_key(combo.key_b, now_ms);
+            set_exec_note(KeySlot::Tap, true, combo.action, now_ms);
             count_key(combo.key_a);
             count_key(combo.key_b);
             if (!remote_test_) exec_.press(combo.key_a, combo.action, now_ms);
@@ -959,8 +961,10 @@ void App::finish_key(uint8_t key, uint32_t now_ms) {
     const bool    was_combo = armed_[key].combo;
     const Action& action    = armed_action(key);
     const uint8_t partner   = was_combo ? active_.combos[armed_[key].combo_index].key_b : key;
+    const KeySlot slot      = armed_[key].slot;
     armed_[key]             = ArmedKey();
     if (fire && action.type != ActionType::None) {
+        set_exec_note(slot, was_combo, action, now_ms);
         key_lit_until_[key] = now_ms + cfg::kKeyLitMs;  // the map lights the key that has just run
         if (was_combo) key_lit_until_[partner] = now_ms + cfg::kKeyLitMs;
         count_key(key);
@@ -1018,6 +1022,24 @@ void App::refresh_preview() {
     } else {
         snap_.preview = 0;
     }
+}
+
+// "x2 F10", "hold Pause", "fn Next prof", "combo Mute": the gesture and what it runs, for the line under the map.
+void App::make_note(KeySlot slot, bool combo, const Action& action, char* out, size_t cap) const {
+    const char* prefix = combo                   ? "combo "
+                         : slot == KeySlot::Hold ? "hold "
+                         : slot == KeySlot::Tap2 ? "x2 "
+                         : slot == KeySlot::Tap3 ? "x3 "
+                         : slot == KeySlot::Fn   ? "fn "
+                                                 : "";
+    char        description[40];
+    describe_action(action, active_, description, sizeof(description));
+    std::snprintf(out, cap, "%s%s", prefix, description);
+}
+
+void App::set_exec_note(KeySlot slot, bool combo, const Action& action, uint32_t now_ms) {
+    make_note(slot, combo, action, exec_note_, sizeof(exec_note_));
+    exec_note_until_ = now_ms + cfg::kMapNoteMs;
 }
 
 // Light a key on the map (home style "map") while it is held; it stays lit a moment after the release.
@@ -1078,6 +1100,31 @@ void App::refresh_snapshot() {
             else if (key_down_[key_index] || static_cast<int32_t>(key_lit_until_[key_index] - now_ms_) > 0)
                 state = kKeyLit;
             snap_.map_state[key_index] = map_as_home ? state : static_cast<uint8_t>(kKeyIdle);
+            // Which other actions the key has: hold, double tap, triple tap, a combo with another key.
+            const KeyBinding& binding = active_.keys[key_index];
+            uint8_t           extras  = 0;
+            if (binding.hold.type != ActionType::None) extras |= kExtraHold;
+            if (binding.tap2.type != ActionType::None) extras |= kExtraTap2;
+            if (binding.tap3.type != ActionType::None) extras |= kExtraTap3;
+            for (uint8_t combo_index = 0; combo_index < active_.ncombos; ++combo_index) {
+                if (active_.combos[combo_index].key_a == key_index || active_.combos[combo_index].key_b == key_index)
+                    extras |= kExtraCombo;
+            }
+            snap_.map_extras[key_index] = extras;
+        }
+    }
+    // The line under the map: what a held (armed) key will do, else what has just run; both with their gesture.
+    snap_.map_note[0] = '\0';
+    if (map_as_home) {
+        int armed_key = -1;
+        for (uint8_t key_index = 0; key_index < cfg::kKeyCount; ++key_index) {
+            if (armed_[key_index].armed && !armed_[key_index].cancelled) armed_key = key_index;
+        }
+        if (armed_key >= 0) {
+            make_note(armed_[armed_key].slot, armed_[armed_key].combo, armed_action(static_cast<uint8_t>(armed_key)),
+                      snap_.map_note, sizeof(snap_.map_note));
+        } else if (static_cast<int32_t>(exec_note_until_ - now_ms_) > 0) {
+            copy_str(snap_.map_note, sizeof(snap_.map_note), exec_note_);
         }
     }
     if (snap_.screen == Screen::Stats) fill_stats_page();

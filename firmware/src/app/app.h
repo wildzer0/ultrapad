@@ -167,6 +167,8 @@ private:
     bool          any_armed() const;
     void          refresh_snapshot();
     void          light_key(uint8_t key, uint32_t now_ms);
+    void          make_note(KeySlot slot, bool combo, const Action& action, char* out, size_t cap) const;
+    void          set_exec_note(KeySlot slot, bool combo, const Action& action, uint32_t now_ms);
     void          publish();
 
     Storage&          fs_;
@@ -198,6 +200,8 @@ private:
     // The map used as Home: keys that are held or have just run stay lit for a moment
     bool     key_down_[cfg::kKeyCount]      = {};
     uint32_t key_lit_until_[cfg::kKeyCount] = {};
+    char     exec_note_[40]                 = {};  ///< the action that has just run, with its gesture (for the map)
+    uint32_t exec_note_until_               = 0;
     uint32_t enc_down_since_ms_             = 0;      ///< when the knob went down (the Fn layer shows after kFnShowMs)
     bool     booted_                        = false;  ///< set at the end of init(): profile switches count from then on
     uint32_t boot_ms_                       = 0;

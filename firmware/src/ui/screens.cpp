@@ -295,7 +295,21 @@ void fill_map_cells(lv_obj_t* screen, const UiSnapshot& snapshot) {
             lv_obj_set_style_border_color(cell, C(snapshot.color), 0);
         }
         lv_obj_set_style_bg_color(cell, C(cell_color), 0);
-        set_text_color(cell, "cell_number", lit ? 0x303030 : fn_layer ? 0x6B4A10 : has_color ? 0xC8C8C8 : 0x5A5A5A);
+        const uint32_t mark_rgb = lit ? 0x303030 : fn_layer ? 0x6B4A10 : has_color ? 0xC8C8C8 : 0x5A5A5A;
+        set_text_color(cell, "cell_number", mark_rgb);
+        // Small marks for the key's other actions: H hold, 2 double tap, 3 triple tap, + combo (not on the Fn layer)
+        char          marks[6]     = {};
+        const uint8_t extras       = snapshot.map_extras[key_index];
+        size_t        marks_length = 0;
+        if (!fn_layer) {
+            if (extras & kExtraHold) marks[marks_length++] = 'H';
+            if (extras & kExtraTap2) marks[marks_length++] = '2';
+            if (extras & kExtraTap3) marks[marks_length++] = '3';
+            if (extras & kExtraCombo) marks[marks_length++] = '+';
+        }
+        set_text(cell, "cell_extras", marks);
+        set_text_color(cell, "cell_extras", mark_rgb);
+        set_hidden(cell, "cell_extras", marks_length == 0);
 
         const char*    label    = fn_layer ? snapshot.map_fn_labels[key_index] : snapshot.map_labels[key_index];
         const bool     empty    = label[0] == '\0' || std::strcmp(label, "-") == 0;
@@ -330,12 +344,15 @@ void fill_map_knob_label(lv_obj_t* screen, const UiSnapshot& snapshot, bool allo
     if (!label) return;
     char     text[48] = {};
     uint32_t color    = kColorDim;
-    if (allow_preview && snapshot.preview == 1) {
-        std::snprintf(text, sizeof(text), "%s", snapshot.preview_line2);
-        color = snapshot.color;
-    } else if (allow_preview && snapshot.preview == 2) {
+    if (allow_preview && snapshot.preview == 2) {
         std::snprintf(text, sizeof(text), "not sent");
         color = kColorBad;
+    } else if (allow_preview && snapshot.map_note[0]) {  // "x2 F10": the gesture and what it runs
+        std::snprintf(text, sizeof(text), "%s", snapshot.map_note);
+        color = snapshot.color;
+    } else if (allow_preview && snapshot.preview == 1) {
+        std::snprintf(text, sizeof(text), "%s", snapshot.preview_line2);
+        color = snapshot.color;
     } else if (snapshot.enc_label[0]) {
         std::snprintf(text, sizeof(text), "knob: %s", snapshot.enc_label);
     }

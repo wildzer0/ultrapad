@@ -20,6 +20,8 @@ enum class Screen : uint8_t { Home, Selector, Menu, Map, Test, Settings, Stats, 
 enum class Power : uint8_t { Active, Dim, Off };
 
 enum KeyState : uint8_t { kKeyIdle, kKeyLit, kKeyArmed, kKeyCancelled };
+/// Other actions of a key, shown as small marks in its cell on the map (H, 2, 3, +)
+enum KeyExtra : uint8_t { kExtraHold = 1, kExtraTap2 = 2, kExtraTap3 = 4, kExtraCombo = 8 };
 
 constexpr uint8_t kMenuItems    = 6;   ///< Profiles, Map, Test, Timer, Settings, Exit
 constexpr uint8_t kSettingsRows = 12;  ///< most rows the settings screen can have, see App::SettingsItem
@@ -74,7 +76,10 @@ struct UiSnapshot {
     uint32_t map_colors[cfg::kKeyCount]                   = {};
     // What each key is doing, for the map used as Home: kKeyIdle, kKeyLit (pressed or just run), kKeyArmed (held, runs
     // at release), kKeyCancelled (held, the knob was turned: nothing will be sent)
-    uint8_t map_state[cfg::kKeyCount] = {};
+    uint8_t map_state[cfg::kKeyCount]  = {};
+    uint8_t map_extras[cfg::kKeyCount] = {};  ///< KeyExtra bits: the key also has hold / double / triple tap / a combo
+    /// What the held key will do, or what has just run, with its gesture ("x2 F10", "hold Pause"); empty = nothing
+    char map_note[40] = {};
 
     // Test screen: two lines, e.g. "K5 - Step Over" / "F10"
     char test_line1[40] = {};

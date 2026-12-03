@@ -779,6 +779,59 @@ static void single_double_triple_tap_run_their_own_action() {
     CHECK_EQ(triple_sim.sink.kb[0].first_key, 0x06);  // C
 }
 
+// The map marks the keys that have other actions (hold, double tap, triple tap, combo) and names the gesture that ran.
+static void map_marks_the_extra_actions_of_a_key() {
+    Sim sim("gest", R"(,"home":"map")", kGestureProfile);
+    g_s = sim.snap();
+    CHECK_EQ(g_s.map_extras[0], kExtraTap2 | kExtraTap3);
+    CHECK_EQ(g_s.map_extras[1], kExtraCombo);  // K2 + K3 are a combo
+    CHECK_EQ(g_s.map_extras[2], kExtraCombo);
+    CHECK_EQ(g_s.map_extras[3], kExtraHold | kExtraTap2);
+    CHECK_EQ(g_s.map_extras[4], 0);
+}
+
+static void map_note_names_the_gesture_that_ran() {
+    Sim sim("gest", R"(,"home":"map")", kGestureProfile);
+    CHECK(sim.snap().map_note[0] == '\0');
+    tap_hid(sim, 0, 2);
+    sim.adv(300);  // the double tap is recognised
+    g_s = sim.snap();
+    CHECK(std::strncmp(g_s.map_note, "x2 ", 3) == 0);
+    sim.adv(2000);  // the note goes away by itself
+    CHECK(sim.snap().map_note[0] == '\0');
+
+    sim.app.on_key(3, true, sim.now_ms);  // K4: hold
+    sim.adv(700);
+    g_s = sim.snap();
+    CHECK(std::strncmp(g_s.map_note, "hold ", 5) == 0);
+    sim.app.on_key(3, false, sim.now_ms);
+    sim.adv(10);
+
+    sim.adv(2000);
+    tap_hid(sim, 4, 1);  // K5: a plain tap has no prefix
+    sim.adv(300);
+    g_s = sim.snap();
+    CHECK(g_s.map_note[0] != '\0');
+    CHECK(std::strncmp(g_s.map_note, "x2 ", 3) != 0);
+}
+
+// With "trigger at release" the line shows the gesture while the key is held, and keeps it after the release.
+static void map_note_with_release_trigger() {
+    Sim sim("gest", R"(,"home":"map","release_trigger":true)", kGestureProfile);
+    sim.app.on_key(3, true, sim.now_ms);  // K4 has a hold action: first the tap is shown, then the hold
+    sim.adv(100);
+    g_s = sim.snap();
+    CHECK(g_s.map_note[0] != '\0');
+    CHECK(std::strncmp(g_s.map_note, "hold ", 5) != 0);
+    sim.adv(600);
+    CHECK(std::strncmp(sim.snap().map_note, "hold ", 5) == 0);
+    sim.app.on_key(3, false, sim.now_ms);
+    sim.adv(100);
+    CHECK(std::strncmp(sim.snap().map_note, "hold ", 5) == 0);  // the action that has just run stays named a while
+    sim.adv(2000);
+    CHECK(sim.snap().map_note[0] == '\0');
+}
+
 static void a_plain_key_is_not_delayed_by_multi_tap_keys() {
     Sim sim("gest", "", kGestureProfile);
     sim.app.on_key(4, true, sim.now_ms);
@@ -1229,6 +1282,9 @@ int main() {
     map_as_home_lights_the_keys();
     map_as_home_with_release_trigger();
     map_as_home_shows_the_fn_layer_while_the_knob_is_held();
+    map_marks_the_extra_actions_of_a_key();
+    map_note_names_the_gesture_that_ran();
+    map_note_with_release_trigger();
     other_screens_return_home_after_the_timeout();
     statistics_screen_counts_and_pages();
     statistics_are_saved_rarely();

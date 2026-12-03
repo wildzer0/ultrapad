@@ -65,6 +65,8 @@ constexpr bool kStandbyLogo = !kLcdHasBacklightPin;
 /// a display frame), and how long the knob must be held before the map shows the Fn layer (a click must not flicker).
 constexpr uint32_t kKeyLitMs = 250;
 constexpr uint32_t kFnShowMs = 250;
+/// How long the line under the map keeps naming the action that has just run (with its gesture)
+constexpr uint32_t kMapNoteMs = 1500;
 
 /**
  * SPI clock of the display. The GC9A01 accepts 40+ MHz, but hand-soldered flying wires do not:
