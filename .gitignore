@@ -1,5 +1,7 @@
 build/
 build-test/
+build-ui*/
+ui/preview-bin/
 .DS_Store
 node_modules/
 webapp/dist/

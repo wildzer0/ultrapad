@@ -186,7 +186,7 @@ lv_obj_t* make_box(lv_obj_t* parent, int width, int height, uint32_t background,
     lv_obj_set_style_bg_color(box, C(background), 0);
     lv_obj_set_style_bg_opa(box, LV_OPA_COVER, 0);
     lv_obj_set_style_radius(box, radius, 0);
-    lv_obj_remove_flag(box, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_scrollable(box, false);
     lv_obj_align(box, LV_ALIGN_CENTER, x, y);
     return box;
 }
@@ -199,7 +199,7 @@ void make_ring(lv_obj_t* parent, uint32_t color, int width = kRingWidth) {
     lv_obj_set_style_border_width(ring, width, 0);
     lv_obj_set_style_border_color(ring, C(color), 0);
     lv_obj_set_style_border_opa(ring, LV_OPA_COVER, 0);
-    lv_obj_remove_flag(ring, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_scrollable(ring, false);
     lv_obj_align(ring, LV_ALIGN_CENTER, 0, 0);
 }
 
@@ -224,7 +224,7 @@ void make_timer_arc(lv_obj_t* parent, uint32_t color, uint16_t fraction, int wid
     if (fraction > 1000) fraction = 1000;
     lv_obj_t* arc = lv_arc_create(parent);
     lv_obj_remove_style(arc, nullptr, LV_PART_KNOB);
-    lv_obj_remove_flag(arc, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_clickable(arc, false);
     lv_obj_set_size(arc, 240, 240);
     lv_arc_set_rotation(arc, 270);  // 0 degrees = 12 o'clock
     lv_arc_set_bg_angles(arc, 0, 360);
@@ -515,7 +515,7 @@ void Ui::init() {
     root_ = lv_screen_active();
     lv_obj_set_style_bg_color(root_, C(kColorBg), 0);
     lv_obj_set_style_bg_opa(root_, LV_OPA_COVER, 0);
-    lv_obj_remove_flag(root_, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_scrollable(root_, false);
 }
 
 // The UI is rebuilt from scratch on every change (cheap at this size); nothing keeps state between frames.
