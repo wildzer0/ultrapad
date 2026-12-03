@@ -59,6 +59,19 @@ lv_obj_t * key_cell_create(lv_obj_t * parent, const char * key_number, const cha
         lv_obj_set_style_text_font(cell_number, font_10, 0);
         lv_obj_set_style_text_color(cell_number, lv_color_hex(0x5A5A5A), 0);
 
+        lv_obj_t * cell_extras = lv_label_create(lv_obj_0);
+        lv_obj_set_name(cell_extras, "cell_extras");
+        lv_label_set_text(cell_extras, "H23+");
+        lv_obj_set_align(cell_extras, LV_ALIGN_CENTER);
+        lv_obj_set_x(cell_extras, 12);
+        lv_obj_set_y(cell_extras, -14);
+        lv_obj_set_width(cell_extras, 30);
+        lv_obj_set_height(cell_extras, 12);
+        lv_label_set_long_mode(cell_extras, LV_LABEL_LONG_MODE_CLIP);
+        lv_obj_set_style_text_font(cell_extras, font_10, 0);
+        lv_obj_set_style_text_color(cell_extras, lv_color_hex(0x5A5A5A), 0);
+        lv_obj_set_style_text_align(cell_extras, LV_TEXT_ALIGN_RIGHT, 0);
+
         lv_obj_t * cell_label = lv_label_create(lv_obj_0);
         lv_obj_set_name(cell_label, "cell_label");
         lv_label_set_text(cell_label, key_label);

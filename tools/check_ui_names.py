@@ -16,7 +16,7 @@ import sys
 # screen (XML file name, no extension) -> names of the widgets the firmware fills in
 HOME_NAMES = ["home_ring", "home_dot", "home_test", "timer_arc_indicator", "home_timer_time", "home_toast",
               "home_toast_text"]
-CELL_NAMES = ["cell_number", "cell_label", "cell_icon_slot", "cell_label_small"]  # inside components/key_cell.xml
+CELL_NAMES = ["cell_number", "cell_extras", "cell_label", "cell_icon_slot", "cell_label_small"]  # inside components/key_cell.xml
 INDEXED = lambda prefix, count: [f"{prefix}{index}" for index in range(count)]  # noqa: E731
 REQUIRED = {
     "screen_selector": ["selector_ring", "selector_orbit", "icon_slot", "selector_name", "selector_hint"],

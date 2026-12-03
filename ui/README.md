@@ -24,7 +24,7 @@ Il firmware crea la schermata con `screen_<nome>_create()` e riempie solo i widg
 | `screen_selector` | Elenco profili | `selector_ring`, `selector_orbit`, `icon_slot`, `selector_name`, `selector_hint` |
 | `screen_menu` | Menu principale | `menu_ring`, `menu_item_0..5` |
 | `screen_settings` | Impostazioni | `settings_ring`, `settings_row_0..4` |
-| `screen_map`, `_map_fn` | Mappa e livello Fn | `map_ring`, `map_key_0..8` (componente `key_cell`), `map_knob_label` |
+| `screen_map`, `_map_fn` | Mappa e livello Fn | `map_ring`, `map_key_0..8` (componente `key_cell`, con `cell_number`, `cell_extras`, `cell_label`, `cell_icon_slot`, `cell_label_small`), `map_knob_label` |
 | `screen_stats`, `_stats_keys` | Statistiche: pagine di testo / mappa di calore | `stats_ring`, `stats_title`, `stats_row_0..4`, `heat_cell_0..8`, `stats_dot_0..2` |
 | `screen_timer` | Timer | `timer_caption`, `timer_time`, `timer_hint1`, `timer_hint2`, `timer_arc_indicator` |
 | `screen_test_idle`, `_test` | Test | `test_line1`, `test_line2` |
