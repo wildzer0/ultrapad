@@ -11,6 +11,7 @@
 #include <cstring>
 
 #include "lvgl.h"
+#include "macropad_ui.h"
 #include "ui/icon_bitmaps.h"
 #include "ui/icons.h"
 
@@ -512,6 +513,7 @@ void build_standby(lv_obj_t* root, const UiSnapshot& snapshot) {
 }  // namespace
 
 void Ui::init() {
+    macropad_ui_init("");  // fonts and styles of the UI designed in ui/ (LVGL Pro)
     root_ = lv_screen_active();
     lv_obj_set_style_bg_color(root_, C(kColorBg), 0);
     lv_obj_set_style_bg_opa(root_, LV_OPA_COVER, 0);

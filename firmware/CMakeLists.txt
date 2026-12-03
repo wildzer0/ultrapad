@@ -37,9 +37,15 @@ target_compile_definitions(littlefs PUBLIC LFS_NO_MALLOC LFS_NO_ASSERT LFS_NO_DE
 file(GLOB_RECURSE LVGL_SOURCES CONFIGURE_DEPENDS external/lvgl/src/*.c)
 add_library(lvgl STATIC ${LVGL_SOURCES})
 target_include_directories(lvgl PUBLIC external/lvgl src/ui)
-target_compile_definitions(lvgl PUBLIC LV_CONF_INCLUDE_SIMPLE)
+target_compile_definitions(lvgl PUBLIC LV_CONF_INCLUDE_SIMPLE LV_LVGL_H_INCLUDE_SIMPLE)
 target_compile_options(lvgl PRIVATE -w)  # third-party code: no warnings
 target_link_libraries(lvgl PUBLIC pico_stdlib)
+
+# --- UI designed with LVGL Pro Editor (../ui) -------------------------------------------------------
+# The editor writes *_gen.c/.h and its own CMakeLists.txt (library lib-ui, linked to the `lvgl` target above).
+# Never edit generated files; our own code goes in ui/user_config.cmake or in src/ui.
+add_subdirectory(${REPO}/ui ${CMAKE_BINARY_DIR}/lib-ui)
+target_compile_options(lib-ui PRIVATE -w)  # generated code: no warnings
 
 # --- Firmware ---------------------------------------------------------------------------------
 add_executable(macropad
@@ -80,7 +86,7 @@ target_link_libraries(macropad PRIVATE
   pico_stdlib pico_multicore pico_flash pico_bootrom pico_unique_id
   hardware_gpio hardware_flash hardware_sync hardware_spi hardware_dma hardware_pwm hardware_irq
   tinyusb_device
-  littlefs lvgl)
+  littlefs lvgl lib-ui)
 
 # USB comes from our own TinyUSB descriptors (src/hid), not from pico_stdio_usb.
 pico_enable_stdio_usb(macropad 0)
