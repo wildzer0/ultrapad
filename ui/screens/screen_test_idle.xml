@@ -1,0 +1,11 @@
+<!-- Test, nothing pressed yet. Static: no named widgets. -->
+<screen>
+    <view style_bg_color="0x000000" style_bg_opa="255" scrollable="false" style_pad_all="0">
+        <ring ring_color="0xF2A93B"/>
+        <lv_label text="Test" align="center" y="-20" style_text_font="font_28" style_text_color="0xF2A93B"/>
+        <lv_label text="Press a key or turn" align="center" y="24" width="160" style_text_font="font_14"
+                  style_text_color="0x7A7A7A" style_text_align="center"/>
+        <lv_label text="Hold knob: exit" align="center" y="44" width="160" style_text_font="font_14"
+                  style_text_color="0x7A7A7A" style_text_align="center"/>
+    </view>
+</screen>

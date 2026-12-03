@@ -48,32 +48,38 @@ lv_obj_t * screen_test_create(void)
 
         ring_create(lv_obj_0, lv_color_hex(0xF2A93B));
 
+        lv_obj_t * test_line1 = lv_label_create(lv_obj_0);
+        lv_obj_set_name(test_line1, "test_line1");
+        lv_label_set_text(test_line1, "K5 - Step Over");
+        lv_obj_set_align(test_line1, LV_ALIGN_CENTER);
+        lv_obj_set_y(test_line1, -40);
+        lv_obj_set_width(test_line1, 184);
+        lv_obj_set_height(test_line1, 44);
+        lv_label_set_long_mode(test_line1, LV_LABEL_LONG_MODE_CLIP);
+        lv_obj_set_style_text_font(test_line1, font_20, 0);
+        lv_obj_set_style_text_color(test_line1, lv_color_hex(0xFFFFFF), 0);
+        lv_obj_set_style_text_align(test_line1, LV_TEXT_ALIGN_CENTER, 0);
+
+        lv_obj_t * test_line2 = lv_label_create(lv_obj_0);
+        lv_obj_set_name(test_line2, "test_line2");
+        lv_label_set_text(test_line2, "F10");
+        lv_obj_set_align(test_line2, LV_ALIGN_CENTER);
+        lv_obj_set_y(test_line2, 22);
+        lv_obj_set_width(test_line2, 184);
+        lv_obj_set_height(test_line2, 70);
+        lv_label_set_long_mode(test_line2, LV_LABEL_LONG_MODE_CLIP);
+        lv_obj_set_style_text_font(test_line2, font_28, 0);
+        lv_obj_set_style_text_color(test_line2, lv_color_hex(0xF2A93B), 0);
+        lv_obj_set_style_text_align(test_line2, LV_TEXT_ALIGN_CENTER, 0);
+
         lv_obj_t * lv_label_0 = lv_label_create(lv_obj_0);
-        lv_label_set_text(lv_label_0, "K5 - Step Over");
+        lv_label_set_text(lv_label_0, "hold knob: exit");
         lv_obj_set_align(lv_label_0, LV_ALIGN_CENTER);
-        lv_obj_set_y(lv_label_0, -40);
-        lv_obj_set_width(lv_label_0, 184);
-        lv_label_set_long_mode(lv_label_0, LV_LABEL_LONG_MODE_CLIP);
-        lv_obj_set_style_text_font(lv_label_0, font_20, 0);
-        lv_obj_set_style_text_color(lv_label_0, lv_color_hex(0xFFFFFF), 0);
+        lv_obj_set_y(lv_label_0, 94);
+        lv_obj_set_width(lv_label_0, 150);
+        lv_obj_set_style_text_font(lv_label_0, font_10, 0);
+        lv_obj_set_style_text_color(lv_label_0, lv_color_hex(0x7A7A7A), 0);
         lv_obj_set_style_text_align(lv_label_0, LV_TEXT_ALIGN_CENTER, 0);
-
-        lv_obj_t * lv_label_1 = lv_label_create(lv_obj_0);
-        lv_label_set_text(lv_label_1, "F10");
-        lv_obj_set_align(lv_label_1, LV_ALIGN_CENTER);
-        lv_obj_set_y(lv_label_1, 22);
-        lv_obj_set_width(lv_label_1, 184);
-        lv_obj_set_style_text_font(lv_label_1, font_28, 0);
-        lv_obj_set_style_text_color(lv_label_1, lv_color_hex(0xF2A93B), 0);
-
-        lv_obj_t * lv_label_2 = lv_label_create(lv_obj_0);
-        lv_label_set_text(lv_label_2, "hold knob: exit");
-        lv_obj_set_align(lv_label_2, LV_ALIGN_CENTER);
-        lv_obj_set_y(lv_label_2, 94);
-        lv_obj_set_width(lv_label_2, 150);
-        lv_obj_set_style_text_font(lv_label_2, font_10, 0);
-        lv_obj_set_style_text_color(lv_label_2, lv_color_hex(0x7A7A7A), 0);
-        lv_obj_set_style_text_align(lv_label_2, LV_TEXT_ALIGN_CENTER, 0);
 
         the_root = lv_obj_0;
     }

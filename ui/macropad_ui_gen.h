@@ -161,8 +161,11 @@ void macropad_ui_init_gen(const char * asset_path);
 #include "screens/screen_selector_gen.h"
 #include "screens/screen_settings_gen.h"
 #include "screens/screen_standby_gen.h"
+#include "screens/screen_standby_icon_gen.h"
+#include "screens/screen_standby_text_gen.h"
 #include "screens/screen_stats_gen.h"
 #include "screens/screen_test_gen.h"
+#include "screens/screen_test_idle_gen.h"
 #include "screens/screen_timer_gen.h"
 
 #ifdef __cplusplus

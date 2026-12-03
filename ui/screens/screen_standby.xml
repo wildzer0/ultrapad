@@ -1,6 +1,30 @@
-<!-- Standby logo: very dark on purpose (the backlight cannot be switched off). -->
+<!-- Standby, style "logo": the pad (3x3 keys + knob) and a text. Very dark on purpose: the backlight cannot be
+     switched off, so a bright picture would glow. The firmware sets the colours of the named widgets to the
+     standby colour at the chosen level (dimmed); the colours below are only samples.
+       standby_ring, standby_key_0 .. standby_key_8 (key_4 is the knob), standby_text -->
 <screen>
     <view style_bg_color="0x000000" style_bg_opa="255" scrollable="false" style_pad_all="0">
-        <lv_label text="UltraPad" align="center" y="62" style_text_font="font_14" style_text_color="0x14263F"/>
+        <lv_obj name="standby_ring" width="240" height="240" align="center" scrollable="false" style_bg_opa="0"
+                style_radius="32767" style_pad_all="0" style_border_width="2" style_border_color="0x14263F"/>
+        <lv_obj name="standby_key_0" width="20" height="20" align="center" x="-28" y="-38" scrollable="false"
+                style_radius="5" style_border_width="0" style_bg_opa="255" style_bg_color="0x14263F"/>
+        <lv_obj name="standby_key_1" width="20" height="20" align="center" x="0" y="-38" scrollable="false"
+                style_radius="5" style_border_width="0" style_bg_opa="255" style_bg_color="0x14263F"/>
+        <lv_obj name="standby_key_2" width="20" height="20" align="center" x="28" y="-38" scrollable="false"
+                style_radius="5" style_border_width="0" style_bg_opa="255" style_bg_color="0x14263F"/>
+        <lv_obj name="standby_key_3" width="20" height="20" align="center" x="-28" y="-10" scrollable="false"
+                style_radius="5" style_border_width="0" style_bg_opa="255" style_bg_color="0x14263F"/>
+        <lv_obj name="standby_key_4" width="20" height="20" align="center" x="0" y="-10" scrollable="false"
+                style_radius="32767" style_border_width="0" style_bg_opa="255" style_bg_color="0x223C5E"/>
+        <lv_obj name="standby_key_5" width="20" height="20" align="center" x="28" y="-10" scrollable="false"
+                style_radius="5" style_border_width="0" style_bg_opa="255" style_bg_color="0x14263F"/>
+        <lv_obj name="standby_key_6" width="20" height="20" align="center" x="-28" y="18" scrollable="false"
+                style_radius="5" style_border_width="0" style_bg_opa="255" style_bg_color="0x14263F"/>
+        <lv_obj name="standby_key_7" width="20" height="20" align="center" x="0" y="18" scrollable="false"
+                style_radius="5" style_border_width="0" style_bg_opa="255" style_bg_color="0x14263F"/>
+        <lv_obj name="standby_key_8" width="20" height="20" align="center" x="28" y="18" scrollable="false"
+                style_radius="5" style_border_width="0" style_bg_opa="255" style_bg_color="0x14263F"/>
+        <lv_label name="standby_text" text="UltraPad" align="center" y="62" style_text_font="font_14"
+                  style_text_color="0x14263F"/>
     </view>
 </screen>

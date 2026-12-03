@@ -21,6 +21,9 @@ list(
   ${CMAKE_CURRENT_LIST_DIR}/screens/screen_selector_gen.c
   ${CMAKE_CURRENT_LIST_DIR}/screens/screen_settings_gen.c
   ${CMAKE_CURRENT_LIST_DIR}/screens/screen_standby_gen.c
+  ${CMAKE_CURRENT_LIST_DIR}/screens/screen_standby_icon_gen.c
+  ${CMAKE_CURRENT_LIST_DIR}/screens/screen_standby_text_gen.c
   ${CMAKE_CURRENT_LIST_DIR}/screens/screen_stats_gen.c
   ${CMAKE_CURRENT_LIST_DIR}/screens/screen_test_gen.c
+  ${CMAKE_CURRENT_LIST_DIR}/screens/screen_test_idle_gen.c
   ${CMAKE_CURRENT_LIST_DIR}/screens/screen_timer_gen.c)

@@ -1,0 +1,10 @@
+<!-- Standby, style "icon": a profile icon. icon_slot is an empty box: the firmware draws the icon in it
+     (built-in, bitmap or custom, scaled to fit the box). Colours are set by the firmware (dimmed). -->
+<screen>
+    <view style_bg_color="0x000000" style_bg_opa="255" scrollable="false" style_pad_all="0">
+        <lv_obj name="standby_ring" width="240" height="240" align="center" scrollable="false" style_bg_opa="0"
+                style_radius="32767" style_pad_all="0" style_border_width="2" style_border_color="0x14263F"/>
+        <lv_obj name="icon_slot" width="62" height="62" align="center" scrollable="false" style_bg_opa="0"
+                style_border_width="0" style_pad_all="0"/>
+    </view>
+</screen>

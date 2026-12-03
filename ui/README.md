@@ -7,13 +7,34 @@ Cartella da aprire con **LVGL Pro Editor** (File → Open Project → questa car
 - `components/`: `ring`, `ring_thin`, `timer_arc`, `key_cell`.
 - `screens/`: (file `screen_*.xml`: il nome del file è il nome della schermata e non deve coincidere con elementi riservati dell'editor, es. `preview`) Home, Home con timer, Preview, Selettore, Menu, Impostazioni, Mappa, Test, Timer, Statistiche, Standby. Contengono **dati di esempio** (testi e colori fissi).
 
-## Stato e limiti
-- **Non ancora integrato nel firmware**: il firmware disegna ancora con `screens.cpp` (UI "immediata", ricostruita a ogni cambio dello snapshot). Cambiare qui non cambia il pad.
-- Il progetto è scritto a mano e **non è stato aperto nell'editor**: se segnala errori di sintassi, vanno corretti qui.
-- La documentazione di LVGL Pro cita LVGL **9.6**; il firmware usa la **9.3.0**. Prima di esportare il codice C nel firmware va deciso se aggiornare LVGL (vedi sotto).
-- Le icone (glifi LV_SYMBOL e bitmap) non sono incluse: negli esempi sono lettere segnaposto.
+## Come si lavora
+1. Apri `ui/` con LVGL Pro Editor, modifica le schermate, salva: l'editor rigenera i file `*_gen.c/.h` (non modificarli a mano).
+2. Compila il firmware (`cmake --build build -j`): `firmware/CMakeLists.txt` compila `ui/` come libreria `lib-ui`.
+3. Commit di XML e codice generato insieme.
 
-## Come si integrerà (da decidere)
-1. Esportare il codice C dall'editor (`*_gen.c/.h`), `LV_USE_XML` può restare 0, ma `LV_USE_OBJ_NAME` va a 1.
-2. Collegare i dati dello snapshot ai widget (subject/binding o funzioni `set_*` scritte a mano) al posto delle `build_*()`.
-3. Probabile aggiornamento del sottomodulo LVGL a 9.6 (da provare su scheda).
+Il test `ui_names` (`tools/check_ui_names.py`, parte di `ctest`) segnala se un widget che il firmware riempie è stato rinominato o cancellato, o se hai dimenticato di rigenerare.
+
+## Schermate già usate dal firmware
+Il firmware crea la schermata con `screen_<nome>_create()` e riempie solo i widget con un `name`. Il resto (posizione, colori, font, bordi) è tuo.
+
+| Schermata (XML) | Quando | Widget con nome |
+|---|---|---|
+| `screen_test_idle` | Test, niente premuto | nessuno |
+| `screen_test` | Test, un tasto o la manopola | `test_line1`, `test_line2` |
+| `screen_standby` | Standby, stile logo | `standby_ring`, `standby_key_0`..`standby_key_8` (il 4 è la manopola), `standby_text` |
+| `screen_standby_icon` | Standby, stile icona | `standby_ring`, `icon_slot` |
+| `screen_standby_text` | Standby, stile testo | `standby_ring`, `standby_text` |
+
+Le altre schermate sono ancora disegnate da `firmware/src/ui/screens.cpp` (vedi sotto).
+
+### Regole sui widget con nome
+- **Etichette adattate** (`test_line1`, `test_line2`, `standby_text` dello stile testo): larghezza e altezza dell'etichetta sono la **scatola** in cui il firmware fa entrare il testo. Sceglie il font più grande che ci sta, tra quelli indicati nel codice, andando a capo se serve. Con il testo che entra, l'altezza diventa automatica, quindi il testo resta centrato sul punto dove l'hai messo. Nell'editor l'etichetta ha altezza fissa e il testo parte dall'alto: è solo l'anteprima.
+- **Colori dello standby**: il firmware imposta il colore (attenuato) di anello, tasti e testo. Quelli dell'XML sono solo esempi.
+- **`icon_slot`**: scatola vuota in cui il firmware disegna l'icona (integrata, bitmap o personalizzata) alla dimensione della scatola. Posizione e dimensione le decidi tu.
+- Se un widget con nome manca, il firmware lo salta senza errori (ma `ui_names` fallisce).
+- Per interrompere l'uso del codice dell'editor: `kDesignedUi = false` in `firmware/src/config.h`.
+
+## Stato e limiti
+- **Integrazione in corso**: sono migrate solo le schermate della tabella sopra; le altre (Home, Selettore, Menu, Impostazioni, Mappa, Timer, Statistiche, Anteprima) le disegna ancora `screens.cpp`, quindi cambiare i loro XML non cambia il pad.
+- Il firmware usa LVGL **9.6.0**, come l'editor.
+- Le icone (glifi LV_SYMBOL e bitmap) non sono incluse: negli esempi sono lettere segnaposto.
