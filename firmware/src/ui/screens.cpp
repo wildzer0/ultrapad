@@ -322,14 +322,16 @@ void fill_map_cells(lv_obj_t* screen, const UiSnapshot& snapshot) {
     }
 }
 
-// "knob: Volume" under the map, or what a held key will do (trigger at release) / that it was cancelled.
+// "knob: Volume" under the map, or what a held key will do (trigger at release: just the action, in the profile colour;
+// the border of the key already says it is armed) / "not sent". One line in the biggest font that fits, else cut with
+// "...".
 void fill_map_knob_label(lv_obj_t* screen, const UiSnapshot& snapshot, bool allow_preview) {
     lv_obj_t* label = named(screen, "map_knob_label");
     if (!label) return;
     char     text[48] = {};
     uint32_t color    = kColorDim;
     if (allow_preview && snapshot.preview == 1) {
-        std::snprintf(text, sizeof(text), "release: %s", snapshot.preview_line2);
+        std::snprintf(text, sizeof(text), "%s", snapshot.preview_line2);
         color = snapshot.color;
     } else if (allow_preview && snapshot.preview == 2) {
         std::snprintf(text, sizeof(text), "not sent");
@@ -337,7 +339,8 @@ void fill_map_knob_label(lv_obj_t* screen, const UiSnapshot& snapshot, bool allo
     } else if (snapshot.enc_label[0]) {
         std::snprintf(text, sizeof(text), "knob: %s", snapshot.enc_label);
     }
-    lv_label_set_text(label, text);
+    const lv_font_t* const fonts[] = {font_12, font_10};
+    fit_label(label, text, fonts, 2, false);
     lv_obj_set_style_text_color(label, C(color), 0);
     lv_obj_set_hidden(label, text[0] == '\0');
 }

@@ -146,7 +146,7 @@ Choose **Map** as the Home screen (on the pad: Menu → Settings → *Home*, or 
 
 - A key **lights up** (profile colour) while it is held, and for a moment after you let go, so even a quick tap is seen. The usual name of the action also appears for a moment.
 - **Hold the knob** (without turning it) and the map turns **orange**: that is the **Fn layer**, with each key's Fn action. Press a key to run it. If you keep holding the knob without pressing a key, the menu opens as usual.
-- With **Run on release** a held key shows a **border** (it is armed) and the line under the map says what it will do (*release: F10*). Turn the knob to **cancel**: the key turns **red** and the line says *not sent*. When you let go of an armed key it runs and lights up for a moment.
+- With **Run on release** a held key shows a **border** (it is armed) and the line under the map says what it will do (*F10*, cut with "..." if it is too long). Turn the knob to **cancel**: the key turns **red** and the line says *not sent*. When you let go of an armed key it runs and lights up for a moment.
 - Under the map you see what the knob does (*knob: Volume*). While a timer runs, the time takes its place, and the timer arc runs around the border as usual.
 
 **Menu → Map** is unchanged: a read-only cheat sheet, where pressing keys does nothing.

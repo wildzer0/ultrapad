@@ -2,8 +2,8 @@
      key_cell instances: see components/key_cell.xml); the firmware lights a key while it is held and for a moment
      after (profile colour), shows an armed key (trigger at release) with a border and a cancelled one in red, and
      the Fn layer in orange while the knob is held. Cells are a bit smaller than on Map so that they stay inside
-     the timer arc. Named widgets: home_ring, map_key_*, map_knob_label (what the knob does / "release: F10" /
-     "not sent"; hidden while a timer runs). home_overlay = dot, TEST, timer, toast (keep it last). -->
+     the timer arc. Named widgets: home_ring, map_key_*, map_knob_label (what the knob does / the action of a held key /
+     "not sent"; one line, the firmware picks 12 or 10 px; hidden while a timer runs). home_overlay = dot, TEST, timer, toast (keep it last). -->
 <screen>
     <view style_bg_color="0x000000" style_bg_opa="255" scrollable="false" style_pad_all="0">
         <lv_obj name="home_ring" width="240" height="240" align="center" scrollable="false" style_bg_opa="0"
