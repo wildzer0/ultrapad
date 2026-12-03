@@ -1,13 +1,19 @@
-<!-- Home: ring + icon + profile name (+ knob label). Sample data; the firmware fills the real values. -->
+<!-- Home, style "icon + name" (+ knob label). Named widgets are filled by the firmware:
+       home_ring   border colour = profile colour (dark grey while a timer runs)
+       icon_slot   the profile icon, drawn by the firmware at the size of this box
+       home_name   profile name: biggest of 28/20/14/12 that fits width x height, wraps if needed
+       home_enc_label  what the knob does (hidden when empty)
+     home_overlay = dot, TEST, timer, toast (keep it last). -->
 <screen>
     <view style_bg_color="0x000000" style_bg_opa="255" scrollable="false" style_pad_all="0">
-        <ring ring_color="0x4C8DFF"/>
-        <lv_obj width="8" height="8" align="center" y="-104" style_radius="32767" style_bg_color="0x2EB67D"
-                style_bg_opa="255" style_border_width="0" scrollable="false"/>
-        <lv_label text="K" align="center" y="-28" style_text_font="font_40" style_text_color="0x4C8DFF"/>
-        <lv_label text="Debug" align="center" y="24" width="170" long_mode="clip"
+        <lv_obj name="home_ring" width="240" height="240" align="center" scrollable="false" style_bg_opa="0"
+                style_radius="32767" style_pad_all="0" style_border_width="7" style_border_color="0x4C8DFF"/>
+        <lv_obj name="icon_slot" width="40" height="40" align="center" y="-28" scrollable="false"
+                style_bg_opa="0" style_border_width="0" style_pad_all="0"/>
+        <lv_label name="home_name" text="Debug" align="center" y="24" width="170" height="50" long_mode="clip"
                   style_text_font="font_28" style_text_color="0xFFFFFF" style_text_align="center"/>
-        <lv_label text="Volume" align="center" y="62" width="150" long_mode="clip"
+        <lv_label name="home_enc_label" text="Volume" align="center" y="62" width="150" long_mode="clip"
                   style_text_font="font_14" style_text_color="0x7A7A7A" style_text_align="center"/>
+        <home_overlay/>
     </view>
 </screen>

@@ -7,7 +7,7 @@
     </api>
     <view extends="lv_obj" width="240" height="240" align="center" scrollable="false"
           style_bg_opa="0" style_border_width="0" style_pad_all="0">
-        <lv_arc width="240" height="240" align="center"
+        <lv_arc name="timer_arc_indicator" width="240" height="240" align="center"
                 rotation="270" bg_start_angle="0" bg_end_angle="360" start_angle="144" end_angle="360"
                 style_arc_width="7" style_arc_opa="0"
                 style_arc_width-indicator="7" style_arc_color-indicator="{arc_color}"

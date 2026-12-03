@@ -19,11 +19,18 @@ Il firmware crea la schermata con `screen_<nome>_create()` e riempie solo i widg
 
 | Schermata (XML) | Quando | Widget con nome |
 |---|---|---|
+| `screen_home` | Home, stile icona + nome | `home_ring`, `icon_slot`, `home_name`, `home_enc_label` + `home_overlay` |
+| `screen_home_name` | Home, stile solo nome | `home_ring`, `home_name` + `home_overlay` |
+| `screen_home_icon` | Home, stile solo icona | `home_ring`, `icon_slot` + `home_overlay` |
+| `screen_release_preview` | "Release to send" (tasto tenuto) | `preview_ring`, `preview_title`, `preview_action` |
+| `screen_release_cancelled` | "Release to send" annullato | `preview_title` |
 | `screen_test_idle` | Test, niente premuto | nessuno |
 | `screen_test` | Test, un tasto o la manopola | `test_line1`, `test_line2` |
 | `screen_standby` | Standby, stile logo | `standby_ring`, `standby_key_0`..`standby_key_8` (il 4 è la manopola), `standby_text` |
 | `screen_standby_icon` | Standby, stile icona | `standby_ring`, `icon_slot` |
 | `screen_standby_text` | Standby, stile testo | `standby_ring`, `standby_text` |
+
+`home_overlay` è un componente (`components/home_overlay.xml`) con gli elementi comuni di Home: `home_dot` (connesso), `home_test` (modalità test), il timer (`timer_arc_indicator` e `home_timer_time`) e il toast (`home_toast`, `home_toast_text`). Mettilo sempre **per ultimo** nella schermata, così il toast sta sopra. Il firmware nasconde quello che non serve: nell'editor li vedi tutti, come esempio.
 
 Le altre schermate sono ancora disegnate da `firmware/src/ui/screens.cpp` (vedi sotto).
 
@@ -35,6 +42,6 @@ Le altre schermate sono ancora disegnate da `firmware/src/ui/screens.cpp` (vedi 
 - Per interrompere l'uso del codice dell'editor: `kDesignedUi = false` in `firmware/src/config.h`.
 
 ## Stato e limiti
-- **Integrazione in corso**: sono migrate solo le schermate della tabella sopra; le altre (Home, Selettore, Menu, Impostazioni, Mappa, Timer, Statistiche, Anteprima) le disegna ancora `screens.cpp`, quindi cambiare i loro XML non cambia il pad.
+- **Integrazione in corso**: sono migrate solo le schermate della tabella sopra; le altre (Selettore, Menu, Impostazioni, Mappa, Timer, Statistiche) le disegna ancora `screens.cpp`, quindi cambiare i loro XML non cambia il pad.
 - Il firmware usa LVGL **9.6.0**, come l'editor.
 - Le icone (glifi LV_SYMBOL e bitmap) non sono incluse: negli esempi sono lettere segnaposto.

@@ -1,0 +1,23 @@
+<!-- What Home shows over the profile: connection dot, TEST badge, timer (arc over the ring + time), toast.
+     The firmware hides what does not apply and fills the named widgets:
+       home_dot, home_test, timer_arc_indicator (inside timer_arc), home_timer_time, home_toast, home_toast_text
+     Put it LAST in a screen so the toast is drawn on top. All of it is visible here, as a sample. -->
+<component>
+    <view extends="lv_obj" width="240" height="240" align="center" scrollable="false"
+          style_bg_opa="0" style_border_width="0" style_pad_all="0">
+        <lv_obj name="home_dot" width="8" height="8" align="center" y="-104" scrollable="false"
+                style_radius="32767" style_border_width="0" style_bg_opa="255" style_bg_color="0x2EB67D"/>
+        <lv_label name="home_test" text="TEST" align="center" y="-88"
+                  style_text_font="font_14" style_text_color="0xF2A93B"/>
+        <timer_arc arc_color="0x4C8DFF"/>
+        <lv_label name="home_timer_time" text="12:34" align="center" y="90"
+                  style_text_font="font_20" style_text_color="0x4C8DFF"/>
+        <lv_obj name="home_toast" width="144" height="32" align="center" y="76" scrollable="false"
+                style_radius="16" style_border_width="0" style_pad_all="0" style_bg_opa="255"
+                style_bg_color="0x4C8DFF">
+            <lv_label name="home_toast_text" text="Volume" align="center" width="132" height="28"
+                      long_mode="clip" style_text_font="font_20" style_text_color="0x000000"
+                      style_text_align="center"/>
+        </lv_obj>
+    </view>
+</component>

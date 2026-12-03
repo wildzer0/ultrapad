@@ -49,22 +49,23 @@ lv_obj_t * timer_arc_create(lv_obj_t * parent, lv_color_t arc_color)
         lv_obj_set_style_border_width(lv_obj_0, 0, 0);
         lv_obj_set_style_pad_all(lv_obj_0, 0, 0);
 
-        lv_obj_t * lv_arc_0 = lv_arc_create(lv_obj_0);
-        lv_obj_set_width(lv_arc_0, 240);
-        lv_obj_set_height(lv_arc_0, 240);
-        lv_obj_set_align(lv_arc_0, LV_ALIGN_CENTER);
-        lv_arc_set_rotation(lv_arc_0, 270);
-        lv_arc_set_bg_start_angle(lv_arc_0, 0);
-        lv_arc_set_bg_end_angle(lv_arc_0, 360);
-        lv_arc_set_start_angle(lv_arc_0, 144);
-        lv_arc_set_end_angle(lv_arc_0, 360);
-        lv_obj_set_style_arc_width(lv_arc_0, 7, 0);
-        lv_obj_set_style_arc_opa(lv_arc_0, 0, 0);
-        lv_obj_set_style_arc_width(lv_arc_0, 7, LV_PART_INDICATOR);
-        lv_obj_set_style_arc_color(lv_arc_0, arc_color, LV_PART_INDICATOR);
-        lv_obj_set_style_arc_rounded(lv_arc_0, false, LV_PART_INDICATOR);
-        lv_obj_set_style_bg_opa(lv_arc_0, 0, LV_PART_KNOB);
-        lv_obj_set_style_pad_all(lv_arc_0, 0, LV_PART_KNOB);
+        lv_obj_t * timer_arc_indicator = lv_arc_create(lv_obj_0);
+        lv_obj_set_name(timer_arc_indicator, "timer_arc_indicator");
+        lv_obj_set_width(timer_arc_indicator, 240);
+        lv_obj_set_height(timer_arc_indicator, 240);
+        lv_obj_set_align(timer_arc_indicator, LV_ALIGN_CENTER);
+        lv_arc_set_rotation(timer_arc_indicator, 270);
+        lv_arc_set_bg_start_angle(timer_arc_indicator, 0);
+        lv_arc_set_bg_end_angle(timer_arc_indicator, 360);
+        lv_arc_set_start_angle(timer_arc_indicator, 144);
+        lv_arc_set_end_angle(timer_arc_indicator, 360);
+        lv_obj_set_style_arc_width(timer_arc_indicator, 7, 0);
+        lv_obj_set_style_arc_opa(timer_arc_indicator, 0, 0);
+        lv_obj_set_style_arc_width(timer_arc_indicator, 7, LV_PART_INDICATOR);
+        lv_obj_set_style_arc_color(timer_arc_indicator, arc_color, LV_PART_INDICATOR);
+        lv_obj_set_style_arc_rounded(timer_arc_indicator, false, LV_PART_INDICATOR);
+        lv_obj_set_style_bg_opa(timer_arc_indicator, 0, LV_PART_KNOB);
+        lv_obj_set_style_pad_all(timer_arc_indicator, 0, LV_PART_KNOB);
 
         the_root = lv_obj_0;
     }

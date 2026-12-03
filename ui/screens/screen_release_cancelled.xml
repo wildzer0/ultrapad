@@ -1,0 +1,11 @@
+<!-- "Trigger at release", cancelled with the knob (red ring). Named widget: preview_title. -->
+<screen>
+    <view style_bg_color="0x000000" style_bg_opa="255" scrollable="false" style_pad_all="0">
+        <ring ring_color="0xE5484D"/>
+        <lv_label text="NOT SENT" align="center" y="-70" style_text_font="font_12" style_text_color="0x7A7A7A"/>
+        <lv_label name="preview_title" text="K5 - Step Over" align="center" y="-34" width="170" height="40"
+                  long_mode="clip" style_text_font="font_20" style_text_color="0xFFFFFF" style_text_align="center"/>
+        <lv_label text="release the key" align="center" y="22" width="150" style_text_font="font_14"
+                  style_text_color="0x7A7A7A" style_text_align="center"/>
+    </view>
+</screen>

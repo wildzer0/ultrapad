@@ -1,6 +1,7 @@
 list(
   APPEND
   LV_EDITOR_PROJECT_SOURCES
+  ${CMAKE_CURRENT_LIST_DIR}/components/home_overlay_gen.c
   ${CMAKE_CURRENT_LIST_DIR}/components/key_cell_gen.c
   ${CMAKE_CURRENT_LIST_DIR}/components/ring_gen.c
   ${CMAKE_CURRENT_LIST_DIR}/components/ring_thin_gen.c
@@ -14,9 +15,12 @@ list(
   ${CMAKE_CURRENT_LIST_DIR}/macropad_ui_gen.c
   ${CMAKE_CURRENT_LIST_DIR}/macropad_ui.c
   ${CMAKE_CURRENT_LIST_DIR}/screens/screen_home_gen.c
+  ${CMAKE_CURRENT_LIST_DIR}/screens/screen_home_icon_gen.c
+  ${CMAKE_CURRENT_LIST_DIR}/screens/screen_home_name_gen.c
   ${CMAKE_CURRENT_LIST_DIR}/screens/screen_home_timer_gen.c
   ${CMAKE_CURRENT_LIST_DIR}/screens/screen_map_gen.c
   ${CMAKE_CURRENT_LIST_DIR}/screens/screen_menu_gen.c
+  ${CMAKE_CURRENT_LIST_DIR}/screens/screen_release_cancelled_gen.c
   ${CMAKE_CURRENT_LIST_DIR}/screens/screen_release_preview_gen.c
   ${CMAKE_CURRENT_LIST_DIR}/screens/screen_selector_gen.c
   ${CMAKE_CURRENT_LIST_DIR}/screens/screen_settings_gen.c
