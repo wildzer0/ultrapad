@@ -3,13 +3,15 @@
  * @brief Draws a UiSnapshot with LVGL (LCD core only).
  *
  * WHERE TO TOUCH (the "how do I change the look" cheat sheet):
- *  - Colours / fonts / sizes of every screen      -> the constants at the top of screens.cpp
- *  - Layout of a screen                            -> build_<screen>() in screens.cpp
- *  - A new screen                                  -> Screen enum (app/ui_snapshot.h),
- *                                                     a build_ function here, a case in Ui::render
+ *  - Layout, colours, fonts, sizes of every screen -> the LVGL Pro project in ui/ (see ui/README.md); the editor
+ *                                                     writes the *_gen.c files there, never edit them by hand
+ *  - What goes into the named widgets of a screen  -> create_*_screen() in screens.cpp
+ *  - A new screen                                  -> Screen enum (app/ui_snapshot.h), the XML in ui/, a
+ *                                                     create_*_screen() and a case in create_designed_screen(),
+ *                                                     App::dispatch_* (ui/README.md has the whole list)
  *  - Which glyph an icon uses                      -> icons.cpp
- * The UI is "immediate": whenever the snapshot changes, the active screen is rebuilt
- * from it. There is no state in LVGL objects to keep in sync.
+ * The UI is "immediate": whenever the snapshot changes, the active screen is rebuilt from it. There is no state
+ * in LVGL objects to keep in sync.
  */
 #pragma once
 

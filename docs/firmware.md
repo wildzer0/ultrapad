@@ -65,8 +65,8 @@ Il core 1 non tocca mai input, USB né flash. Tutto lo stato dell'interfaccia (q
 | aggiungere un layout di tastiera per il testo | `Layout` e tabelle in `actions/layout.cpp`, nome in `storage/settings.cpp`, test in `test/test_executor.cpp` |
 | aggiungere un comando seriale | `protocol/protocol.cpp`, SPEC.md §7, test in `test/test_protocol.cpp`, poi `tools/macropad.py` (e `proto` in `version.h` se non è retrocompatibile) |
 | aggiungere un'impostazione | `storage/settings.{h,cpp}`, riga in `App::settings_row_text` / `settings_edit`, SPEC.md §4 e §7 |
-| aggiungere o modificare una schermata | `Screen` in `app/ui_snapshot.h`, logica in `App::dispatch_*`, disegno in `ui/screens.cpp` |
-| cambiare colori, font, dimensioni | costanti in cima a `ui/screens.cpp` |
+| aggiungere o modificare una schermata | disegno in LVGL Pro (`ui/`), `Screen` in `app/ui_snapshot.h`, logica in `App::dispatch_*`, dati in `create_*_screen()` di `src/ui/screens.cpp`: passi in `ui/README.md` |
+| cambiare colori, font, dimensioni, posizioni | LVGL Pro Editor (`ui/`); i colori dinamici (profilo, standby, timer) li imposta `src/ui/screens.cpp` |
 | cambiare l'aspetto di un'icona | `ui/icons.cpp` (e `kIconNames` in `storage/profile.h` + schema per aggiungerne) |
 | cambiare i profili predefiniti | file in `profiles/*.json` (vengono incorporati in compilazione) |
 | cambiare VID/PID o il nome USB | `hid/usb_descriptors.c` |

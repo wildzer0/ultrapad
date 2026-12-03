@@ -226,7 +226,7 @@ Personalizzazione dal pad e dalla web app: per profilo nome, icona, colore ed et
 
 ### 6.1 Strumenti
 - **Pico SDK 2.x** (C/C++17), CMake, TinyUSB (incluso nell'SDK)
-- **LVGL 9** per l'interfaccia, con driver GC9A01 via SPI + DMA e buffer parziali (1/10 dello schermo, doppio buffer)
+- **LVGL 9.6** per l'interfaccia, con driver GC9A01 via SPI + DMA e buffer parziali (1/10 dello schermo, doppio buffer). L'aspetto delle schermate si disegna con **LVGL Pro Editor** nel progetto `ui/` (XML + codice C generato, decisione del 2026-12-03): il firmware crea le schermate con le funzioni generate e riempie solo i widget con un `name` (contratto controllato da `tools/check_ui_names.py`); vedi `ui/README.md`
 - **littlefs** in un'area dedicata della flash (es. 512 KB)
 - Parser JSON: **jsmn** (tokenizer in un header, senza allocazioni dinamiche) con un piccolo livello di accesso e un serializzatore minimo scritti nel progetto
 - **Nessuna dipendenza da Arduino**: né il core né `Arduino.h`. C++17 senza eccezioni né RTTI (`-fno-exceptions -fno-rtti`)
@@ -249,7 +249,7 @@ firmware/
     hid/                descrittori USB, invio dei report, trasporto CDC
     storage/            littlefs, profili, impostazioni, parser JSON e validazione (jsmn)
     protocol/           comandi CDC (§7) ed eventi
-    ui/                 core LCD: driver GC9A01, LVGL, schermate, icone
+    ui/                 core LCD: driver GC9A01, LVGL, riempimento delle schermate, icone (il disegno è nel progetto ../ui)
     config.h            pin e costanti (unica posizione)
     version.h           versione del firmware e del protocollo
   test/                 test unitari e simulatore, eseguiti sul PC

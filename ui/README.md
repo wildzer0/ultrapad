@@ -37,7 +37,6 @@ Il firmware crea la schermata con `screen_<nome>_create()` e riempie solo i widg
 - **`icon_slot`** (e `cell_icon_slot`): scatola vuota in cui il firmware disegna l'icona (integrata, bitmap o personalizzata) alla dimensione della scatola. Posizione e dimensione le decidi tu.
 - **Colori dinamici** (profilo, tasto, standby, timer): li imposta il firmware sui widget con nome; quelli scritti nell'XML sono solo esempi.
 - Se un widget con nome manca, il firmware lo salta senza errori (ma `ui_names` fallisce).
-- Per tornare al vecchio disegno (ancora presente): `kDesignedUi = false` in `firmware/src/config.h`.
 
 ## Aggiungere una schermata e collegarla al menu principale
 Esempio: una schermata "Info". Servono quattro cose: il disegno (editor), l'elenco delle schermate, il collegamento nel menu e il disegno con i dati.
@@ -49,10 +48,10 @@ Esempio: una schermata "Info". Servono quattro cose: il disegno (editor), l'elen
    - In `ui_snapshot.h` porta `kMenuItems` da 6 a 7.
    - In `App::dispatch_menu()` (`app.cpp`) l'ordine delle voci è l'ordine dei `case`: l'ultima, **Exit**, è il `default`. Inserisci la voce prima di Exit: `case 5: go(Screen::Info); break;` e Exit resta nel `default`. L'ordine nell'XML deve essere lo stesso.
 4. **Gestione dei gesti** (`app.cpp` e `app.h`): aggiungi `dispatch_info(const GestureEvent&)` e il `case Screen::Info:` nello `switch` di `App::dispatch`. Di norma la pressione lunga (`MenuOpen`) torna al menu con `go(Screen::Menu)`: copia `dispatch_stats`.
-5. **Disegno con i dati** (`firmware/src/ui/screens.cpp`): includi `screens/screen_info_gen.h`, scrivi `create_info_screen(snapshot)` come le altre (`screen_info_create()` + `fit_named`/`set_text` per i widget con nome) e aggiungi `case Screen::Info:` in `create_designed_screen()`. Finché esiste il vecchio disegno, aggiungi anche `case Screen::Info: break;` nello `switch` di `Ui::render()`, altrimenti il compilatore avvisa.
+5. **Disegno con i dati** (`firmware/src/ui/screens.cpp`): includi `screens/screen_info_gen.h`, scrivi `create_info_screen(snapshot)` come le altre (`screen_info_create()` + `fit_named`/`set_text` per i widget con nome) e aggiungi `case Screen::Info:` in `create_designed_screen()`. Il compilatore avvisa se dimentichi il `case`.
 6. **Controlli**: aggiungi la schermata e i suoi nomi a `REQUIRED` in `tools/check_ui_names.py`, e un test di navigazione in `firmware/test/test_app.cpp` (menu → Info → pressione lunga → menu). Poi aggiorna SPEC.md e il manuale (`docs/manual.md`) con la nuova voce.
 
 ## Stato e limiti
-- **Tutte le schermate** sono disegnate dal codice generato dall'editor. Il vecchio codice di `screens.cpp` (`build_*`) resta solo come ripiego (`kDesignedUi`) e verrà tolto dopo la prova su scheda, insieme ai font integrati di LVGL che non servono più.
+- **Tutte le schermate** sono disegnate dal codice generato dall'editor. Il vecchio disegno in `screens.cpp` è stato tolto; restano i font integrati 20, 28 e 40 px di LVGL, che servono per le icone a glifo.
 - Il firmware usa LVGL **9.6.0**, come l'editor.
 - Le icone (glifi LV_SYMBOL e bitmap) non sono incluse: negli esempi sono lettere segnaposto.
