@@ -569,6 +569,7 @@ lv_obj_t* create_standby_screen(const UiSnapshot& snapshot) {
             lv_obj_t* screen = screen_standby_icon_create();
             set_border(screen, "standby_ring", low);
             if (lv_obj_t* slot = named(screen, "icon_slot")) {
+                lv_obj_update_layout(slot);  // the size set in the XML is only known after a layout pass
                 make_icon(slot, snapshot.standby_icon, snapshot.standby_icon_id, low, lv_obj_get_width(slot), 0, 0);
             }
             return screen;
