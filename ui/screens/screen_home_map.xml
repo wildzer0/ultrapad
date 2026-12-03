@@ -1,0 +1,24 @@
+<!-- Home, style "map": the 3x3 pad as on the desk, used directly. Same keys as screen_map (map_key_0 .. map_key_8,
+     key_cell instances: see components/key_cell.xml); the firmware lights a key while it is held and for a moment
+     after (profile colour), shows an armed key (trigger at release) with a border and a cancelled one in red, and
+     the Fn layer in orange while the knob is held. Cells are a bit smaller than on Map so that they stay inside
+     the timer arc. Named widgets: home_ring, map_key_*, map_knob_label (what the knob does / "release: F10" /
+     "not sent"; hidden while a timer runs). home_overlay = dot, TEST, timer, toast (keep it last). -->
+<screen>
+    <view style_bg_color="0x000000" style_bg_opa="255" scrollable="false" style_pad_all="0">
+        <lv_obj name="home_ring" width="240" height="240" align="center" scrollable="false" style_bg_opa="0"
+                style_radius="32767" style_pad_all="0" style_border_width="7" style_border_color="0x4C8DFF"/>
+        <key_cell name="map_key_0" align="center" x="-58" y="-44" width="56" height="42" key_number="1" key_label="Run"/>
+        <key_cell name="map_key_1" align="center" x="0" y="-44" width="56" height="42" key_number="2" key_label="Pause"/>
+        <key_cell name="map_key_2" align="center" x="58" y="-44" width="56" height="42" key_number="3" key_label="Stop"/>
+        <key_cell name="map_key_3" align="center" x="-58" y="0" width="56" height="42" key_number="4" key_label="Over"/>
+        <key_cell name="map_key_4" align="center" x="0" y="0" width="56" height="42" key_number="5" key_label="Into"/>
+        <key_cell name="map_key_5" align="center" x="58" y="0" width="56" height="42" key_number="6" key_label="Out"/>
+        <key_cell name="map_key_6" align="center" x="-58" y="44" width="56" height="42" key_number="7" key_label="Break"/>
+        <key_cell name="map_key_7" align="center" x="0" y="44" width="56" height="42" key_number="8" key_label="Cont."/>
+        <key_cell name="map_key_8" align="center" x="58" y="44" width="56" height="42" key_number="9" key_label="-"/>
+        <lv_label name="map_knob_label" text="knob: Volume" align="center" y="90" width="150" long_mode="clip"
+                  style_text_font="font_12" style_text_color="0x7A7A7A" style_text_align="center"/>
+        <home_overlay/>
+    </view>
+</screen>

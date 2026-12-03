@@ -30,6 +30,7 @@ REQUIRED = {
     "screen_home": HOME_NAMES + ["icon_slot", "home_name", "home_enc_label"],
     "screen_home_name": HOME_NAMES + ["home_name"],
     "screen_home_icon": HOME_NAMES + ["icon_slot"],
+    "screen_home_map": HOME_NAMES + ["map_knob_label"] + INDEXED("map_key_", 9) + CELL_NAMES,
     "screen_release_preview": ["preview_ring", "preview_title", "preview_action"],
     "screen_release_cancelled": ["preview_title"],
     "screen_test": ["test_line1", "test_line2"],
