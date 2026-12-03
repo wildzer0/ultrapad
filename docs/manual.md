@@ -140,6 +140,17 @@ A **combo** makes two keys act as one: press K2 and K3 **together** (within 50 m
 
 With **Run on release (Esegui al rilascio)** (Settings) every key shows what it is about to do while you hold it, and **does it when you let go**. Turn the knob while holding a key to **cancel** (the display shows *Cancelled*). Useful to explore or to avoid accidents. In this mode actions are short pulses, so a key held down does not stay pressed on the computer. Double and triple taps run as pulses without a preview.
 
+### The map as your Home screen
+
+Choose **Map** as the Home screen (on the pad: Menu → Settings → *Home*, or in the web app) and the pad rests on the nine keys instead of the profile's icon. Everything works as on any Home screen, and the map also shows what you are doing:
+
+- A key **lights up** (profile colour) while it is held, and for a moment after you let go, so even a quick tap is seen. The usual name of the action also appears for a moment.
+- **Hold the knob** (without turning it) and the map turns **orange**: that is the **Fn layer**, with each key's Fn action. Press a key to run it. If you keep holding the knob without pressing a key, the menu opens as usual.
+- With **Run on release** a held key shows a **border** (it is armed) and the line under the map says what it will do (*release: F10*). Turn the knob to **cancel**: the key turns **red** and the line says *not sent*. When you let go of an armed key it runs and lights up for a moment.
+- Under the map you see what the knob does (*knob: Volume*). While a timer runs, the time takes its place, and the timer arc runs around the border as usual.
+
+**Menu → Map** is unchanged: a read-only cheat sheet, where pressing keys does nothing.
+
 ### The knob's actions
 
 Select the **knob** on the pad drawing: **Clockwise**, **Counter-clockwise** and **Click** each take an action, run for **every step** of rotation. Typical use: volume, scroll, zoom, brush size, undo/redo. If rotation feels backwards, turn on **Invert knob direction** in the settings.
@@ -269,7 +280,7 @@ Open **Settings (Impostazioni)** from the pad menu in the top right.
 |---|---|
 | **Operating system** | Windows, Mac or Linux: what **PRIMARY** means (Ctrl or Cmd). |
 | **Keyboard layout** | US, Italian Windows or Italian Mac: used when typing **Text**. |
-| **Home screen** | *Icon and name*, *Name only* or *Large icon*. |
+| **Home screen** | *Icon and name*, *Name only*, *Large icon* or *Map*: the nine keys as on the desk, used directly (see below). |
 | **Display rotation** | 0° or 180°, if you mounted the display upside down. |
 | **Display off after** | When the screensaver starts: never, 1, 2, 5, 10 or 30 minutes. |
 | **Knob long press** | How long to hold the knob to open the menu (default 600 ms). |
