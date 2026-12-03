@@ -17,7 +17,8 @@
  * Rules implemented (SPEC.md 3.1):
  *  - encoder click fires on release (< long press), never after a rotation or key press;
  *  - encoder held + rotate  -> profile selector, confirmed on release;
- *  - encoder held >= long press (no rotation, no key) -> menu;
+ *  - encoder held >= long press (no rotation, no key) -> menu (unless set_long_press_opens_menu(false): then it only
+ *    stays held: keys are still Fn, rotation still opens the selector, and the release does nothing);
  *  - encoder held + key Kn  -> the key's "fn" action (stays pressed while Kn is held);
  *  - key with `hold` defined: tap on quick release, hold after kKeyHoldMs;
  *  - key without `hold`: tap fires immediately and stays pressed while the key is held;
@@ -75,6 +76,12 @@ public:
     /** Change the timings at run time (the web app can edit them). */
     void set_timing(const Timing& timing) { timing_ = timing; }
 
+    /**
+     * Whether holding the encoder long enough (no key, no rotation) gives MenuOpen. With false it only stays held, so
+     * the Fn layer can be looked at as long as wanted (the map used as Home); the release then does nothing.
+     */
+    void set_long_press_opens_menu(bool opens_menu) { long_press_opens_menu_ = opens_menu; }
+
     /** Tell the engine whether the active profile defines `hold` for key `i`. */
     void set_key_has_hold(uint8_t key_index, bool has_hold) {
         if (key_index < cfg::kKeyCount) has_hold_[key_index] = has_hold;
@@ -117,7 +124,7 @@ private:
         MultiDown,     ///< down, counting taps (tap2/tap3)
         MultiWait      ///< up, waiting tap_ms for one more tap; key_t_ = deadline
     };
-    enum class EncState : uint8_t { Idle, Pressed, Selector, FnMode, Cancelled };
+    enum class EncState : uint8_t { Idle, Pressed, LongHeld, Selector, FnMode, Cancelled };
 
     static constexpr uint8_t kQueueSize = 32;
 
@@ -143,6 +150,7 @@ private:
     KeyState key_[cfg::kKeyCount]        = {};
     uint32_t key_t_[cfg::kKeyCount]      = {};  // PendingHold: press time; PulseTap: release time
     EncState enc_                        = EncState::Idle;
+    bool     long_press_opens_menu_      = true;
     uint32_t enc_t_                      = 0;
 
     GestureEvent queue_[kQueueSize];

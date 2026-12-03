@@ -88,6 +88,48 @@ static void encoder_long_press_opens_menu_and_no_click() {
     CHECK_EQ(drain(engine, events, 4), 0);  // release after long press does nothing
 }
 
+// With set_long_press_opens_menu(false) (the map used as Home) a long hold only stays held: no menu, the layer can be
+// looked at; a key is still Fn, rotation still opens the selector, and the release does nothing (no click).
+static void long_hold_without_menu_stays_held_for_fn() {
+    GestureEngine engine;
+    engine.set_long_press_opens_menu(false);
+    GestureEvent events[8];
+    engine.encoder_button(true, 0);
+    engine.tick(5000);                      // far past the long press
+    CHECK_EQ(drain(engine, events, 8), 0);  // no MenuOpen
+    engine.key_event(3, true, 5100);
+    CHECK_EQ(drain(engine, events, 8), 1);
+    CHECK(events[0].type == T::KeyPress && events[0].slot == KeySlot::Fn && events[0].index == 3);
+    engine.key_event(3, false, 5200);
+    drain(engine, events, 8);
+    engine.encoder_button(false, 5300);
+    CHECK_EQ(drain(engine, events, 8), 0);  // no click after the Fn key
+}
+
+static void long_hold_without_menu_release_does_nothing_and_rotation_opens_selector() {
+    GestureEngine engine;
+    engine.set_long_press_opens_menu(false);
+    GestureEvent events[8];
+    engine.encoder_button(true, 0);
+    engine.tick(2000);
+    engine.encoder_button(false, 2100);
+    CHECK_EQ(drain(engine, events, 8), 0);  // not a click: it was a long hold
+
+    engine.encoder_button(true, 3000);
+    engine.tick(4000);  // held long, no key
+    engine.encoder_rotate(+1, 4100);
+    CHECK_EQ(drain(engine, events, 8), 2);
+    CHECK(events[0].type == T::SelectorOpen && events[1].type == T::SelectorStep);
+    engine.encoder_button(false, 4200);
+    CHECK_EQ(drain(engine, events, 8), 1);
+    CHECK(events[0].type == T::SelectorConfirm);
+
+    engine.encoder_button(true, 5000);  // a quick click is still a click
+    engine.encoder_button(false, 5100);
+    CHECK_EQ(drain(engine, events, 8), 1);
+    CHECK(events[0].type == T::EncoderTrigger && events[0].enc == EncSlot::Click);
+}
+
 static void press_and_rotate_opens_selector_then_confirms() {
     GestureEngine engine;
     GestureEvent  events[8];
@@ -373,6 +415,8 @@ int main() {
     encoder_rotation_without_button();
     encoder_click_fires_on_release();
     encoder_long_press_opens_menu_and_no_click();
+    long_hold_without_menu_stays_held_for_fn();
+    long_hold_without_menu_release_does_nothing_and_rotation_opens_selector();
     press_and_rotate_opens_selector_then_confirms();
     encoder_plus_key_is_fn_and_cancels_click();
     rotation_in_fn_mode_is_ignored();

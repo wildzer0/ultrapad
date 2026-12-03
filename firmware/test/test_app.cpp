@@ -501,6 +501,53 @@ static void map_as_home_with_release_trigger() {
     CHECK_EQ(sim.snap().map_state[2], kKeyIdle);
 }
 
+// On the map used as Home the long press of the knob does not open the menu: the Fn layer stays as long as it is held,
+// a key then runs its Fn action; the menu opens with press + rotate. Other styles keep the long press for the menu.
+static void map_as_home_long_hold_keeps_the_fn_layer() {
+    Sim sim("vscode-debug", R"(,"home":"map")");
+    sim.app.on_encoder_button(true, sim.now_ms);
+    sim.adv(2000);  // far longer than the long press
+    g_s = sim.snap();
+    CHECK(g_s.screen == Screen::Home);  // no menu
+    CHECK(g_s.map_fn_layer);
+    sim.app.on_key(8, true, sim.now_ms);  // K9: its Fn action
+    sim.adv(60);
+    sim.app.on_key(8, false, sim.now_ms);
+    sim.adv(60);
+    sim.app.on_encoder_button(false, sim.now_ms);
+    sim.adv(60);
+    CHECK(sim.snap().screen == Screen::Home);
+    CHECK(!sim.snap().map_fn_layer);
+
+    Sim quick("vscode-debug", R"(,"home":"map")");  // a quick click is still a click (no menu, no Fn layer)
+    quick.click();
+    CHECK(quick.snap().screen == Screen::Home);
+
+    Sim other;  // the other styles: the long press still opens the menu
+    other.long_press();
+    CHECK(other.snap().screen == Screen::Menu);
+}
+
+static void map_as_home_press_and_rotate_opens_the_menu() {
+    Sim sim("vscode-debug", R"(,"home":"map")");
+    sim.app.on_encoder_button(true, sim.now_ms);
+    sim.adv(100);
+    sim.rotate(+1);
+    CHECK(sim.snap().screen == Screen::Menu);
+    CHECK_EQ(sim.snap().menu_index, 0);
+    sim.app.on_encoder_button(false, sim.now_ms);
+    sim.adv(60);
+    CHECK(sim.snap().screen == Screen::Menu);  // still the menu after the release
+    sim.long_press();                          // the menu works as ever: a long press leaves it
+    CHECK(sim.snap().screen == Screen::Home);
+
+    Sim other;  // the other styles: press + rotate is still the profile selector
+    other.app.on_encoder_button(true, other.now_ms);
+    other.adv(100);
+    other.rotate(+1);
+    CHECK(other.snap().screen == Screen::Selector);
+}
+
 // Holding the knob shows the Fn layer on the map used as Home (not on a quick click); on other styles nothing changes.
 static void map_as_home_shows_the_fn_layer_while_the_knob_is_held() {
     Sim sim("vscode-debug", R"(,"home":"map")");
@@ -1282,6 +1329,8 @@ int main() {
     map_as_home_lights_the_keys();
     map_as_home_with_release_trigger();
     map_as_home_shows_the_fn_layer_while_the_knob_is_held();
+    map_as_home_long_hold_keeps_the_fn_layer();
+    map_as_home_press_and_rotate_opens_the_menu();
     map_marks_the_extra_actions_of_a_key();
     map_note_names_the_gesture_that_ran();
     map_note_with_release_trigger();

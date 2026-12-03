@@ -112,6 +112,7 @@ void App::init(uint32_t now_ms) {
 void App::on_key(uint8_t index, bool down, uint32_t now_ms) {
     last_input_ms_ = now_ms_ = now_ms;
     if (down) timer_.acknowledge();
+    update_gesture_mode();
     HostEvent host_event;
     host_event.kind  = HostEvent::Kind::Key;
     host_event.index = index;
@@ -133,6 +134,7 @@ void App::on_key(uint8_t index, bool down, uint32_t now_ms) {
 void App::on_encoder_rotate(int8_t dir, uint32_t now_ms) {
     last_input_ms_ = now_ms_ = now_ms;
     if (timer_.state() == Timer::State::Finished) timer_.acknowledge();
+    update_gesture_mode();
     HostEvent host_event;
     host_event.kind = HostEvent::Kind::Encoder;
     host_event.dir  = dir;
@@ -147,6 +149,7 @@ void App::on_encoder_button(bool down, uint32_t now_ms) {
     last_input_ms_ = now_ms_ = now_ms;
     if (down && timer_.acknowledge()) ack_click_ = true;
     if (down && exec_.looping()) exec_.stop_macro();  // panic button for a repeating macro: pressing the knob stops it
+    update_gesture_mode();
     enc_down_ = down;
     if (down) enc_down_since_ms_ = now_ms;
     if (!down) map_fn_ = false;
@@ -165,6 +168,7 @@ void App::on_encoder_button(bool down, uint32_t now_ms) {
 void App::tick(uint32_t now_ms) {
     now_ms_ = now_ms;
     exec_.tick(now_ms);
+    update_gesture_mode();
     gestures_.tick(now_ms);
     pump(now_ms);
     apply_pending_switch();
@@ -353,6 +357,12 @@ void App::dispatch_home(const GestureEvent& gesture, uint32_t now_ms) {
             break;
         case GestureEvent::Type::SelectorOpen:
             if (enc_button_profiles_) break;  // press+rotate does nothing in this mode
+            if (map_home()) {                 // the map used as Home: press + rotate opens the menu
+                if (!display_present_) break;
+                snap_.menu_index = 0;
+                go(Screen::Menu);
+                break;
+            }
             fill_selector();
             go(Screen::Selector);
             snap_.sel_menu = false;  // opened with the knob held: released = confirm
@@ -1040,6 +1050,16 @@ void App::make_note(KeySlot slot, bool combo, const Action& action, char* out, s
 void App::set_exec_note(KeySlot slot, bool combo, const Action& action, uint32_t now_ms) {
     make_note(slot, combo, action, exec_note_, sizeof(exec_note_));
     exec_note_until_ = now_ms + cfg::kMapNoteMs;
+}
+
+// The map used as Home (home style "map", and we are on Home). There the long press of the knob must not open the menu:
+// it only holds the Fn layer, so the map can be looked at as long as wanted. The menu opens with press + rotate.
+bool App::map_home() const {
+    return snap_.screen == Screen::Home && settings_.home_style == 3 && !enc_button_profiles_;
+}
+
+void App::update_gesture_mode() {
+    gestures_.set_long_press_opens_menu(!map_home());
 }
 
 // Light a key on the map (home style "map") while it is held; it stays lit a moment after the release.

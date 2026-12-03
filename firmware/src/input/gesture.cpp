@@ -105,6 +105,11 @@ void GestureEngine::tick(uint32_t now_ms) {
         }
     }
     if (enc_ == EncState::Pressed && now_ms - enc_t_ >= timing_.long_press_ms) {
+        if (!long_press_opens_menu_) {
+            enc_ =
+                EncState::LongHeld;  // no click any more, but a key is still Fn and rotation still opens the selector
+            return;
+        }
         GestureEvent gesture;
         gesture.type = GestureEvent::Type::MenuOpen;
         push(gesture);
@@ -130,7 +135,7 @@ void GestureEngine::key_event(uint8_t key_index, bool down, uint32_t now_ms) {
         if (key_[key_index] != KeyState::Idle) return;
         if (enc_ == EncState::Selector) {
             key_[key_index] = KeyState::Ignored;  // keys do nothing while choosing a profile
-        } else if (enc_ == EncState::Pressed || enc_ == EncState::FnMode) {
+        } else if (enc_ == EncState::Pressed || enc_ == EncState::LongHeld || enc_ == EncState::FnMode) {
             enc_            = EncState::FnMode;  // cancels click and long press
             key_[key_index] = KeyState::FnHeld;
             gesture.type    = GestureEvent::Type::KeyPress;
@@ -218,6 +223,7 @@ void GestureEngine::encoder_rotate(int8_t dir, uint32_t now_ms) {
             push(gesture);
             break;
         case EncState::Pressed:
+        case EncState::LongHeld:
             enc_         = EncState::Selector;
             gesture.type = GestureEvent::Type::SelectorOpen;
             push(gesture);
