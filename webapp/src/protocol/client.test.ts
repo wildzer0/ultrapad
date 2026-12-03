@@ -63,6 +63,12 @@ describe('PadClient against MockPad', () => {
     await expect(client.setSettings({ brightness: 1 })).rejects.toMatchObject({ code: 'validation' });
   });
 
+  it('accepts the map as the Home style and refuses unknown ones', async () => {
+    await client.setSettings({ home: 'map' });
+    expect((await client.getSettings()).home).toBe('map');
+    await expect(client.setSettings({ home: 'bogus' as never })).rejects.toMatchObject({ code: 'validation' });
+  });
+
   it('delivers events', async () => {
     const seen: string[] = [];
     client.onEvent = (e) => seen.push(e.evt);

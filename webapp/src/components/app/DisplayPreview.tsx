@@ -35,7 +35,7 @@ export function DisplayPreview() {
       <svg viewBox="0 0 240 240" className="size-36 shrink-0 sm:size-44" role="img" aria-label="Anteprima del display">
         <circle cx="120" cy="120" r="120" fill="#000" />
         <circle cx="120" cy="120" r="116" fill="none" stroke={fnLayer ? '#F2A93B' : color} strokeWidth="7" />
-        {view === 'home' ? (
+        {view === 'home' && style !== 'map' ? (
           <g textAnchor="middle" fill="#fff" fontFamily="system-ui, sans-serif">
             {style !== 'name' && bitmap && (
               <>

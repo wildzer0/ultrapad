@@ -220,7 +220,7 @@ export class MockPad implements Transport {
     if (s.dim_s !== undefined && !inRange(s.dim_s, 0, 3600)) return 'dim_s: 0..3600';
     if (s.off_s !== undefined && !inRange(s.off_s, 0, 7200)) return 'off_s: 0..7200';
     if (s.rotation !== undefined && s.rotation !== 0 && s.rotation !== 180) return 'rotation: 0 or 180';
-    if (s.home !== undefined && !['icon', 'name', 'icon-large'].includes(s.home)) return 'home: icon, name or icon-large';
+    if (s.home !== undefined && !['icon', 'name', 'icon-large', 'map'].includes(s.home)) return 'home: icon, name, icon-large or map';
     if (s.long_press_ms !== undefined && !inRange(s.long_press_ms, 300, 2000)) return 'long_press_ms: 300..2000';
     if (s.hold_ms !== undefined && !inRange(s.hold_ms, 150, 1500)) return 'hold_ms: 150..1500';
     if (s.enc_invert !== undefined && typeof s.enc_invert !== 'boolean') return 'enc_invert: true or false';

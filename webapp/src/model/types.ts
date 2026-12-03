@@ -79,7 +79,7 @@ export interface Settings {
   dim_s: number;
   off_s: number;
   rotation: 0 | 180;
-  home: 'icon' | 'name' | 'icon-large';
+  home: 'icon' | 'name' | 'icon-large' | 'map';
   /** Encoder held this long (no rotation) opens the menu, ms (300..2000). */
   long_press_ms: number;
   /** Key held this long runs its `hold` action, ms (150..1500). */
@@ -130,4 +130,4 @@ export type PadEvent =
   | { evt: 'profile'; id: string };
 
 /** Protocol version this web app speaks (firmware/src/version.h kProto). */
-export const PROTO = 9;
+export const PROTO = 10;

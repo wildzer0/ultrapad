@@ -80,6 +80,7 @@ export function SettingsDialog() {
                   <SelectItem value="icon">Icona e nome</SelectItem>
                   <SelectItem value="name">Solo nome</SelectItem>
                   <SelectItem value="icon-large">Icona grande</SelectItem>
+                  <SelectItem value="map">Mappa dei tasti (si usa direttamente)</SelectItem>
                 </SelectContent>
               </Select>
             </div>
