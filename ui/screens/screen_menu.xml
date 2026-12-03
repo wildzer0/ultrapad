@@ -1,0 +1,18 @@
+<!-- Main menu (kItems in build_menu). Row 2 selected as a sample. -->
+<screen>
+    <view style_bg_color="0x000000" style_bg_opa="255" scrollable="false" style_pad_all="0">
+        <ring ring_color="0x4C8DFF"/>
+        <lv_label text="Profiles" align="center" y="-80" width="170" long_mode="clip"
+                  style_text_font="font_20" style_text_color="0x7A7A7A" style_text_align="center"/>
+        <lv_label text="> Map" align="center" y="-48" width="170" long_mode="clip"
+                  style_text_font="font_20" style_text_color="0x4C8DFF" style_text_align="center"/>
+        <lv_label text="Test" align="center" y="-16" width="170" long_mode="clip"
+                  style_text_font="font_20" style_text_color="0x7A7A7A" style_text_align="center"/>
+        <lv_label text="Timer" align="center" y="16" width="170" long_mode="clip"
+                  style_text_font="font_20" style_text_color="0x7A7A7A" style_text_align="center"/>
+        <lv_label text="Settings" align="center" y="48" width="170" long_mode="clip"
+                  style_text_font="font_20" style_text_color="0x7A7A7A" style_text_align="center"/>
+        <lv_label text="Exit" align="center" y="80" width="170" long_mode="clip"
+                  style_text_font="font_20" style_text_color="0x7A7A7A" style_text_align="center"/>
+    </view>
+</screen>

@@ -1,0 +1,8 @@
+<project name="macropad_ui" lvgl_version="9.6.0">
+    <targets>
+        <target name="pad">
+            <!-- Round GC9A01 module: 240x240 (text stays inside the inscribed ~170x170 square) -->
+            <display width="240" height="240"/>
+        </target>
+    </targets>
+</project>

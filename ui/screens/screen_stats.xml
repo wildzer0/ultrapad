@@ -1,0 +1,14 @@
+<!-- Statistics, text page: title + label/value rows (156 px wide) + page dots. -->
+<screen>
+    <view style_bg_color="0x000000" style_bg_opa="255" scrollable="false" style_pad_all="0">
+        <ring_thin ring_color="0x4C8DFF"/>
+        <lv_label text="Usage" align="center" y="-86" style_text_font="font_20" style_text_color="0x4C8DFF"/>
+        <lv_label text="Presses" align="center" x="-45" y="-48" style_text_font="font_14" style_text_color="0x7A7A7A"/>
+        <lv_label text="1234" align="center" x="55" y="-48" style_text_font="font_14" style_text_color="0xFFFFFF"/>
+        <lv_label text="Today" align="center" x="-45" y="-20" style_text_font="font_14" style_text_color="0x7A7A7A"/>
+        <lv_label text="87" align="center" x="55" y="-20" style_text_font="font_14" style_text_color="0xFFFFFF"/>
+        <lv_obj width="7" height="7" align="center" x="-14" y="96" style_radius="32767" style_bg_color="0x1C1C1C" style_bg_opa="255" style_border_width="0"/>
+        <lv_obj width="7" height="7" align="center" x="0" y="96" style_radius="32767" style_bg_color="0x4C8DFF" style_bg_opa="255" style_border_width="0"/>
+        <lv_obj width="7" height="7" align="center" x="14" y="96" style_radius="32767" style_bg_color="0x1C1C1C" style_bg_opa="255" style_border_width="0"/>
+    </view>
+</screen>

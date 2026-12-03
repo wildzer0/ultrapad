@@ -1,0 +1,6 @@
+<!-- Standby logo: very dark on purpose (the backlight cannot be switched off). -->
+<screen>
+    <view style_bg_color="0x000000" style_bg_opa="255" scrollable="false" style_pad_all="0">
+        <lv_label text="UltraPad" align="center" y="62" style_text_font="font_14" style_text_color="0x14263F"/>
+    </view>
+</screen>

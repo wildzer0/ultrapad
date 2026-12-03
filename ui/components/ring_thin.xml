@@ -1,0 +1,9 @@
+<!-- Thin ring (3 px) used by Map and Statistics, where the content reaches the edge. -->
+<component>
+    <api>
+        <prop name="ring_color" type="color" default="0x4C8DFF"/>
+    </api>
+    <view extends="lv_obj" width="240" height="240" align="center" scrollable="false"
+          style_bg_opa="0" style_radius="32767" style_pad_all="0"
+          style_border_width="3" style_border_color="{ring_color}" style_border_opa="255"/>
+</component>

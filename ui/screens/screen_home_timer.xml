@@ -1,0 +1,11 @@
+<!-- Home with a running timer: arc over the ring + time below. -->
+<screen>
+    <view style_bg_color="0x000000" style_bg_opa="255" scrollable="false" style_pad_all="0">
+        <ring ring_color="0x1C1C1C"/>
+        <timer_arc arc_color="0x4C8DFF"/>
+        <lv_label text="K" align="center" y="-28" style_text_font="font_40" style_text_color="0x4C8DFF"/>
+        <lv_label text="Debug" align="center" y="24" width="170" long_mode="clip"
+                  style_text_font="font_28" style_text_color="0xFFFFFF" style_text_align="center"/>
+        <lv_label text="12:34" align="center" y="90" style_text_font="font_20" style_text_color="0x4C8DFF"/>
+    </view>
+</screen>

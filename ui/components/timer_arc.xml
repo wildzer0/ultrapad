@@ -1,0 +1,17 @@
+<!-- Timer arc along the border: what is left stays anchored at 12 o'clock, the other end moves clockwise.
+     LVGL angles start at 3 o'clock: rotation 270 puts 0 at 12 o'clock (as in make_timer_arc() in screens.cpp).
+     The indicator runs from (elapsed fraction * 360) to 360. Sample: 60% left -> start 144. -->
+<component>
+    <api>
+        <prop name="arc_color" type="color" default="0x4C8DFF"/>
+    </api>
+    <view extends="lv_obj" width="240" height="240" align="center" scrollable="false"
+          style_bg_opa="0" style_border_width="0" style_pad_all="0">
+        <lv_arc width="240" height="240" align="center"
+                rotation="270" bg_start_angle="0" bg_end_angle="360" start_angle="144" end_angle="360"
+                style_arc_width="7" style_arc_opa="0"
+                style_arc_width-indicator="7" style_arc_color-indicator="{arc_color}"
+                style_arc_rounded-indicator="false"
+                style_bg_opa-knob="0" style_pad_all-knob="0"/>
+    </view>
+</component>

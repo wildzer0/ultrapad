@@ -1,0 +1,29 @@
+<globals>
+    <!-- Palette: mirrors the kColor* constants at the top of firmware/src/ui/screens.cpp -->
+    <consts>
+        <color name="color_bg"   value="0x000000"/>
+        <color name="color_text" value="0xFFFFFF"/>
+        <color name="color_dim"  value="0x7A7A7A"/>
+        <color name="color_cell" value="0x1C1C1C"/>
+        <color name="color_ok"   value="0x2EB67D"/>
+        <color name="color_warn" value="0xF2A93B"/>
+        <color name="color_bad"  value="0xE5484D"/>
+        <!-- Sample profile colour (at runtime it comes from the active profile) -->
+        <color name="color_profile" value="0x4C8DFF"/>
+    </consts>
+
+    <fonts>
+        <bin name="font_10" src_path="fonts/Montserrat-Medium.ttf" size="10" range="0x20-0x7F" bpp="4" as_file="false"/>
+        <bin name="font_12" src_path="fonts/Montserrat-Medium.ttf" size="12" range="0x20-0x7F" bpp="4" as_file="false"/>
+        <bin name="font_14" src_path="fonts/Montserrat-Medium.ttf" size="14" range="0x20-0x7F" bpp="4" as_file="false"/>
+        <bin name="font_20" src_path="fonts/Montserrat-Medium.ttf" size="20" range="0x20-0x7F" bpp="4" as_file="false"/>
+        <bin name="font_28" src_path="fonts/Montserrat-Medium.ttf" size="28" range="0x20-0x7F" bpp="4" as_file="false"/>
+        <bin name="font_40" src_path="fonts/Montserrat-Medium.ttf" size="40" range="0x20-0x7F" bpp="4" as_file="false"/>
+    </fonts>
+
+    <styles>
+        <style name="style_screen" bg_color="0x000000" bg_opa="255" pad_all="0" border_width="0"/>
+        <style name="style_label" text_color="0xFFFFFF" text_align="center"/>
+        <style name="style_label_dim" text_color="0x7A7A7A" text_align="center"/>
+    </styles>
+</globals>

@@ -1,0 +1,26 @@
+list(
+  APPEND
+  LV_EDITOR_PROJECT_SOURCES
+  ${CMAKE_CURRENT_LIST_DIR}/components/key_cell_gen.c
+  ${CMAKE_CURRENT_LIST_DIR}/components/ring_gen.c
+  ${CMAKE_CURRENT_LIST_DIR}/components/ring_thin_gen.c
+  ${CMAKE_CURRENT_LIST_DIR}/components/timer_arc_gen.c
+  ${CMAKE_CURRENT_LIST_DIR}/fonts/font_10_data.c
+  ${CMAKE_CURRENT_LIST_DIR}/fonts/font_12_data.c
+  ${CMAKE_CURRENT_LIST_DIR}/fonts/font_14_data.c
+  ${CMAKE_CURRENT_LIST_DIR}/fonts/font_20_data.c
+  ${CMAKE_CURRENT_LIST_DIR}/fonts/font_28_data.c
+  ${CMAKE_CURRENT_LIST_DIR}/fonts/font_40_data.c
+  ${CMAKE_CURRENT_LIST_DIR}/macropad_ui_gen.c
+  ${CMAKE_CURRENT_LIST_DIR}/macropad_ui.c
+  ${CMAKE_CURRENT_LIST_DIR}/screens/screen_home_gen.c
+  ${CMAKE_CURRENT_LIST_DIR}/screens/screen_home_timer_gen.c
+  ${CMAKE_CURRENT_LIST_DIR}/screens/screen_map_gen.c
+  ${CMAKE_CURRENT_LIST_DIR}/screens/screen_menu_gen.c
+  ${CMAKE_CURRENT_LIST_DIR}/screens/screen_release_preview_gen.c
+  ${CMAKE_CURRENT_LIST_DIR}/screens/screen_selector_gen.c
+  ${CMAKE_CURRENT_LIST_DIR}/screens/screen_settings_gen.c
+  ${CMAKE_CURRENT_LIST_DIR}/screens/screen_standby_gen.c
+  ${CMAKE_CURRENT_LIST_DIR}/screens/screen_stats_gen.c
+  ${CMAKE_CURRENT_LIST_DIR}/screens/screen_test_gen.c
+  ${CMAKE_CURRENT_LIST_DIR}/screens/screen_timer_gen.c)

@@ -1,0 +1,10 @@
+<!-- Test: what a key or the knob WOULD do. -->
+<screen>
+    <view style_bg_color="0x000000" style_bg_opa="255" scrollable="false" style_pad_all="0">
+        <ring ring_color="0xF2A93B"/>
+        <lv_label text="K5 - Step Over" align="center" y="-40" width="184" long_mode="clip"
+                  style_text_font="font_20" style_text_color="0xFFFFFF" style_text_align="center"/>
+        <lv_label text="F10" align="center" y="22" width="184" style_text_font="font_28" style_text_color="0xF2A93B"/>
+        <lv_label text="hold knob: exit" align="center" y="94" width="150" style_text_font="font_10" style_text_color="0x7A7A7A" style_text_align="center"/>
+    </view>
+</screen>

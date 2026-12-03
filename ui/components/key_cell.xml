@@ -1,0 +1,15 @@
+<!-- One key of the 3x3 Map: number (top-left) and label. -->
+<component>
+    <api>
+        <prop name="key_number" type="string" default="1"/>
+        <prop name="key_label" type="string" default="-"/>
+        <prop name="cell_color" type="color" default="0x1C1C1C"/>
+    </api>
+    <view extends="lv_obj" width="60" height="46" scrollable="false" style_radius="9" style_pad_all="0"
+          style_border_width="0" style_bg_opa="255" style_bg_color="{cell_color}">
+        <lv_label text="{key_number}" align="center" x="-21" y="-14"
+                  style_text_font="font_10" style_text_color="0x5A5A5A"/>
+        <lv_label text="{key_label}" align="center" x="0" y="5" width="58" long_mode="clip"
+                  style_text_font="font_14" style_text_color="0xFFFFFF" style_text_align="center"/>
+    </view>
+</component>
