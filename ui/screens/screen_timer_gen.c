@@ -50,41 +50,49 @@ lv_obj_t * screen_timer_create(void)
 
         timer_arc_create(lv_obj_0, lv_color_hex(0x4C8DFF));
 
-        lv_obj_t * lv_label_0 = lv_label_create(lv_obj_0);
-        lv_label_set_text(lv_label_0, "Pomodoro");
-        lv_obj_set_align(lv_label_0, LV_ALIGN_CENTER);
-        lv_obj_set_y(lv_label_0, -64);
-        lv_obj_set_width(lv_label_0, 150);
-        lv_obj_set_style_text_font(lv_label_0, font_20, 0);
-        lv_obj_set_style_text_color(lv_label_0, lv_color_hex(0x4C8DFF), 0);
-        lv_obj_set_style_text_align(lv_label_0, LV_TEXT_ALIGN_CENTER, 0);
+        lv_obj_t * timer_caption = lv_label_create(lv_obj_0);
+        lv_obj_set_name(timer_caption, "timer_caption");
+        lv_label_set_text(timer_caption, "Pomodoro");
+        lv_obj_set_align(timer_caption, LV_ALIGN_CENTER);
+        lv_obj_set_y(timer_caption, -64);
+        lv_obj_set_width(timer_caption, 150);
+        lv_label_set_long_mode(timer_caption, LV_LABEL_LONG_MODE_CLIP);
+        lv_obj_set_style_text_font(timer_caption, font_20, 0);
+        lv_obj_set_style_text_color(timer_caption, lv_color_hex(0x4C8DFF), 0);
+        lv_obj_set_style_text_align(timer_caption, LV_TEXT_ALIGN_CENTER, 0);
 
-        lv_obj_t * lv_label_1 = lv_label_create(lv_obj_0);
-        lv_label_set_text(lv_label_1, "25:00");
-        lv_obj_set_align(lv_label_1, LV_ALIGN_CENTER);
-        lv_obj_set_y(lv_label_1, -8);
-        lv_obj_set_width(lv_label_1, 190);
-        lv_obj_set_style_text_font(lv_label_1, font_40, 0);
-        lv_obj_set_style_text_color(lv_label_1, lv_color_hex(0xFFFFFF), 0);
-        lv_obj_set_style_text_align(lv_label_1, LV_TEXT_ALIGN_CENTER, 0);
+        lv_obj_t * timer_time = lv_label_create(lv_obj_0);
+        lv_obj_set_name(timer_time, "timer_time");
+        lv_label_set_text(timer_time, "25:00");
+        lv_obj_set_align(timer_time, LV_ALIGN_CENTER);
+        lv_obj_set_y(timer_time, -8);
+        lv_obj_set_width(timer_time, 190);
+        lv_label_set_long_mode(timer_time, LV_LABEL_LONG_MODE_CLIP);
+        lv_obj_set_style_text_font(timer_time, font_40, 0);
+        lv_obj_set_style_text_color(timer_time, lv_color_hex(0xFFFFFF), 0);
+        lv_obj_set_style_text_align(timer_time, LV_TEXT_ALIGN_CENTER, 0);
 
-        lv_obj_t * lv_label_2 = lv_label_create(lv_obj_0);
-        lv_label_set_text(lv_label_2, "click: pause   turn: home");
-        lv_obj_set_align(lv_label_2, LV_ALIGN_CENTER);
-        lv_obj_set_y(lv_label_2, 54);
-        lv_obj_set_width(lv_label_2, 170);
-        lv_obj_set_style_text_font(lv_label_2, font_12, 0);
-        lv_obj_set_style_text_color(lv_label_2, lv_color_hex(0x7A7A7A), 0);
-        lv_obj_set_style_text_align(lv_label_2, LV_TEXT_ALIGN_CENTER, 0);
+        lv_obj_t * timer_hint1 = lv_label_create(lv_obj_0);
+        lv_obj_set_name(timer_hint1, "timer_hint1");
+        lv_label_set_text(timer_hint1, "click: pause   turn: home");
+        lv_obj_set_align(timer_hint1, LV_ALIGN_CENTER);
+        lv_obj_set_y(timer_hint1, 54);
+        lv_obj_set_width(timer_hint1, 170);
+        lv_label_set_long_mode(timer_hint1, LV_LABEL_LONG_MODE_CLIP);
+        lv_obj_set_style_text_font(timer_hint1, font_12, 0);
+        lv_obj_set_style_text_color(timer_hint1, lv_color_hex(0x7A7A7A), 0);
+        lv_obj_set_style_text_align(timer_hint1, LV_TEXT_ALIGN_CENTER, 0);
 
-        lv_obj_t * lv_label_3 = lv_label_create(lv_obj_0);
-        lv_label_set_text(lv_label_3, "hold: cancel");
-        lv_obj_set_align(lv_label_3, LV_ALIGN_CENTER);
-        lv_obj_set_y(lv_label_3, 74);
-        lv_obj_set_width(lv_label_3, 170);
-        lv_obj_set_style_text_font(lv_label_3, font_12, 0);
-        lv_obj_set_style_text_color(lv_label_3, lv_color_hex(0x7A7A7A), 0);
-        lv_obj_set_style_text_align(lv_label_3, LV_TEXT_ALIGN_CENTER, 0);
+        lv_obj_t * timer_hint2 = lv_label_create(lv_obj_0);
+        lv_obj_set_name(timer_hint2, "timer_hint2");
+        lv_label_set_text(timer_hint2, "hold: cancel");
+        lv_obj_set_align(timer_hint2, LV_ALIGN_CENTER);
+        lv_obj_set_y(timer_hint2, 74);
+        lv_obj_set_width(timer_hint2, 170);
+        lv_label_set_long_mode(timer_hint2, LV_LABEL_LONG_MODE_CLIP);
+        lv_obj_set_style_text_font(timer_hint2, font_12, 0);
+        lv_obj_set_style_text_color(timer_hint2, lv_color_hex(0x7A7A7A), 0);
+        lv_obj_set_style_text_align(timer_hint2, LV_TEXT_ALIGN_CENTER, 0);
 
         the_root = lv_obj_0;
     }

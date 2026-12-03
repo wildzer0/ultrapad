@@ -1,14 +1,17 @@
-<!-- Statistics, text page: title + label/value rows (156 px wide) + page dots. -->
+<!-- Statistics, text pages (Time, Usage): stats_title, up to 5 rows stats_row_0 .. stats_row_4 (the firmware hides the
+     empty ones), 3 page dots stats_dot_0..2 (the current one in the profile colour), stats_ring: profile colour. -->
 <screen>
     <view style_bg_color="0x000000" style_bg_opa="255" scrollable="false" style_pad_all="0">
-        <ring_thin ring_color="0x4C8DFF"/>
-        <lv_label text="Usage" align="center" y="-86" style_text_font="font_20" style_text_color="0x4C8DFF"/>
-        <lv_label text="Presses" align="center" x="-45" y="-48" style_text_font="font_14" style_text_color="0x7A7A7A"/>
-        <lv_label text="1234" align="center" x="55" y="-48" style_text_font="font_14" style_text_color="0xFFFFFF"/>
-        <lv_label text="Today" align="center" x="-45" y="-20" style_text_font="font_14" style_text_color="0x7A7A7A"/>
-        <lv_label text="87" align="center" x="55" y="-20" style_text_font="font_14" style_text_color="0xFFFFFF"/>
-        <lv_obj width="7" height="7" align="center" x="-14" y="96" style_radius="32767" style_bg_color="0x1C1C1C" style_bg_opa="255" style_border_width="0"/>
-        <lv_obj width="7" height="7" align="center" x="0" y="96" style_radius="32767" style_bg_color="0x4C8DFF" style_bg_opa="255" style_border_width="0"/>
-        <lv_obj width="7" height="7" align="center" x="14" y="96" style_radius="32767" style_bg_color="0x1C1C1C" style_bg_opa="255" style_border_width="0"/>
+        <lv_obj name="stats_ring" width="240" height="240" align="center" scrollable="false" style_bg_opa="0"
+                style_radius="32767" style_pad_all="0" style_border_width="3" style_border_color="0x4C8DFF"/>
+        <lv_label name="stats_title" text="Usage" align="center" y="-86" style_text_font="font_20" style_text_color="0x4C8DFF"/>
+        <stats_row name="stats_row_0" align="center" y="-48" label_text="Presses" value_text="1234"/>
+        <stats_row name="stats_row_1" align="center" y="-20" label_text="Today" value_text="87"/>
+        <stats_row name="stats_row_2" align="center" y="8" label_text="Longest" value_text="5 h"/>
+        <stats_row name="stats_row_3" align="center" y="36" label_text="" value_text=""/>
+        <stats_row name="stats_row_4" align="center" y="64" label_text="" value_text=""/>
+        <lv_obj name="stats_dot_0" width="7" height="7" align="center" x="-14" y="96" scrollable="false" style_radius="32767" style_border_width="0" style_bg_opa="255" style_bg_color="0x1C1C1C"/>
+        <lv_obj name="stats_dot_1" width="7" height="7" align="center" x="0" y="96" scrollable="false" style_radius="32767" style_border_width="0" style_bg_opa="255" style_bg_color="0x4C8DFF"/>
+        <lv_obj name="stats_dot_2" width="7" height="7" align="center" x="14" y="96" scrollable="false" style_radius="32767" style_border_width="0" style_bg_opa="255" style_bg_color="0x1C1C1C"/>
     </view>
 </screen>

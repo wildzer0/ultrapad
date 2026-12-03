@@ -1,9 +1,9 @@
 /**
- * @file screen_home_timer_gen.h
+ * @file heat_cell_gen.h
  */
 
-#ifndef LVGL_PRO_SCREEN_HOME_TIMER_GEN_H
-#define LVGL_PRO_SCREEN_HOME_TIMER_GEN_H
+#ifndef LVGL_PRO_HEAT_CELL_GEN_H
+#define LVGL_PRO_HEAT_CELL_GEN_H
 
 #ifdef __cplusplus
 extern "C" {
@@ -35,9 +35,7 @@ extern "C" {
  * GLOBAL PROTOTYPES
  **********************/
 
-
-
-lv_obj_t * screen_home_timer_create(void);
+lv_obj_t * heat_cell_create(lv_obj_t * parent, const char * heat_text, lv_color_t heat_color);
 
 /**********************
  *      MACROS
@@ -47,4 +45,4 @@ lv_obj_t * screen_home_timer_create(void);
 } /*extern "C"*/
 #endif
 
-#endif /*LVGL_PRO_SCREEN_HOME_TIMER_GEN_H*/
+#endif /*LVGL_PRO_HEAT_CELL_GEN_H*/

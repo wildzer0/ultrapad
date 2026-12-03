@@ -1,4 +1,9 @@
-<!-- One key of the 3x3 Map: number (top-left) and label. -->
+<!-- One key of the 3x3 Map. The firmware fills it by NAME (it looks inside the cell):
+       cell_number       key number (colour set by the firmware)
+       cell_label        label when the key has no icon: biggest of 14/12/10 that fits width x height, wraps
+       cell_icon_slot    where the firmware draws the key icon (when it has one), at the size of this box
+       cell_label_small  one-line label under the icon (12/10)
+     The cell colour (cell_color) is set by the firmware too: key colour, or orange on the Fn layer. -->
 <component>
     <api>
         <prop name="key_number" type="string" default="1"/>
@@ -7,9 +12,13 @@
     </api>
     <view extends="lv_obj" width="60" height="46" scrollable="false" style_radius="9" style_pad_all="0"
           style_border_width="0" style_bg_opa="255" style_bg_color="{cell_color}">
-        <lv_label text="{key_number}" align="center" x="-21" y="-14"
+        <lv_label name="cell_number" text="{key_number}" align="center" x="-21" y="-14"
                   style_text_font="font_10" style_text_color="0x5A5A5A"/>
-        <lv_label text="{key_label}" align="center" x="0" y="5" width="58" long_mode="clip"
-                  style_text_font="font_14" style_text_color="0xFFFFFF" style_text_align="center"/>
+        <lv_label name="cell_label" text="{key_label}" align="center" y="5" width="58" height="32"
+                  long_mode="clip" style_text_font="font_14" style_text_color="0xFFFFFF" style_text_align="center"/>
+        <lv_obj name="cell_icon_slot" width="22" height="22" align="center" y="-5" scrollable="false"
+                style_bg_opa="0" style_border_width="0" style_pad_all="0" hidden="true"/>
+        <lv_label name="cell_label_small" text="" align="center" y="15" width="58" height="14" long_mode="clip"
+                  style_text_font="font_12" style_text_color="0xFFFFFF" style_text_align="center" hidden="true"/>
     </view>
 </component>

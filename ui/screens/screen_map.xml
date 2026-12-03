@@ -1,18 +1,20 @@
-<!-- Map: the 3x3 pad as on the desk (60x46 cells, 3 px gap). Fn layer: cell_color 0xF2A93B, text 0x000000. -->
+<!-- Map: the 3x3 pad as on the desk. map_key_0 .. map_key_8 are key_cell instances (row by row); you can move
+     them. Filled by the firmware: map_ring (profile colour), the cells (see components/key_cell.xml), map_knob_label. -->
 <screen>
     <view style_bg_color="0x000000" style_bg_opa="255" scrollable="false" style_pad_all="0">
-        <ring_thin ring_color="0x4C8DFF"/>
+        <lv_obj name="map_ring" width="240" height="240" align="center" scrollable="false" style_bg_opa="0"
+                style_radius="32767" style_pad_all="0" style_border_width="3" style_border_color="0x4C8DFF"/>
         <lv_label text="MAP" align="center" y="-90" style_text_font="font_12" style_text_color="0x7A7A7A"/>
-        <key_cell align="center" x="-63" y="-49" key_number="1" key_label="Run"/>
-        <key_cell align="center" x="0" y="-49" key_number="2" key_label="Pause"/>
-        <key_cell align="center" x="63" y="-49" key_number="3" key_label="Stop"/>
-        <key_cell align="center" x="-63" y="0" key_number="4" key_label="Over"/>
-        <key_cell align="center" x="0" y="0" key_number="5" key_label="Into"/>
-        <key_cell align="center" x="63" y="0" key_number="6" key_label="Out"/>
-        <key_cell align="center" x="-63" y="49" key_number="7" key_label="Break"/>
-        <key_cell align="center" x="0" y="49" key_number="8" key_label="Cont."/>
-        <key_cell align="center" x="63" y="49" key_number="9" key_label="-"/>
-        <lv_label text="knob: Volume" align="center" y="85" width="150" style_text_font="font_12" style_text_color="0x7A7A7A" style_text_align="center"/>
-        <lv_label text="hold: Fn   click: back" align="center" y="99" width="150" style_text_font="font_10" style_text_color="0x7A7A7A" style_text_align="center"/>
+        <key_cell name="map_key_0" align="center" x="-63" y="-49" key_number="1" key_label="Run"/>
+        <key_cell name="map_key_1" align="center" x="0" y="-49" key_number="2" key_label="Pause"/>
+        <key_cell name="map_key_2" align="center" x="63" y="-49" key_number="3" key_label="Stop"/>
+        <key_cell name="map_key_3" align="center" x="-63" y="0" key_number="4" key_label="Over"/>
+        <key_cell name="map_key_4" align="center" x="0" y="0" key_number="5" key_label="Into"/>
+        <key_cell name="map_key_5" align="center" x="63" y="0" key_number="6" key_label="Out"/>
+        <key_cell name="map_key_6" align="center" x="-63" y="49" key_number="7" key_label="Break"/>
+        <key_cell name="map_key_7" align="center" x="0" y="49" key_number="8" key_label="Cont."/>
+        <key_cell name="map_key_8" align="center" x="63" y="49" key_number="9" key_label="-"/>
+        <lv_label name="map_knob_label" text="knob: Volume" align="center" y="85" width="150" long_mode="clip" style_text_font="font_12" style_text_color="0x7A7A7A" style_text_align="center"/>
+        <lv_label text="hold: Fn   click: back" align="center" y="99" width="150" long_mode="clip" style_text_font="font_10" style_text_color="0x7A7A7A" style_text_align="center"/>
     </view>
 </screen>

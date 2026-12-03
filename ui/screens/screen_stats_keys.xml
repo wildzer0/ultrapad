@@ -1,0 +1,21 @@
+<!-- Statistics, last page: heat map of the 9 keys. heat_cell_0 .. heat_cell_8 (row by row), stats_title, the page dots
+     stats_dot_0..2 and stats_ring as in screen_stats. -->
+<screen>
+    <view style_bg_color="0x000000" style_bg_opa="255" scrollable="false" style_pad_all="0">
+        <lv_obj name="stats_ring" width="240" height="240" align="center" scrollable="false" style_bg_opa="0"
+                style_radius="32767" style_pad_all="0" style_border_width="3" style_border_color="0x4C8DFF"/>
+        <lv_label name="stats_title" text="Keys" align="center" y="-86" style_text_font="font_20" style_text_color="0x4C8DFF"/>
+        <heat_cell name="heat_cell_0" align="center" x="-56" y="-42" heat_text="0"/>
+        <heat_cell name="heat_cell_1" align="center" x="0" y="-42" heat_text="12"/>
+        <heat_cell name="heat_cell_2" align="center" x="56" y="-42" heat_text="40"/>
+        <heat_cell name="heat_cell_3" align="center" x="-56" y="-2" heat_text="66"/>
+        <heat_cell name="heat_cell_4" align="center" x="0" y="-2" heat_text="100"/>
+        <heat_cell name="heat_cell_5" align="center" x="56" y="-2" heat_text="23"/>
+        <heat_cell name="heat_cell_6" align="center" x="-56" y="38" heat_text="5"/>
+        <heat_cell name="heat_cell_7" align="center" x="0" y="38" heat_text="0"/>
+        <heat_cell name="heat_cell_8" align="center" x="56" y="38" heat_text="81"/>
+        <lv_obj name="stats_dot_0" width="7" height="7" align="center" x="-14" y="96" scrollable="false" style_radius="32767" style_border_width="0" style_bg_opa="255" style_bg_color="0x1C1C1C"/>
+        <lv_obj name="stats_dot_1" width="7" height="7" align="center" x="0" y="96" scrollable="false" style_radius="32767" style_border_width="0" style_bg_opa="255" style_bg_color="0x4C8DFF"/>
+        <lv_obj name="stats_dot_2" width="7" height="7" align="center" x="14" y="96" scrollable="false" style_radius="32767" style_border_width="0" style_bg_opa="255" style_bg_color="0x1C1C1C"/>
+    </view>
+</screen>

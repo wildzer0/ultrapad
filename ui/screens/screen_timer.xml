@@ -1,11 +1,12 @@
-<!-- Timer: big clock inside the ring that empties. -->
+<!-- Timer: big clock inside the ring that empties. Named widgets, filled by the firmware:
+       timer_caption, timer_time, timer_hint1, timer_hint2 (empty = hidden), timer_arc_indicator (inside timer_arc) -->
 <screen>
     <view style_bg_color="0x000000" style_bg_opa="255" scrollable="false" style_pad_all="0">
         <ring ring_color="0x1C1C1C"/>
         <timer_arc arc_color="0x4C8DFF"/>
-        <lv_label text="Pomodoro" align="center" y="-64" width="150" style_text_font="font_20" style_text_color="0x4C8DFF" style_text_align="center"/>
-        <lv_label text="25:00" align="center" y="-8" width="190" style_text_font="font_40" style_text_color="0xFFFFFF" style_text_align="center"/>
-        <lv_label text="click: pause   turn: home" align="center" y="54" width="170" style_text_font="font_12" style_text_color="0x7A7A7A" style_text_align="center"/>
-        <lv_label text="hold: cancel" align="center" y="74" width="170" style_text_font="font_12" style_text_color="0x7A7A7A" style_text_align="center"/>
+        <lv_label name="timer_caption" text="Pomodoro" align="center" y="-64" width="150" long_mode="clip" style_text_font="font_20" style_text_color="0x4C8DFF" style_text_align="center"/>
+        <lv_label name="timer_time" text="25:00" align="center" y="-8" width="190" long_mode="clip" style_text_font="font_40" style_text_color="0xFFFFFF" style_text_align="center"/>
+        <lv_label name="timer_hint1" text="click: pause   turn: home" align="center" y="54" width="170" long_mode="clip" style_text_font="font_12" style_text_color="0x7A7A7A" style_text_align="center"/>
+        <lv_label name="timer_hint2" text="hold: cancel" align="center" y="74" width="170" long_mode="clip" style_text_font="font_12" style_text_color="0x7A7A7A" style_text_align="center"/>
     </view>
 </screen>

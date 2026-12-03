@@ -149,15 +149,17 @@ void macropad_ui_init_gen(const char * asset_path);
  **********************/
 
 /*Include all the widgets, components and screens of this library*/
+#include "components/heat_cell_gen.h"
 #include "components/home_overlay_gen.h"
 #include "components/key_cell_gen.h"
 #include "components/ring_gen.h"
 #include "components/ring_thin_gen.h"
+#include "components/stats_row_gen.h"
 #include "components/timer_arc_gen.h"
 #include "screens/screen_home_gen.h"
 #include "screens/screen_home_icon_gen.h"
 #include "screens/screen_home_name_gen.h"
-#include "screens/screen_home_timer_gen.h"
+#include "screens/screen_map_fn_gen.h"
 #include "screens/screen_map_gen.h"
 #include "screens/screen_menu_gen.h"
 #include "screens/screen_release_cancelled_gen.h"
@@ -168,6 +170,7 @@ void macropad_ui_init_gen(const char * asset_path);
 #include "screens/screen_standby_icon_gen.h"
 #include "screens/screen_standby_text_gen.h"
 #include "screens/screen_stats_gen.h"
+#include "screens/screen_stats_keys_gen.h"
 #include "screens/screen_test_gen.h"
 #include "screens/screen_test_idle_gen.h"
 #include "screens/screen_timer_gen.h"

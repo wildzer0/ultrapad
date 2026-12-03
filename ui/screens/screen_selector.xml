@@ -1,15 +1,19 @@
-<!-- Profile selector: icons on a circle (radius 90), selected profile in the middle. -->
+<!-- Profile selector. Named widgets, filled by the firmware:
+       selector_ring   border colour = colour of the selected profile
+       selector_orbit  the profiles' icons are placed on a circle inside this box (radius = half of its width - 30);
+                       the selected one is bigger and white
+       icon_slot       the selected profile's icon (size of the box)
+       selector_name   its name (20/14/12)
+       selector_hint   "click: select   hold: back" (only when opened from the menu) -->
 <screen>
     <view style_bg_color="0x000000" style_bg_opa="255" scrollable="false" style_pad_all="0">
-        <ring ring_color="0x4C8DFF"/>
-        <lv_label text="A" align="center" x="0" y="-90" style_text_font="font_28" style_text_color="0xFFFFFF"/>
-        <lv_label text="B" align="center" x="78" y="-45" style_text_font="font_20" style_text_color="0xF2A93B"/>
-        <lv_label text="C" align="center" x="78" y="45" style_text_font="font_20" style_text_color="0x2EB67D"/>
-        <lv_label text="D" align="center" x="0" y="90" style_text_font="font_20" style_text_color="0xE5484D"/>
-        <lv_label text="E" align="center" x="-78" y="45" style_text_font="font_20" style_text_color="0x4C8DFF"/>
-        <lv_label text="F" align="center" x="-78" y="-45" style_text_font="font_20" style_text_color="0x7A7A7A"/>
-        <lv_label text="K" align="center" y="-14" style_text_font="font_40" style_text_color="0x4C8DFF"/>
-        <lv_label text="Debug" align="center" y="34" width="130" long_mode="clip"
-                  style_text_font="font_20" style_text_color="0xFFFFFF" style_text_align="center"/>
+        <lv_obj name="selector_ring" width="240" height="240" align="center" scrollable="false" style_bg_opa="0"
+                style_radius="32767" style_pad_all="0" style_border_width="7" style_border_color="0x4C8DFF"/>
+        <lv_obj name="selector_orbit" width="240" height="240" align="center" scrollable="false"
+                style_bg_opa="0" style_border_width="0" style_pad_all="0"/>
+        <lv_obj name="icon_slot" width="40" height="40" align="center" y="-14" scrollable="false"
+                style_bg_opa="0" style_border_width="0" style_pad_all="0"/>
+        <lv_label name="selector_name" text="Debug" align="center" y="34" width="130" height="40" long_mode="clip" style_text_font="font_20" style_text_color="0xFFFFFF" style_text_align="center"/>
+        <lv_label name="selector_hint" text="click: select   hold: back" align="center" y="13" width="150" long_mode="clip" style_text_font="font_10" style_text_color="0x7A7A7A" style_text_align="center"/>
     </view>
 </screen>
