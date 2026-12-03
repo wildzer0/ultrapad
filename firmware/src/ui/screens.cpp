@@ -12,6 +12,11 @@
 
 #include "lvgl.h"
 #include "macropad_ui.h"
+#include "screens/screen_home_gen.h"
+#include "screens/screen_home_icon_gen.h"
+#include "screens/screen_home_name_gen.h"
+#include "screens/screen_release_cancelled_gen.h"
+#include "screens/screen_release_preview_gen.h"
 #include "screens/screen_standby_gen.h"
 #include "screens/screen_standby_icon_gen.h"
 #include "screens/screen_standby_text_gen.h"
@@ -548,6 +553,81 @@ void set_border(lv_obj_t* screen, const char* name, uint32_t rgb) {
     if (lv_obj_t* widget = named(screen, name)) lv_obj_set_style_border_color(widget, C(rgb), 0);
 }
 
+void set_hidden(lv_obj_t* screen, const char* name, bool hidden) {
+    if (lv_obj_t* widget = named(screen, name)) lv_obj_set_hidden(widget, hidden);
+}
+
+void set_text_color(lv_obj_t* screen, const char* name, uint32_t rgb) {
+    if (lv_obj_t* widget = named(screen, name)) lv_obj_set_style_text_color(widget, C(rgb), 0);
+}
+
+// Draw the icon in the box `icon_slot` (an empty widget the designer placed): at the size of the box.
+void fill_icon_slot(lv_obj_t* screen, uint8_t icon, const char* custom_id, uint32_t color) {
+    lv_obj_t* slot = named(screen, "icon_slot");
+    if (!slot) return;
+    lv_obj_update_layout(slot);  // the size set in the XML is only known after a layout pass
+    make_icon(slot, icon, custom_id, color, lv_obj_get_width(slot), 0, 0);
+}
+
+// "Trigger at release": while a key is held the display says what it will do (or that it was cancelled).
+lv_obj_t* create_preview_screen(const UiSnapshot& snapshot) {
+    const bool             cancelled     = snapshot.preview == 2;
+    const lv_font_t* const title_fonts[] = {font_28, font_20, font_14};
+    lv_obj_t*              screen = cancelled ? screen_release_cancelled_create() : screen_release_preview_create();
+    fit_named(screen, "preview_title", snapshot.preview_line1, title_fonts, 3);
+    if (!cancelled) {
+        const lv_font_t* const action_fonts[] = {font_28, font_20, font_14, font_12};
+        set_border(screen, "preview_ring", snapshot.color);
+        set_text_color(screen, "preview_action", snapshot.color);
+        fit_named(screen, "preview_action", snapshot.preview_line2, action_fonts, 4);
+    }
+    return screen;
+}
+
+// Home: the profile (ring, icon, name, knob label) and, over it, what is going on: connection, test mode, timer, toast.
+lv_obj_t* create_home_screen(const UiSnapshot& snapshot, bool toast) {
+    if (snapshot.preview) return create_preview_screen(snapshot);
+    lv_obj_t*  screen = snapshot.home_style == 1   ? screen_home_name_create()
+                        : snapshot.home_style == 2 ? screen_home_icon_create()
+                                                   : screen_home_create();
+    const bool timer  = snapshot.timer_state != 0;
+    set_border(screen, "home_ring", timer ? kColorCell : snapshot.color);  // the timer arc draws over it
+    set_hidden(screen, "home_dot", !snapshot.connected);
+    set_hidden(screen, "home_test", !snapshot.remote_test);
+
+    // Timer: the arc is used up clockwise from 12 o'clock (what is left stays anchored there), time below.
+    const uint32_t timer_rgb = timer_color(snapshot);
+    uint16_t       fraction  = snapshot.timer_state == 3 ? 1000 : snapshot.timer_fraction;
+    if (fraction > 1000) fraction = 1000;
+    if (lv_obj_t* arc = named(screen, "timer_arc_indicator")) {
+        lv_obj_set_hidden(arc, !timer || fraction == 0);  // a zero-length arc would be drawn as a full one
+        lv_arc_set_angles(arc, static_cast<int32_t>((1000 - fraction) * 360 / 1000), 360);
+        lv_obj_set_style_arc_color(arc, C(timer_rgb), LV_PART_INDICATOR);
+    }
+    set_hidden(screen, "home_timer_time", !timer);
+    if (lv_obj_t* time = named(screen, "home_timer_time")) {
+        lv_label_set_text(time, snapshot.timer_time);
+        lv_obj_set_style_text_color(time, C(snapshot.timer_state == 2 ? kColorDim : timer_rgb), 0);
+    }
+
+    const lv_font_t* const name_fonts[] = {font_28, font_20, font_14, font_12};
+    fit_named(screen, "home_name", snapshot.name, name_fonts, 4);
+    fill_icon_slot(screen, snapshot.icon, snapshot.icon_id, snapshot.color);
+    if (lv_obj_t* label = named(screen, "home_enc_label")) {
+        lv_label_set_text(label, snapshot.enc_label);
+        lv_obj_set_hidden(label, snapshot.enc_label[0] == '\0');
+    }
+
+    const bool show_toast = toast && snapshot.toast[0];
+    set_hidden(screen, "home_toast", !show_toast);
+    if (show_toast) {
+        set_bg(screen, "home_toast", snapshot.color);
+        const lv_font_t* const toast_fonts[] = {font_20, font_14, font_12};
+        fit_named(screen, "home_toast_text", snapshot.toast, toast_fonts, 3, false);
+    }
+    return screen;
+}
+
 lv_obj_t* create_test_screen(const UiSnapshot& snapshot) {
     if (!snapshot.test_line1[0]) return screen_test_idle_create();
     lv_obj_t*              screen         = screen_test_create();
@@ -568,10 +648,7 @@ lv_obj_t* create_standby_screen(const UiSnapshot& snapshot) {
         case 1: {
             lv_obj_t* screen = screen_standby_icon_create();
             set_border(screen, "standby_ring", low);
-            if (lv_obj_t* slot = named(screen, "icon_slot")) {
-                lv_obj_update_layout(slot);  // the size set in the XML is only known after a layout pass
-                make_icon(slot, snapshot.standby_icon, snapshot.standby_icon_id, low, lv_obj_get_width(slot), 0, 0);
-            }
+            fill_icon_slot(screen, snapshot.standby_icon, snapshot.standby_icon_id, low);
             return screen;
         }
         case 2: {
@@ -602,10 +679,11 @@ lv_obj_t* create_standby_screen(const UiSnapshot& snapshot) {
 }
 
 // The designed screen for `snapshot`, or nullptr when it is drawn by the old code below (not migrated yet, blank).
-lv_obj_t* create_designed_screen(const UiSnapshot& snapshot) {
+lv_obj_t* create_designed_screen(const UiSnapshot& snapshot, bool toast) {
     if (!cfg::kDesignedUi) return nullptr;
     if (cfg::kStandbyLogo && snapshot.power == Power::Off) return create_standby_screen(snapshot);
     switch (snapshot.screen) {
+        case Screen::Home: return create_home_screen(snapshot, toast);
         case Screen::Test: return create_test_screen(snapshot);
         default: return nullptr;
     }
@@ -630,7 +708,7 @@ void Ui::render(const UiSnapshot& snapshot) {
         designed_ = nullptr;
     }
     icons_begin_frame();
-    if (lv_obj_t* designed = create_designed_screen(snapshot)) {
+    if (lv_obj_t* designed = create_designed_screen(snapshot, toast_visible_)) {
         lv_screen_load(designed);
         designed_ = designed;
         return;

@@ -14,7 +14,14 @@ import re
 import sys
 
 # screen (XML file name, no extension) -> names of the widgets the firmware fills in
+HOME_NAMES = ["home_ring", "home_dot", "home_test", "timer_arc_indicator", "home_timer_time", "home_toast",
+              "home_toast_text"]
 REQUIRED = {
+    "screen_home": HOME_NAMES + ["icon_slot", "home_name", "home_enc_label"],
+    "screen_home_name": HOME_NAMES + ["home_name"],
+    "screen_home_icon": HOME_NAMES + ["icon_slot"],
+    "screen_release_preview": ["preview_ring", "preview_title", "preview_action"],
+    "screen_release_cancelled": ["preview_title"],
     "screen_test": ["test_line1", "test_line2"],
     "screen_test_idle": [],
     "screen_standby": ["standby_ring", "standby_text"] + [f"standby_key_{index}" for index in range(9)],
@@ -36,7 +43,9 @@ def main() -> int:
         if not c_path.exists():
             errors.append(f"{c_path.relative_to(root)}: missing (open the project in LVGL Pro and Generate)")
             continue
-        xml, generated = xml_path.read_text(), c_path.read_text()
+        # A name may also come from a component used by the screen (e.g. home_overlay): look in all of them.
+        xml = xml_path.read_text() + "".join(p.read_text() for p in (ui / "components").glob("*.xml"))
+        generated = c_path.read_text() + "".join(p.read_text() for p in (ui / "components").glob("*_gen.c"))
         if f"{screen}_create" not in generated:
             errors.append(f"{c_path.relative_to(root)}: no {screen}_create()")
         for name in names:
@@ -48,7 +57,7 @@ def main() -> int:
     # Names used by the firmware must be declared above.
     declared = {name for names in REQUIRED.values() for name in names}
     code = screens_cpp.read_text()
-    used = set(re.findall(r'(?:named|fit_named|set_bg|set_border)\(\s*\w+,\s*"(\w+)"', code))
+    used = set(re.findall(r'(?:named|fit_named|set_bg|set_border|set_hidden|set_text_color)\(\s*\w+,\s*"(\w+)"', code))
     for prefix in re.findall(r'snprintf\(\s*name,\s*sizeof\(name\),\s*"(\w+?)%d"', code):
         used |= {f"{prefix}{index}" for index in range(9)}
     for name in sorted(used - declared):
