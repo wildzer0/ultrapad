@@ -147,7 +147,9 @@ Choose **Map** as the Home screen (on the pad: Menu → Settings → *Home*, or 
 - A key **lights up** (profile colour) while it is held, and for a moment after you let go, so even a quick tap is seen. The usual name of the action also appears for a moment.
 - **Hold the knob** (without turning it) and the map turns **orange**: that is the **Fn layer**, with each key's Fn action. Press a key to run it. If you keep holding the knob without pressing a key, the menu opens as usual.
 - With **Run on release** a held key shows a **border** (it is armed) and the line under the map says what it will do (*F10*, cut with "..." if it is too long). Turn the knob to **cancel**: the key turns **red** and the line says *not sent*. When you let go of an armed key it runs and lights up for a moment.
-- Under the map you see what the knob does (*knob: Volume*). While a timer runs, the time takes its place, and the timer arc runs around the border as usual.
+- Small marks in the corner of a key tell you it has **other actions**: **H** a Hold action, **2** a double tap, **3** a triple tap, **+** a combo with another key (they also show on **Menu → Map**).
+- The line under the map names the **gesture** and what it runs: *x2 F10*, *hold Pause*, *x3 …*, *combo …* (a plain tap has no prefix). It stays for a moment after the action has run; with **Run on release** it follows the key while you hold it (first the tap, then the hold).
+- When nothing is happening, the line under the map says what the knob does (*knob: Volume*). While a timer runs, the time takes its place, and the timer arc runs around the border as usual.
 
 **Menu → Map** is unchanged: a read-only cheat sheet, where pressing keys does nothing.
 
