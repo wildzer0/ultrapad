@@ -458,6 +458,69 @@ static void release_trigger_with_hold_action() {
     CHECK_EQ(sim.sink.presses(), 1u);
 }
 
+// The map used as Home (home style "map"): keys work as on any Home, a held key lights up and stays lit a moment.
+static void map_as_home_lights_the_keys() {
+    Sim sim("vscode-debug", R"(,"home":"map")");
+    CHECK_EQ(sim.snap().home_style, 3);
+    CHECK(sim.snap().screen == Screen::Home);
+    CHECK(std::strcmp(sim.snap().map_labels[0], "Continue") == 0);  // the map data is filled on Home too
+    CHECK_EQ(sim.snap().map_state[2], kKeyIdle);
+    sim.app.on_key(2, true, sim.now_ms);  // K3 "Into" = F11
+    sim.adv(20);
+    g_s = sim.snap();
+    CHECK_EQ(g_s.map_state[2], kKeyLit);
+    CHECK_EQ(g_s.map_state[0], kKeyIdle);
+    CHECK_EQ(sim.sink.presses(), 1u);  // it is the normal Home: the key runs
+    sim.app.on_key(2, false, sim.now_ms);
+    sim.adv(100);
+    CHECK_EQ(sim.snap().map_state[2], kKeyLit);  // still lit just after the release: a tap must be visible
+    sim.adv(300);
+    CHECK_EQ(sim.snap().map_state[2], kKeyIdle);
+}
+
+// With "trigger at release" a held key is only armed (nothing sent); the knob cancels it; the release runs it.
+static void map_as_home_with_release_trigger() {
+    Sim sim("vscode-debug", R"(,"home":"map","release_trigger":true)");
+    sim.app.on_key(2, true, sim.now_ms);
+    sim.adv(100);
+    CHECK_EQ(sim.snap().map_state[2], kKeyArmed);
+    CHECK_EQ(sim.sink.presses(), 0u);
+    sim.rotate(+1);
+    CHECK_EQ(sim.snap().map_state[2], kKeyCancelled);
+    sim.app.on_key(2, false, sim.now_ms);
+    sim.adv(500);
+    CHECK_EQ(sim.snap().map_state[2], kKeyIdle);
+    CHECK_EQ(sim.sink.presses(), 0u);  // cancelled: nothing was sent
+    sim.app.on_key(2, true, sim.now_ms);
+    sim.adv(100);
+    sim.app.on_key(2, false, sim.now_ms);
+    sim.adv(60);
+    CHECK_EQ(sim.sink.presses(), 1u);            // not cancelled: sent at release...
+    CHECK_EQ(sim.snap().map_state[2], kKeyLit);  // ...and lit for a moment
+    sim.adv(400);
+    CHECK_EQ(sim.snap().map_state[2], kKeyIdle);
+}
+
+// Holding the knob shows the Fn layer on the map used as Home (not on a quick click); on other styles nothing changes.
+static void map_as_home_shows_the_fn_layer_while_the_knob_is_held() {
+    Sim sim("vscode-debug", R"(,"home":"map")");
+    sim.app.on_encoder_button(true, sim.now_ms);
+    sim.adv(100);
+    CHECK(!sim.snap().map_fn_layer);  // a click is not enough
+    sim.adv(200);
+    g_s = sim.snap();
+    CHECK(g_s.map_fn_layer);
+    CHECK(std::strcmp(g_s.map_fn_labels[8], "Next prof") == 0);
+    sim.app.on_encoder_button(false, sim.now_ms);
+    sim.adv(10);
+    CHECK(!sim.snap().map_fn_layer);
+
+    Sim other;  // home style "icon": the map data is not even filled
+    other.app.on_encoder_button(true, other.now_ms);
+    other.adv(300);
+    CHECK(!other.snap().map_fn_layer);
+}
+
 // Switching the setting off while a key is held drops the preview.
 static void release_trigger_off_sends_on_press() {
     Sim sim;  // default: off
@@ -1163,6 +1226,9 @@ int main() {
     release_trigger_can_be_cancelled_with_the_knob();
     release_trigger_with_hold_action();
     release_trigger_off_sends_on_press();
+    map_as_home_lights_the_keys();
+    map_as_home_with_release_trigger();
+    map_as_home_shows_the_fn_layer_while_the_knob_is_held();
     other_screens_return_home_after_the_timeout();
     statistics_screen_counts_and_pages();
     statistics_are_saved_rarely();

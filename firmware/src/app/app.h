@@ -166,6 +166,7 @@ private:
     void          count_key(uint8_t key);
     bool          any_armed() const;
     void          refresh_snapshot();
+    void          light_key(uint8_t key, uint32_t now_ms);
     void          publish();
 
     Storage&          fs_;
@@ -194,10 +195,14 @@ private:
     uint32_t last_input_ms_        = 0;
     uint32_t settings_dirty_since_ = 0;
     bool     map_fn_               = false;  ///< Map screen: knob held long enough to show the Fn layer
-    bool     booted_               = false;  ///< set at the end of init(): profile switches count from then on
-    uint32_t boot_ms_              = 0;
-    uint32_t stats_second_ms_      = 0;  ///< time of the last whole second added to the powered time
-    uint32_t stats_saved_ms_       = 0;
+    // The map used as Home: keys that are held or have just run stay lit for a moment
+    bool     key_down_[cfg::kKeyCount]      = {};
+    uint32_t key_lit_until_[cfg::kKeyCount] = {};
+    uint32_t enc_down_since_ms_             = 0;      ///< when the knob went down (the Fn layer shows after kFnShowMs)
+    bool     booted_                        = false;  ///< set at the end of init(): profile switches count from then on
+    uint32_t boot_ms_                       = 0;
+    uint32_t stats_second_ms_               = 0;  ///< time of the last whole second added to the powered time
+    uint32_t stats_saved_ms_                = 0;
 
     struct ArmedKey {
         bool    armed       = false;  ///< pressed, waiting for the release

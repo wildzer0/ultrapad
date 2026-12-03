@@ -20,7 +20,7 @@ const char* layout_name(Layout layout) {
     return layout == Layout::ItWin ? "it-win" : layout == Layout::ItMac ? "it-mac" : "us";
 }
 const char* home_name(uint8_t home_style) {
-    return home_style == 1 ? "name" : home_style == 2 ? "icon-large" : "icon";
+    return home_style == 1 ? "name" : home_style == 2 ? "icon-large" : home_style == 3 ? "map" : "icon";
 }
 
 const char* const kStandbyNames[] = {"logo", "icon", "text", "blank"};
@@ -193,8 +193,10 @@ bool settings_apply_json(Settings* settings, const char* json, size_t len, bool 
             updated.home_style = 1;
         else if (view.str_equals(token, "icon-large"))
             updated.home_style = 2;
+        else if (view.str_equals(token, "map"))
+            updated.home_style = 3;
         else
-            return set_err(err, err_cap, "home: icon, name or icon-large");
+            return set_err(err, err_cap, "home: icon, name, icon-large or map");
     }
     if ((token = view.find(0, "long_press_ms")) >= 0) {
         if (!view.get_int(token, &num) || num < 300 || num > 2000)

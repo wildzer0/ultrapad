@@ -19,6 +19,8 @@
 enum class Screen : uint8_t { Home, Selector, Menu, Map, Test, Settings, Stats, Timer };
 enum class Power : uint8_t { Active, Dim, Off };
 
+enum KeyState : uint8_t { kKeyIdle, kKeyLit, kKeyArmed, kKeyCancelled };
+
 constexpr uint8_t kMenuItems    = 6;   ///< Profiles, Map, Test, Timer, Settings, Exit
 constexpr uint8_t kSettingsRows = 12;  ///< most rows the settings screen can have, see App::SettingsItem
 constexpr uint8_t kStatsPages   = 3;   ///< Time, Usage, Keys (heat map)
@@ -70,6 +72,9 @@ struct UiSnapshot {
                                                              kIconNone, kIconNone, kIconNone, kIconNone};
     char     map_icon_ids[cfg::kKeyCount][kIconIdMax + 1] = {};
     uint32_t map_colors[cfg::kKeyCount]                   = {};
+    // What each key is doing, for the map used as Home: kKeyIdle, kKeyLit (pressed or just run), kKeyArmed (held, runs
+    // at release), kKeyCancelled (held, the knob was turned: nothing will be sent)
+    uint8_t map_state[cfg::kKeyCount] = {};
 
     // Test screen: two lines, e.g. "K5 - Step Over" / "F10"
     char test_line1[40] = {};

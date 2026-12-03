@@ -61,6 +61,11 @@ constexpr bool kLcdEnabled = true;  // new module fitted (2026-11-30); set false
  */
 constexpr bool kStandbyLogo = !kLcdHasBacklightPin;
 
+/// The map used as Home (home style "map"): how long a key stays lit after it is pressed / run (a tap is shorter than
+/// a display frame), and how long the knob must be held before the map shows the Fn layer (a click must not flicker).
+constexpr uint32_t kKeyLitMs = 250;
+constexpr uint32_t kFnShowMs = 250;
+
 /**
  * SPI clock of the display. The GC9A01 accepts 40+ MHz, but hand-soldered flying wires do not:
  * corrupted pixels (coloured vertical lines) show up. Start low; raise it step by step.

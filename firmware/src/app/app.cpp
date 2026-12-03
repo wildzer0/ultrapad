@@ -148,6 +148,7 @@ void App::on_encoder_button(bool down, uint32_t now_ms) {
     if (down && timer_.acknowledge()) ack_click_ = true;
     if (down && exec_.looping()) exec_.stop_macro();  // panic button for a repeating macro: pressing the knob stops it
     enc_down_ = down;
+    if (down) enc_down_since_ms_ = now_ms;
     if (!down) map_fn_ = false;
     HostEvent host_event;
     host_event.kind = HostEvent::Kind::EncoderButton;
@@ -242,6 +243,10 @@ const Action& App::enc_action(EncSlot slot) const {
 void App::dispatch(const GestureEvent& gesture, uint32_t now_ms) {
     // A key release always reaches the executor, whatever the screen: nothing may stay stuck.
     if (gesture.type == GestureEvent::Type::KeyRelease) {
+        if (gesture.index < cfg::kKeyCount && key_down_[gesture.index]) {  // lit until a moment after the release
+            key_down_[gesture.index]      = false;
+            key_lit_until_[gesture.index] = now_ms + cfg::kKeyLitMs;
+        }
         exec_.release(gesture.index);
         finish_key(gesture.index, now_ms);  // trigger-at-release: fires the armed action, if any
     } else if (gesture.type == GestureEvent::Type::ComboRelease) {
@@ -283,6 +288,7 @@ void App::dispatch_home(const GestureEvent& gesture, uint32_t now_ms) {
                 arm_key(gesture.index, gesture.slot);
                 break;
             }
+            light_key(gesture.index, now_ms);
             count_key(gesture.index);
             if (active_.keys[gesture.index].label[0]) show_toast(active_.keys[gesture.index].label);
             if (remote_test_) break;
@@ -307,6 +313,8 @@ void App::dispatch_home(const GestureEvent& gesture, uint32_t now_ms) {
                 arm_combo(gesture.index);
                 break;
             }
+            light_key(combo.key_a, now_ms);
+            light_key(combo.key_b, now_ms);
             count_key(combo.key_a);
             count_key(combo.key_b);
             if (!remote_test_) exec_.press(combo.key_a, combo.action, now_ms);
@@ -803,6 +811,7 @@ void App::settings_row_text(uint8_t row, char* out, size_t cap) const {
             std::snprintf(out, cap, "Home  %s",
                           settings.home_style == 1   ? "name"
                           : settings.home_style == 2 ? "big"
+                          : settings.home_style == 3 ? "map"
                                                      : "icon");
             break;
         case SettingsItem::HomeTimeout:
@@ -840,7 +849,7 @@ void App::settings_edit(uint8_t row, int8_t dir) {
         case SettingsItem::Dim: settings.dim_s = step_value(kDimSteps, settings.dim_s, dir); break;
         case SettingsItem::Off: settings.off_s = step_value(kOffSteps, settings.off_s, dir); break;
         case SettingsItem::Rotation: settings.rotation = settings.rotation == 0 ? 180 : 0; break;
-        case SettingsItem::Home: settings.home_style = static_cast<uint8_t>((settings.home_style + 3 + dir) % 3); break;
+        case SettingsItem::Home: settings.home_style = static_cast<uint8_t>((settings.home_style + 4 + dir) % 4); break;
         case SettingsItem::HomeTimeout:
             settings.home_timeout_s = step_value(kHomeTimeoutSteps, settings.home_timeout_s, dir);
             break;
@@ -952,6 +961,8 @@ void App::finish_key(uint8_t key, uint32_t now_ms) {
     const uint8_t partner   = was_combo ? active_.combos[armed_[key].combo_index].key_b : key;
     armed_[key]             = ArmedKey();
     if (fire && action.type != ActionType::None) {
+        key_lit_until_[key] = now_ms + cfg::kKeyLitMs;  // the map lights the key that has just run
+        if (was_combo) key_lit_until_[partner] = now_ms + cfg::kKeyLitMs;
         count_key(key);
         if (was_combo) count_key(partner);
         if (!was_combo && active_.keys[key].label[0]) show_toast(active_.keys[key].label);
@@ -1009,6 +1020,13 @@ void App::refresh_preview() {
     }
 }
 
+// Light a key on the map (home style "map") while it is held; it stays lit a moment after the release.
+void App::light_key(uint8_t key, uint32_t now_ms) {
+    if (key >= cfg::kKeyCount) return;
+    key_down_[key]      = true;
+    key_lit_until_[key] = now_ms + cfg::kKeyLitMs;
+}
+
 // A toast is shown when toast_seq changes, so the same text twice in a row still re-appears.
 void App::show_toast(const char* text) {
     copy_str(snap_.toast, sizeof(snap_.toast), text);
@@ -1040,8 +1058,11 @@ void App::refresh_snapshot() {
         copy_str(snap_.standby_icon_id, sizeof(snap_.standby_icon_id), settings_.standby_icon_id);
     }
     copy_str(snap_.enc_label, sizeof(snap_.enc_label), active_.encoder.label);
-    if (snap_.screen == Screen::Map) {
-        snap_.map_fn_layer = map_fn_ && enc_down_;
+    const bool map_as_home = snap_.screen == Screen::Home && settings_.home_style == 3;
+    if (snap_.screen == Screen::Map || map_as_home) {
+        // The Map screen shows the Fn layer after the long press; the map used as Home while the knob is held.
+        snap_.map_fn_layer =
+            map_as_home ? enc_down_ && reached(now_ms_, enc_down_since_ms_ + cfg::kFnShowMs) : map_fn_ && enc_down_;
         for (uint8_t key_index = 0; key_index < cfg::kKeyCount; ++key_index) {
             copy_str(snap_.map_labels[key_index], sizeof(snap_.map_labels[key_index]), active_.keys[key_index].label);
             snap_.map_icons[key_index] = active_.keys[key_index].icon;
@@ -1051,6 +1072,12 @@ void App::refresh_snapshot() {
                 active_.keys[key_index].has_color ? 0xFF000000u | active_.keys[key_index].color : 0u;
             fn_label(active_.keys[key_index].fn, active_, snap_.map_fn_labels[key_index],
                      sizeof(snap_.map_fn_labels[key_index]));
+            uint8_t state = kKeyIdle;
+            if (armed_[key_index].armed)
+                state = armed_[key_index].cancelled ? kKeyCancelled : kKeyArmed;
+            else if (key_down_[key_index] || static_cast<int32_t>(key_lit_until_[key_index] - now_ms_) > 0)
+                state = kKeyLit;
+            snap_.map_state[key_index] = map_as_home ? state : static_cast<uint8_t>(kKeyIdle);
         }
     }
     if (snap_.screen == Screen::Stats) fill_stats_page();
