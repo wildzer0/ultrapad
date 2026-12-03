@@ -16,7 +16,17 @@ import sys
 # screen (XML file name, no extension) -> names of the widgets the firmware fills in
 HOME_NAMES = ["home_ring", "home_dot", "home_test", "timer_arc_indicator", "home_timer_time", "home_toast",
               "home_toast_text"]
+CELL_NAMES = ["cell_number", "cell_label", "cell_icon_slot", "cell_label_small"]  # inside components/key_cell.xml
+INDEXED = lambda prefix, count: [f"{prefix}{index}" for index in range(count)]  # noqa: E731
 REQUIRED = {
+    "screen_selector": ["selector_ring", "selector_orbit", "icon_slot", "selector_name", "selector_hint"],
+    "screen_menu": ["menu_ring"] + INDEXED("menu_item_", 6),
+    "screen_settings": ["settings_ring"] + INDEXED("settings_row_", 5),
+    "screen_map": ["map_ring", "map_knob_label"] + INDEXED("map_key_", 9) + CELL_NAMES,
+    "screen_map_fn": ["map_knob_label"] + INDEXED("map_key_", 9) + CELL_NAMES,
+    "screen_stats": ["stats_ring", "stats_title", "row_label", "row_value"] + INDEXED("stats_row_", 5) + INDEXED("stats_dot_", 3),
+    "screen_stats_keys": ["stats_ring", "stats_title", "heat_label"] + INDEXED("heat_cell_", 9) + INDEXED("stats_dot_", 3),
+    "screen_timer": ["timer_caption", "timer_time", "timer_hint1", "timer_hint2", "timer_arc_indicator"],
     "screen_home": HOME_NAMES + ["icon_slot", "home_name", "home_enc_label"],
     "screen_home_name": HOME_NAMES + ["home_name"],
     "screen_home_icon": HOME_NAMES + ["icon_slot"],
@@ -54,12 +64,24 @@ def main() -> int:
             elif f'"{name}"' not in generated:
                 errors.append(f"{c_path.relative_to(root)}: \"{name}\" not in the generated code (Generate again)")
 
+    # The XML must have one row per menu entry / stats row / page, as many as the firmware counts.
+    header = (root / "firmware/src/app/ui_snapshot.h").read_text()
+    for constant, prefix in (("kMenuItems", "menu_item_"), ("kStatsRows", "stats_row_"), ("kStatsPages", "stats_dot_")):
+        match = re.search(rf"{constant}\s*=\s*(\d+)", header)
+        count = int(match.group(1)) if match else 0
+        required = set(REQUIRED["screen_menu" if prefix == "menu_item_" else "screen_stats"])
+        missing = [f"{prefix}{index}" for index in range(count) if f"{prefix}{index}" not in required]
+        if missing:
+            errors.append(f"{constant} = {count} in ui_snapshot.h: add {', '.join(missing)} to the XML and to REQUIRED")
+
     # Names used by the firmware must be declared above.
     declared = {name for names in REQUIRED.values() for name in names}
     code = screens_cpp.read_text()
     used = set(re.findall(r'(?:named|fit_named|set_bg|set_border|set_hidden|set_text_color)\(\s*\w+,\s*"(\w+)"', code))
     for prefix in re.findall(r'snprintf\(\s*name,\s*sizeof\(name\),\s*"(\w+?)%d"', code):
-        used |= {f"{prefix}{index}" for index in range(9)}
+        used |= {f"{prefix}0"}
+    for prefix in re.findall(r'named_indexed\(\s*\w+,\s*"(\w+?)%d"', code):
+        used |= {f"{prefix}0"}
     for name in sorted(used - declared):
         errors.append(f"screens.cpp uses the widget name \"{name}\", not declared in REQUIRED")
 

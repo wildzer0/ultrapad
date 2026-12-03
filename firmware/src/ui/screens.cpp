@@ -14,14 +14,22 @@
 #include "macropad_ui.h"
 #include "screens/screen_home_gen.h"
 #include "screens/screen_home_icon_gen.h"
+#include "screens/screen_map_fn_gen.h"
+#include "screens/screen_map_gen.h"
+#include "screens/screen_menu_gen.h"
 #include "screens/screen_home_name_gen.h"
 #include "screens/screen_release_cancelled_gen.h"
 #include "screens/screen_release_preview_gen.h"
+#include "screens/screen_selector_gen.h"
+#include "screens/screen_settings_gen.h"
 #include "screens/screen_standby_gen.h"
 #include "screens/screen_standby_icon_gen.h"
 #include "screens/screen_standby_text_gen.h"
+#include "screens/screen_stats_gen.h"
+#include "screens/screen_stats_keys_gen.h"
 #include "screens/screen_test_gen.h"
 #include "screens/screen_test_idle_gen.h"
+#include "screens/screen_timer_gen.h"
 #include "ui/icon_bitmaps.h"
 #include "ui/icons.h"
 
@@ -561,12 +569,33 @@ void set_text_color(lv_obj_t* screen, const char* name, uint32_t rgb) {
     if (lv_obj_t* widget = named(screen, name)) lv_obj_set_style_text_color(widget, C(rgb), 0);
 }
 
-// Draw the icon in the box `icon_slot` (an empty widget the designer placed): at the size of the box.
-void fill_icon_slot(lv_obj_t* screen, uint8_t icon, const char* custom_id, uint32_t color) {
-    lv_obj_t* slot = named(screen, "icon_slot");
-    if (!slot) return;
+// "name_N" of the printf-style `format` (e.g. "map_key_%d"), looked up in `screen`.
+lv_obj_t* named_indexed(lv_obj_t* screen, const char* format, int index) {
+    char name[24];
+    std::snprintf(name, sizeof(name), format, index);
+    return named(screen, name);
+}
+
+// Draw the icon in `slot` (an empty widget the designer placed) at the size of the box, centred.
+void fill_slot(lv_obj_t* slot, uint8_t icon, const char* custom_id, uint32_t color) {
     lv_obj_update_layout(slot);  // the size set in the XML is only known after a layout pass
     make_icon(slot, icon, custom_id, color, lv_obj_get_width(slot), 0, 0);
+}
+
+void set_text(lv_obj_t* screen, const char* name, const char* text) {
+    if (lv_obj_t* label = named(screen, name)) lv_label_set_text(label, text);
+}
+
+// The timer arc (component timer_arc): used up clockwise from 12 o'clock, what is left stays anchored there.
+// Hidden when no timer runs or nothing is left (a zero-length arc would be drawn as a full one).
+void set_timer_arc(lv_obj_t* screen, const UiSnapshot& snapshot) {
+    lv_obj_t* arc = named(screen, "timer_arc_indicator");
+    if (!arc) return;
+    uint16_t fraction = snapshot.timer_state == 3 ? 1000 : snapshot.timer_fraction;
+    if (fraction > 1000) fraction = 1000;
+    lv_obj_set_hidden(arc, snapshot.timer_state == 0 || fraction == 0);
+    lv_arc_set_angles(arc, static_cast<int32_t>((1000 - fraction) * 360 / 1000), 360);
+    lv_obj_set_style_arc_color(arc, C(timer_color(snapshot)), LV_PART_INDICATOR);
 }
 
 // "Trigger at release": while a key is held the display says what it will do (or that it was cancelled).
@@ -596,14 +625,8 @@ lv_obj_t* create_home_screen(const UiSnapshot& snapshot, bool toast) {
     set_hidden(screen, "home_test", !snapshot.remote_test);
 
     // Timer: the arc is used up clockwise from 12 o'clock (what is left stays anchored there), time below.
+    set_timer_arc(screen, snapshot);
     const uint32_t timer_rgb = timer_color(snapshot);
-    uint16_t       fraction  = snapshot.timer_state == 3 ? 1000 : snapshot.timer_fraction;
-    if (fraction > 1000) fraction = 1000;
-    if (lv_obj_t* arc = named(screen, "timer_arc_indicator")) {
-        lv_obj_set_hidden(arc, !timer || fraction == 0);  // a zero-length arc would be drawn as a full one
-        lv_arc_set_angles(arc, static_cast<int32_t>((1000 - fraction) * 360 / 1000), 360);
-        lv_obj_set_style_arc_color(arc, C(timer_rgb), LV_PART_INDICATOR);
-    }
     set_hidden(screen, "home_timer_time", !timer);
     if (lv_obj_t* time = named(screen, "home_timer_time")) {
         lv_label_set_text(time, snapshot.timer_time);
@@ -612,7 +635,7 @@ lv_obj_t* create_home_screen(const UiSnapshot& snapshot, bool toast) {
 
     const lv_font_t* const name_fonts[] = {font_28, font_20, font_14, font_12};
     fit_named(screen, "home_name", snapshot.name, name_fonts, 4);
-    fill_icon_slot(screen, snapshot.icon, snapshot.icon_id, snapshot.color);
+    if (lv_obj_t* slot = named(screen, "icon_slot")) fill_slot(slot, snapshot.icon, snapshot.icon_id, snapshot.color);
     if (lv_obj_t* label = named(screen, "home_enc_label")) {
         lv_label_set_text(label, snapshot.enc_label);
         lv_obj_set_hidden(label, snapshot.enc_label[0] == '\0');
@@ -625,6 +648,181 @@ lv_obj_t* create_home_screen(const UiSnapshot& snapshot, bool toast) {
         const lv_font_t* const toast_fonts[] = {font_20, font_14, font_12};
         fit_named(screen, "home_toast_text", snapshot.toast, toast_fonts, 3, false);
     }
+    return screen;
+}
+
+lv_obj_t* create_selector_screen(const UiSnapshot& snapshot) {
+    lv_obj_t* screen = screen_selector_create();
+    set_border(screen, "selector_ring", snapshot.color);
+    if (lv_obj_t* orbit = named(screen, "selector_orbit")) {  // the profiles on a circle, starting at the top
+        lv_obj_update_layout(orbit);
+        const int radius = lv_obj_get_width(orbit) / 2 - 30;
+        for (uint8_t profile_index = 0; profile_index < snapshot.sel_count; ++profile_index) {
+            const int32_t angle = -90 + profile_index * 360 / snapshot.sel_count;
+            const int     x     = static_cast<int>((lv_trigo_cos(static_cast<int16_t>(angle)) * radius) >> 15);
+            const int     y     = static_cast<int>((lv_trigo_sin(static_cast<int16_t>(angle)) * radius) >> 15);
+            const bool    sel   = profile_index == snapshot.sel_index;
+            make_icon(orbit, snapshot.sel_icons[profile_index], snapshot.sel_icon_ids[profile_index],
+                      sel ? kColorText : snapshot.sel_colors[profile_index], sel ? 28 : 20, x, y);
+        }
+    }
+    if (lv_obj_t* slot = named(screen, "icon_slot")) {
+        fill_slot(slot, snapshot.sel_icons[snapshot.sel_index], snapshot.sel_icon_ids[snapshot.sel_index],
+                  snapshot.sel_colors[snapshot.sel_index]);
+    }
+    const lv_font_t* const name_fonts[] = {font_20, font_14, font_12};
+    fit_named(screen, "selector_name", snapshot.sel_name, name_fonts, 3);
+    set_hidden(screen, "selector_hint", !snapshot.sel_menu);
+    return screen;
+}
+
+// The entries and their texts are in the XML (menu_item_0 ..): the code adds "> " and the colour to the selected one.
+lv_obj_t* create_menu_screen(const UiSnapshot& snapshot) {
+    lv_obj_t* screen = screen_menu_create();
+    set_border(screen, "menu_ring", snapshot.color);
+    for (uint8_t item_index = 0; item_index < kMenuItems; ++item_index) {
+        lv_obj_t* label = named_indexed(screen, "menu_item_%d", item_index);
+        if (!label) continue;
+        const bool sel = item_index == snapshot.menu_index;
+        char       text[40];
+        std::snprintf(text, sizeof(text), "%s%s", sel ? "> " : "", lv_label_get_text(label));
+        lv_label_set_text(label, text);
+        lv_obj_set_style_text_color(label, C(sel ? snapshot.color : kColorDim), 0);
+    }
+    return screen;
+}
+
+lv_obj_t* create_settings_screen(const UiSnapshot& snapshot) {
+    constexpr int kRows  = 5;
+    lv_obj_t*     screen = screen_settings_create();
+    set_border(screen, "settings_ring", snapshot.color);
+    int first = static_cast<int>(snapshot.settings_row) - 2;  // window of five rows centred on the selected one
+    if (first > snapshot.settings_count - kRows) first = snapshot.settings_count - kRows;
+    if (first < 0) first = 0;
+    for (int window_row = 0; window_row < kRows; ++window_row) {
+        lv_obj_t* label = named_indexed(screen, "settings_row_%d", window_row);
+        if (!label) continue;
+        const int row = first + window_row;
+        if (row >= snapshot.settings_count) {
+            lv_obj_set_hidden(label, true);
+            continue;
+        }
+        const bool sel = row == snapshot.settings_row;
+        char       text[44];
+        if (sel && snapshot.settings_editing)
+            std::snprintf(text, sizeof(text), "< %s >", snapshot.settings_text[row]);
+        else
+            std::snprintf(text, sizeof(text), "%s%s", sel ? "> " : "", snapshot.settings_text[row]);
+        const lv_font_t* const row_fonts[] = {font_20, font_14, font_12};
+        fit_label(label, text, row_fonts, 3, false);
+        lv_obj_set_style_text_color(label,
+                                    C(sel ? (snapshot.settings_editing ? kColorWarn : snapshot.color) : kColorDim), 0);
+    }
+    return screen;
+}
+
+// Map: each key_cell is filled by name (see components/key_cell.xml). The Fn layer (knob held) is orange.
+lv_obj_t* create_map_screen(const UiSnapshot& snapshot) {
+    const bool fn_layer = snapshot.map_fn_layer;
+    lv_obj_t*  screen   = fn_layer ? screen_map_fn_create() : screen_map_create();
+    if (!fn_layer) set_border(screen, "map_ring", snapshot.color);
+    for (int key_index = 0; key_index < cfg::kKeyCount; ++key_index) {
+        lv_obj_t* cell = named_indexed(screen, "map_key_%d", key_index);
+        if (!cell) continue;
+        // A key with its own colour tints its cell (the Fn layer keeps its orange).
+        const bool has_color  = !fn_layer && snapshot.map_colors[key_index] != 0;
+        uint32_t   cell_color = fn_layer ? kColorWarn : kColorCell;
+        if (has_color) {
+            const lv_color_t tint = lv_color_mix(C(snapshot.map_colors[key_index] & 0xFFFFFF), C(kColorCell), 120);
+            cell_color            = lv_color_to_u32(tint) & 0xFFFFFF;
+        }
+        lv_obj_set_style_bg_color(cell, C(cell_color), 0);
+        set_text_color(cell, "cell_number", fn_layer ? 0x6B4A10 : has_color ? 0xC8C8C8 : 0x5A5A5A);
+
+        const char*    label    = fn_layer ? snapshot.map_fn_labels[key_index] : snapshot.map_labels[key_index];
+        const bool     empty    = label[0] == '\0' || std::strcmp(label, "-") == 0;
+        const bool     has_icon = !fn_layer && snapshot.map_icons[key_index] != kIconNone;
+        const uint32_t text_rgb = fn_layer ? kColorBg : (empty ? kColorDim : kColorText);
+        set_hidden(cell, "cell_label", has_icon);
+        set_hidden(cell, "cell_icon_slot", !has_icon);
+        set_hidden(cell, "cell_label_small", !has_icon || empty);
+        if (has_icon) {  // icon above, a one-line label below
+            if (lv_obj_t* slot = named(cell, "cell_icon_slot")) {
+                fill_slot(slot, snapshot.map_icons[key_index], snapshot.map_icon_ids[key_index],
+                          has_color ? kColorText : snapshot.color);
+            }
+            const lv_font_t* const small_fonts[] = {font_12, font_10};
+            set_text_color(cell, "cell_label_small", text_rgb);
+            if (!empty) fit_named(cell, "cell_label_small", label, small_fonts, 2, false);
+        } else {
+            const lv_font_t* const label_fonts[] = {font_14, font_12, font_10};
+            set_text_color(cell, "cell_label", text_rgb);
+            fit_named(cell, "cell_label", empty ? "-" : label, label_fonts, 3);
+        }
+    }
+    if (lv_obj_t* label = named(screen, "map_knob_label")) {
+        char text[24];
+        std::snprintf(text, sizeof(text), "knob: %s", snapshot.enc_label);
+        lv_label_set_text(label, text);
+        lv_obj_set_hidden(label, snapshot.enc_label[0] == '\0');
+    }
+    return screen;
+}
+
+// Statistics: pages Time and Usage are label/value rows; the last page is a heat map of the 9 keys.
+lv_obj_t* create_stats_screen(const UiSnapshot& snapshot) {
+    const bool keys_page = snapshot.stats_page + 1 >= kStatsPages;
+    lv_obj_t*  screen    = keys_page ? screen_stats_keys_create() : screen_stats_create();
+    set_border(screen, "stats_ring", snapshot.color);
+    set_text(screen, "stats_title", snapshot.stats_title);
+    set_text_color(screen, "stats_title", snapshot.color);
+    if (!keys_page) {
+        for (uint8_t row = 0; row < kStatsRows; ++row) {
+            lv_obj_t* line = named_indexed(screen, "stats_row_%d", row);
+            if (!line) continue;
+            lv_obj_set_hidden(line, !snapshot.stats_label[row][0]);
+            set_text(line, "row_label", snapshot.stats_label[row]);
+            set_text(line, "row_value", snapshot.stats_value[row]);
+        }
+    } else {
+        for (int key_index = 0; key_index < cfg::kKeyCount; ++key_index) {
+            lv_obj_t* cell = named_indexed(screen, "heat_cell_%d", key_index);
+            if (!cell) continue;
+            // The busier the key, the closer its cell is to the profile colour.
+            const lv_color_t shade = lv_color_mix(C(snapshot.color), C(kColorCell),
+                                                  static_cast<uint8_t>(snapshot.stats_heat[key_index] * 255 / 100));
+            lv_obj_set_style_bg_color(cell, shade, 0);
+            set_text(cell, "heat_label", snapshot.stats_heat_text[key_index]);
+            set_text_color(cell, "heat_label", snapshot.stats_heat[key_index] > 55 ? kColorBg : kColorText);
+        }
+    }
+    for (uint8_t page = 0; page < kStatsPages; ++page) {  // page dots
+        if (lv_obj_t* dot = named_indexed(screen, "stats_dot_%d", page)) {
+            lv_obj_set_style_bg_color(dot, C(page == snapshot.stats_page ? snapshot.color : kColorCell), 0);
+        }
+    }
+    return screen;
+}
+
+// Timer: big clock inside a ring that empties. Idle shows the preset the knob has picked.
+lv_obj_t* create_timer_screen(const UiSnapshot& snapshot) {
+    lv_obj_t*      screen = screen_timer_create();
+    const uint32_t color  = timer_color(snapshot);
+    set_timer_arc(screen, snapshot);
+    set_text(screen, "timer_caption", snapshot.timer_caption);
+    set_text_color(screen, "timer_caption", color);
+    set_text(screen, "timer_time", snapshot.timer_time);
+    set_text_color(screen, "timer_time", snapshot.timer_state == 2 ? kColorDim : kColorText);
+    const char* hint1 = snapshot.timer_state == 0   ? "click to start"
+                        : snapshot.timer_state == 1 ? "click: pause   turn: home"
+                        : snapshot.timer_state == 2 ? "click: resume   turn: cancel"
+                                                    : "press any key";
+    const char* hint2 = snapshot.timer_state == 0   ? "turn: choose   hold: menu"
+                        : snapshot.timer_state == 3 ? ""
+                                                    : "hold: cancel";
+    set_text(screen, "timer_hint1", hint1);
+    set_text(screen, "timer_hint2", hint2);
+    set_hidden(screen, "timer_hint2", hint2[0] == '\0');
     return screen;
 }
 
@@ -648,7 +846,8 @@ lv_obj_t* create_standby_screen(const UiSnapshot& snapshot) {
         case 1: {
             lv_obj_t* screen = screen_standby_icon_create();
             set_border(screen, "standby_ring", low);
-            fill_icon_slot(screen, snapshot.standby_icon, snapshot.standby_icon_id, low);
+            if (lv_obj_t* slot = named(screen, "icon_slot"))
+                fill_slot(slot, snapshot.standby_icon, snapshot.standby_icon_id, low);
             return screen;
         }
         case 2: {
@@ -684,7 +883,13 @@ lv_obj_t* create_designed_screen(const UiSnapshot& snapshot, bool toast) {
     if (cfg::kStandbyLogo && snapshot.power == Power::Off) return create_standby_screen(snapshot);
     switch (snapshot.screen) {
         case Screen::Home: return create_home_screen(snapshot, toast);
+        case Screen::Selector: return create_selector_screen(snapshot);
+        case Screen::Menu: return create_menu_screen(snapshot);
+        case Screen::Settings: return create_settings_screen(snapshot);
+        case Screen::Map: return create_map_screen(snapshot);
         case Screen::Test: return create_test_screen(snapshot);
+        case Screen::Stats: return create_stats_screen(snapshot);
+        case Screen::Timer: return create_timer_screen(snapshot);
         default: return nullptr;
     }
 }
