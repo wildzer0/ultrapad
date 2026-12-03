@@ -12,6 +12,11 @@
 
 #include "lvgl.h"
 #include "macropad_ui.h"
+#include "screens/screen_standby_gen.h"
+#include "screens/screen_standby_icon_gen.h"
+#include "screens/screen_standby_text_gen.h"
+#include "screens/screen_test_gen.h"
+#include "screens/screen_test_idle_gen.h"
 #include "ui/icon_bitmaps.h"
 #include "ui/icons.h"
 
@@ -91,12 +96,16 @@ int32_t widest_word(const char* text, const lv_font_t* font) {
     return widest;
 }
 
-// Put `text` in a box of box_width x box_height centred at (x, y), in the biggest of `fonts` (biggest first) that fits:
-// (a bigger font on two lines beats a smaller one on one line); never splitting a word; if nothing fits, the
-// smallest font cut with "...".
+// Show `text` in the existing `label`, whose width and height (as designed in the editor) are the box to fit it in:
+// in the biggest of `fonts` (biggest first) that fits: (a bigger font on two lines beats a smaller one on one line);
+// never splitting a word; if nothing fits, the smallest font cut with "...".
 // This is what keeps long labels, names and descriptions inside the round screen.
-lv_obj_t* make_fit_label(lv_obj_t* parent, const char* text, const lv_font_t* const* fonts, int font_count,
-                         uint32_t color, int x, int y, int box_width, int box_height, bool allow_wrap = true) {
+void fit_label(lv_obj_t* label, const char* text, const lv_font_t* const* fonts, int font_count,
+               bool allow_wrap = true) {
+    lv_obj_update_layout(label);
+    const int box_width  = lv_obj_get_width(label);
+    const int box_height = lv_obj_get_height(label);
+
     const lv_font_t* chosen = nullptr;
     bool             wrap   = false;
     for (int font_index = 0; font_index < font_count && !chosen; ++font_index) {
@@ -116,12 +125,8 @@ lv_obj_t* make_fit_label(lv_obj_t* parent, const char* text, const lv_font_t* co
     const bool truncated_text = chosen == nullptr;
     if (truncated_text) chosen = fonts[font_count - 1];
 
-    lv_obj_t* label = lv_label_create(parent);
     lv_label_set_text(label, text);
     lv_obj_set_style_text_font(label, chosen, 0);
-    lv_obj_set_style_text_color(label, C(color), 0);
-    lv_obj_set_style_text_align(label, LV_TEXT_ALIGN_CENTER, 0);
-    lv_obj_set_width(label, box_width);
     if (truncated_text) {
         const int line_height = lv_font_get_line_height(chosen);
         int       lines       = allow_wrap ? box_height / line_height : 1;
@@ -131,8 +136,19 @@ lv_obj_t* make_fit_label(lv_obj_t* parent, const char* text, const lv_font_t* co
         lv_obj_set_height(label, lines * line_height);
     } else {
         lv_label_set_long_mode(label, wrap ? LV_LABEL_LONG_MODE_WRAP : LV_LABEL_LONG_MODE_CLIP);
+        lv_obj_set_height(label, LV_SIZE_CONTENT);  // the box height was only the limit: keep the text centred
     }
+}
+
+// A label created by the code: same fitting, box given in pixels, centred at (x, y).
+lv_obj_t* make_fit_label(lv_obj_t* parent, const char* text, const lv_font_t* const* fonts, int font_count,
+                         uint32_t color, int x, int y, int box_width, int box_height, bool allow_wrap = true) {
+    lv_obj_t* label = lv_label_create(parent);
+    lv_obj_set_style_text_color(label, C(color), 0);
+    lv_obj_set_style_text_align(label, LV_TEXT_ALIGN_CENTER, 0);
+    lv_obj_set_size(label, box_width, box_height);
     lv_obj_align(label, LV_ALIGN_CENTER, x, y);
+    fit_label(label, text, fonts, font_count, allow_wrap);
     return label;
 }
 
@@ -510,6 +526,90 @@ void build_standby(lv_obj_t* root, const UiSnapshot& snapshot) {
     if (snapshot.standby_text[0]) make_label(root, snapshot.standby_text, font_small(), low, 0, 62);
 }
 
+// ---- Screens designed in the LVGL Pro Editor (../ui) -------------------------------------------------------
+// The editor writes screen_*_create() (static look: layout, colours, fonts). The firmware only fills the widgets that
+// have a `name` in the XML. The names are a contract: tools/check_ui_names.py checks that they exist (ui/README.md).
+
+// A named widget of `screen`, or nullptr if the designer removed or renamed it (the code then just skips it).
+lv_obj_t* named(lv_obj_t* screen, const char* name) {
+    return lv_obj_find_by_name(screen, name);
+}
+
+void fit_named(lv_obj_t* screen, const char* name, const char* text, const lv_font_t* const* fonts, int font_count,
+               bool allow_wrap = true) {
+    if (lv_obj_t* label = named(screen, name)) fit_label(label, text, fonts, font_count, allow_wrap);
+}
+
+void set_bg(lv_obj_t* screen, const char* name, uint32_t rgb) {
+    if (lv_obj_t* widget = named(screen, name)) lv_obj_set_style_bg_color(widget, C(rgb), 0);
+}
+
+void set_border(lv_obj_t* screen, const char* name, uint32_t rgb) {
+    if (lv_obj_t* widget = named(screen, name)) lv_obj_set_style_border_color(widget, C(rgb), 0);
+}
+
+lv_obj_t* create_test_screen(const UiSnapshot& snapshot) {
+    if (!snapshot.test_line1[0]) return screen_test_idle_create();
+    lv_obj_t*              screen         = screen_test_create();
+    const lv_font_t* const title_fonts[]  = {font_20, font_14, font_12};
+    const lv_font_t* const action_fonts[] = {font_28, font_20, font_14, font_12};
+    fit_named(screen, "test_line1", snapshot.test_line1, title_fonts, 3);
+    fit_named(screen, "test_line2", snapshot.test_line2, action_fonts, 4);
+    return screen;
+}
+
+// Standby: colours are the standby colour at the chosen level, so the logo never glares.
+// Returns nullptr for the "blank" style (the empty base screen is used).
+lv_obj_t* create_standby_screen(const UiSnapshot& snapshot) {
+    const uint32_t low  = dimmed(snapshot.standby_color, snapshot.standby_level);
+    const uint32_t high = dimmed(snapshot.standby_color, snapshot.standby_level * 8 / 5);  // the knob, a bit brighter
+    switch (snapshot.standby_style) {
+        case 3: return nullptr;
+        case 1: {
+            lv_obj_t* screen = screen_standby_icon_create();
+            set_border(screen, "standby_ring", low);
+            if (lv_obj_t* slot = named(screen, "icon_slot")) {
+                make_icon(slot, snapshot.standby_icon, snapshot.standby_icon_id, low, lv_obj_get_width(slot), 0, 0);
+            }
+            return screen;
+        }
+        case 2: {
+            lv_obj_t* screen = screen_standby_text_create();
+            set_border(screen, "standby_ring", low);
+            if (lv_obj_t* label = named(screen, "standby_text")) {
+                lv_obj_set_style_text_color(label, C(low), 0);
+                const lv_font_t* const fonts[] = {font_40, font_28, font_20, font_14};
+                fit_label(label, snapshot.standby_text, fonts, 4);
+            }
+            return screen;
+        }
+        default: break;
+    }
+    lv_obj_t* screen = screen_standby_create();
+    set_border(screen, "standby_ring", low);
+    for (int key_index = 0; key_index < 9; ++key_index) {
+        char name[16];
+        std::snprintf(name, sizeof(name), "standby_key_%d", key_index);
+        set_bg(screen, name, key_index == 4 ? high : low);
+    }
+    if (lv_obj_t* label = named(screen, "standby_text")) {
+        lv_obj_set_style_text_color(label, C(low), 0);
+        lv_label_set_text(label, snapshot.standby_text);
+        lv_obj_set_hidden(label, snapshot.standby_text[0] == '\0');
+    }
+    return screen;
+}
+
+// The designed screen for `snapshot`, or nullptr when it is drawn by the old code below (not migrated yet, blank).
+lv_obj_t* create_designed_screen(const UiSnapshot& snapshot) {
+    if (!cfg::kDesignedUi) return nullptr;
+    if (cfg::kStandbyLogo && snapshot.power == Power::Off) return create_standby_screen(snapshot);
+    switch (snapshot.screen) {
+        case Screen::Test: return create_test_screen(snapshot);
+        default: return nullptr;
+    }
+}
+
 }  // namespace
 
 void Ui::init() {
@@ -521,9 +621,20 @@ void Ui::init() {
 }
 
 // The UI is rebuilt from scratch on every change (cheap at this size); nothing keeps state between frames.
+// A migrated screen is created by the code the LVGL Pro Editor generated and replaces the base screen while shown.
 void Ui::render(const UiSnapshot& snapshot) {
-    lv_obj_clean(root_);
+    if (designed_) {  // back to the base screen first, so the old one can go before the next is made
+        lv_screen_load(root_);
+        lv_obj_delete(designed_);
+        designed_ = nullptr;
+    }
     icons_begin_frame();
+    if (lv_obj_t* designed = create_designed_screen(snapshot)) {
+        lv_screen_load(designed);
+        designed_ = designed;
+        return;
+    }
+    lv_obj_clean(root_);
     if (cfg::kStandbyLogo && snapshot.power == Power::Off) {
         build_standby(root_, snapshot);
         return;

@@ -62,6 +62,12 @@ constexpr bool kLcdEnabled = true;  // new module fitted (2026-11-30); set false
 constexpr bool kStandbyLogo = !kLcdHasBacklightPin;
 
 /**
+ * Draw the screens that have been migrated to the LVGL Pro project (../ui) with the code the editor generated
+ * (screens Test and Standby so far). false = draw everything with the old code of ui/screens.cpp, as before.
+ */
+constexpr bool kDesignedUi = true;
+
+/**
  * SPI clock of the display. The GC9A01 accepts 40+ MHz, but hand-soldered flying wires do not:
  * corrupted pixels (coloured vertical lines) show up. Start low; raise it step by step.
  */

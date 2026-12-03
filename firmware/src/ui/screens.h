@@ -35,4 +35,5 @@ private:
     bool              toast_visible_  = false;
     uint32_t          last_toast_seq_ = 0;
     struct _lv_obj_t* root_           = nullptr;
+    struct _lv_obj_t* designed_       = nullptr;  ///< the screen made by the LVGL Pro code, while one is shown
 };
