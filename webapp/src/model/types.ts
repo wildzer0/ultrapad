@@ -33,6 +33,11 @@ export interface KeyBinding {
   /** Double and triple tap: the single tap then waits `tap_ms` to see whether another one follows. */
   tap2?: Action;
   tap3?: Action;
+  /** Optional names (max 10 characters) for the other actions, shown on the pad instead of the automatic description. */
+  hold_label?: string;
+  tap2_label?: string;
+  tap3_label?: string;
+  fn_label?: string;
   /** A built-in icon name or `custom:<id>`; shown on the pad's Map screen. */
   icon?: string;
   /** Own colour of the key on the Map screen (#RRGGBB); the profile colour is used when absent. */
@@ -127,4 +132,4 @@ export type PadEvent =
   | { evt: 'profile'; id: string };
 
 /** Protocol version this web app speaks (firmware/src/version.h kProto). */
-export const PROTO = 12;
+export const PROTO = 13;

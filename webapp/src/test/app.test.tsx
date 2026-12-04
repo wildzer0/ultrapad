@@ -177,6 +177,15 @@ describe('web app', () => {
     expect(screen.queryByRole('button', { name: /^copia$/i })).toBeNull(); // the slot is set: the picks go away
   });
 
+  it('lets a non-tap action have its own name, kept only while the action exists', async () => {
+    const user = await openDemo();
+    await user.click(screen.getByRole('tab', { name: /lunga/i }));
+    expect(screen.queryByLabelText(/nome di questa azione/i)).toBeNull(); // nothing to name yet
+    await user.click(screen.getByRole('button', { name: /^copia$/i }));
+    await user.type(screen.getByLabelText(/nome di questa azione/i), 'Duplica');
+    expect(getState().draft?.keys[0].hold_label).toBe('Duplica');
+  });
+
   it('adds a combo of two keys, opens it and removes it', async () => {
     const user = await openDemo();
     await user.click(screen.getByRole('button', { name: /aggiungi/i }));

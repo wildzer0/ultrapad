@@ -29,7 +29,7 @@ import subprocess
 import sys
 import time
 
-PROTO = 12
+PROTO = 13
 
 
 class LinkError(Exception):

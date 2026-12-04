@@ -39,9 +39,12 @@ constexpr uint8_t kIconNone   = 0xFE;  ///< a key without an icon
 constexpr size_t  kIconIdMax  = 12;    ///< icons::kIdMax
 
 struct KeyBinding {
-    char     label[limits::kLabelMax + 1] = {};
-    Action   tap, hold, fn;
-    Action   tap2, tap3;                           ///< double and triple tap (optional)
+    char   label[limits::kLabelMax + 1] = {};
+    Action tap, hold, fn;
+    Action tap2, tap3;  ///< double and triple tap (optional)
+    /// Optional names of the other actions, shown instead of the automatic description ("Rect" rather than "R")
+    char     hold_label[limits::kLabelMax + 1] = {}, tap2_label[limits::kLabelMax + 1] = {};
+    char     tap3_label[limits::kLabelMax + 1] = {}, fn_label[limits::kLabelMax + 1] = {};
     uint8_t  icon                    = kIconNone;  ///< built-in index, kIconCustom or kIconNone
     char     icon_id[kIconIdMax + 1] = {};         ///< the user icon when icon == kIconCustom
     bool     has_color               = false;      ///< `color` is set (otherwise the profile colour is used)

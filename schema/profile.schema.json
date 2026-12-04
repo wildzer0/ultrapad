@@ -120,6 +120,26 @@
         "color": {
           "type": "string",
           "pattern": "^#[0-9a-fA-F]{6}$"
+        },
+        "hold_label": {
+          "type": "string",
+          "maxLength": 10,
+          "description": "Optional name of the hold action, shown on the pad instead of the automatic description."
+        },
+        "tap2_label": {
+          "type": "string",
+          "maxLength": 10,
+          "description": "Optional name of the double-tap action."
+        },
+        "tap3_label": {
+          "type": "string",
+          "maxLength": 10,
+          "description": "Optional name of the triple-tap action."
+        },
+        "fn_label": {
+          "type": "string",
+          "maxLength": 10,
+          "description": "Optional name of the Fn action."
         }
       }
     },

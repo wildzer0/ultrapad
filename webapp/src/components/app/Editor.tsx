@@ -22,6 +22,9 @@ const KEY_SLOTS: { slot: Slot; label: string; hint: string }[] = [
   { slot: 'hold', label: 'Lunga', hint: 'Se la imposti, il tocco parte al rilascio e questa dopo 0,4 s di pressione.' },
   { slot: 'fn', label: 'Con manopola', hint: 'Tieni premuta la manopola e premi il tasto: sul display compare la mappa e questa è l’azione del tasto.' },
 ];
+type NamedSlot = 'hold' | 'tap2' | 'tap3' | 'fn';
+/** The slots that can have their own name (the first one, Tocco, is named by the key's name). */
+const NAMED_SLOTS: string[] = ['hold', 'tap2', 'tap3', 'fn'];
 const ENC_SLOTS: { slot: Slot; label: string; hint: string }[] = [
   { slot: 'cw', label: 'Orario', hint: 'Cosa succede ruotando la manopola in senso orario, a ogni scatto.' },
   { slot: 'ccw', label: 'Antiorario', hint: 'Cosa succede ruotando la manopola in senso antiorario, a ogni scatto.' },
@@ -100,6 +103,18 @@ export function Editor({ className }: { className?: string }) {
       )}
 
       {(!action || action.type === 'none') && <QuickPicks onPick={(a) => setCurrentAction(a)} />}
+
+      {key && NAMED_SLOTS.includes(slot.slot) && action && action.type !== 'none' && (
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="slot-label">Nome di questa azione (max 10 caratteri, facoltativo)</Label>
+          <Input
+            id="slot-label" maxLength={10} value={key[`${slot.slot as NamedSlot}_label`] ?? ''}
+            placeholder={`es. ${summary(action).slice(0, 10)}`}
+            onChange={(e) => edit((p) => { p.keys[index][`${slot.slot as NamedSlot}_label`] = e.target.value; })}
+          />
+          <p className="text-xs text-muted-foreground">Compare sul pad al posto della descrizione automatica, nel dettaglio che vedi tenendo premuta la manopola e premendo il tasto.</p>
+        </div>
+      )}
 
       <ActionForm
         key={`${s.selection.kind}-${index}-${slot.slot}`}

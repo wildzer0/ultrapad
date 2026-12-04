@@ -97,6 +97,11 @@ export function normalizeProfile(p: Profile): Profile {
     if (tap3) nk.tap3 = tap3;
     if (hold) nk.hold = hold;
     if (fn) nk.fn = fn;
+    // a name only makes sense while its action exists
+    if (hold && k.hold_label) nk.hold_label = k.hold_label;
+    if (tap2 && k.tap2_label) nk.tap2_label = k.tap2_label;
+    if (tap3 && k.tap3_label) nk.tap3_label = k.tap3_label;
+    if (fn && k.fn_label) nk.fn_label = k.fn_label;
     return nk;
   });
   if (out.encoder) {

@@ -163,9 +163,10 @@ private:
     uint32_t      peek_until_ms_ = 0;  ///< its detail stays on screen until then (or while the key is down)
     void          update_gesture_mode();
     void          fill_peek_detail();
-    void          make_note(KeySlot slot, bool combo, const Action& action, char* out, size_t cap) const;
-    void          set_exec_note(KeySlot slot, bool combo, const Action& action, uint32_t now_ms);
-    void          publish();
+    const char*   slot_label(uint8_t key_index, KeySlot slot) const;
+    void make_note(KeySlot slot, bool combo, const Action& action, const char* label, char* out, size_t cap) const;
+    void set_exec_note(KeySlot slot, bool combo, const Action& action, const char* label, uint32_t now_ms);
+    void publish();
 
     Storage&          fs_;
     Settings          settings_;

@@ -471,6 +471,15 @@ bool parse_profile(const char* json, size_t len, Profile* out, ParseError* err) 
         if (!parse_optional_action(context, token_cursor, "fn", path, &key_binding.fn)) return false;
         if (!parse_optional_action(context, token_cursor, "tap2", path, &key_binding.tap2)) return false;
         if (!parse_optional_action(context, token_cursor, "tap3", path, &key_binding.tap3)) return false;
+        if (!get_str(context, token_cursor, "hold_label", path, key_binding.hold_label, sizeof(key_binding.hold_label),
+                     false) ||
+            !get_str(context, token_cursor, "tap2_label", path, key_binding.tap2_label, sizeof(key_binding.tap2_label),
+                     false) ||
+            !get_str(context, token_cursor, "tap3_label", path, key_binding.tap3_label, sizeof(key_binding.tap3_label),
+                     false) ||
+            !get_str(context, token_cursor, "fn_label", path, key_binding.fn_label, sizeof(key_binding.fn_label),
+                     false))
+            return false;
         if (!parse_icon_ref(context, token_cursor, path, &key_binding.icon, key_binding.icon_id)) return false;
         {
             char color_path[40];

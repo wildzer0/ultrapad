@@ -108,7 +108,7 @@ The pad comes with five profiles (Eclipse debug, Editing, Media, VS Code debug, 
 
 ## Key behaviours
 
-Select a key in the web app and use the tabs at the top of the editor: **Tap** and **Hold**. The less common ones, **Double**, **Triple** and **With knob** (the Fn layer), are *advanced*: they appear when you click *Altre azioni: doppio e triplo tocco, con manopola…*, or as soon as one of them is set. Each tab holds one [action](#actions). On an empty tab you also get **quick picks** (Copy, Paste, Undo, Save, Play/Pause, Volume...): one click sets the action; for anything else use the type picker below.
+Select a key in the web app and use the tabs at the top of the editor: **Tap** and **Hold**. The less common ones, **Double**, **Triple** and **With knob** (the Fn layer), are *advanced*: they appear when you click *Altre azioni: doppio e triplo tocco, con manopola…*, or as soon as one of them is set. Each tab holds one [action](#actions). Under each of **Hold**, **Double**, **Triple** and **With knob** you can give the action its own **name** (up to 10 characters, optional, e.g. *Rect* instead of *R*): the pad shows it in the key detail (hold the knob and press the key), on the Test screen and in the line under the map. On an empty tab you also get **quick picks** (Copy, Paste, Undo, Save, Play/Pause, Volume...): one click sets the action; for anything else use the type picker below.
 
 ### Tap
 

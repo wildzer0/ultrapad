@@ -87,6 +87,18 @@ describe('double taps and combos', () => {
     expect(out.keys[0].tap2).toBeUndefined();
     expect(out.combos).toBeUndefined();
   });
+  it('keeps the name of an action only while the action exists, and refuses names that are too long', () => {
+    const p = newProfile('t', 'T');
+    p.keys[0].hold = { type: 'keys', keys: 'R' };
+    p.keys[0].hold_label = 'Rect';
+    p.keys[0].tap2_label = 'orphan'; // no double-tap action: the name goes
+    const out = normalizeProfile(p);
+    expect(out.keys[0].hold_label).toBe('Rect');
+    expect(out.keys[0].tap2_label).toBeUndefined();
+    expect(validateProfile(out)).toEqual([]);
+    out.keys[0].hold_label = 'far too long for it';
+    expect(validateProfile(out).length).toBeGreaterThan(0);
+  });
 });
 
 describe('repeating sequences', () => {

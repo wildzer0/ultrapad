@@ -888,6 +888,36 @@ static void the_peek_shows_the_actions_of_a_pressed_key() {
     CHECK_EQ(early.snap().peek_key, 0);
 }
 
+// A profile can name a key's other actions: the peek, the Test screen and the line under the map use the name.
+static const char* kLabelledProfile = R"({"id":"named","name":"Named","keys":[
+  {"label":"Line","tap":{"type":"keys","keys":"L"},"hold":{"type":"keys","keys":"R"},"hold_label":"Rect",
+   "tap2":{"type":"keys","keys":"C"},"tap2_label":"Circle"},
+  {"label":"x"},{"label":"x"},{"label":"x"},{"label":"x"},{"label":"x"},{"label":"x"},{"label":"x"},{"label":"x"}]})";
+
+static void action_names_replace_the_automatic_description() {
+    Sim sim("named", "", kLabelledProfile);
+    sim.app.on_encoder_button(true, sim.now_ms);
+    sim.adv(700);
+    sim.app.on_key(0, true, sim.now_ms);
+    sim.adv(30);
+    g_s = sim.snap();
+    CHECK_EQ(g_s.peek_key, 1);
+    CHECK(std::strstr(g_s.peek_lines[0], "tap") != nullptr);  // no name for the tap: described ("L")
+    CHECK(std::strcmp(g_s.peek_lines[1], "hold Rect") == 0);
+    CHECK(std::strcmp(g_s.peek_lines[2], "x2 Circle") == 0);
+    sim.app.on_key(0, false, sim.now_ms);
+    sim.adv(60);
+    sim.app.on_encoder_button(false, sim.now_ms);
+    sim.adv(60);
+    // the Test screen shows the name of a held key's action too
+    Sim test_sim("named", "", kLabelledProfile);
+    test_sim.open_menu();
+    test_sim.click();  // Test
+    test_sim.app.on_key(0, true, test_sim.now_ms);
+    test_sim.adv(500);  // long enough for the hold action
+    CHECK(std::strcmp(test_sim.snap().test_line2, "Rect") == 0);
+}
+
 static void hold_and_double_tap_on_one_key() {
     Sim sim("gest", "", kGestureProfile);
     sim.app.on_key(3, true, sim.now_ms);
@@ -1251,6 +1281,7 @@ int main() {
     a_plain_key_is_not_delayed_by_multi_tap_keys();
     hold_and_double_tap_on_one_key();
     the_peek_shows_the_actions_of_a_pressed_key();
+    action_names_replace_the_automatic_description();
     combo_runs_its_action_and_not_the_keys();
     combo_keys_alone_still_work();
     combo_window_is_a_setting();

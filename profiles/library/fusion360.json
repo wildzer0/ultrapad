@@ -6,64 +6,154 @@
   "keys": [
     {
       "label": "Pan",
-      "tap": { "type": "mouse", "click": "middle" }
+      "tap": {
+        "type": "mouse",
+        "click": "middle"
+      }
     },
     {
       "label": "+Shift",
-      "tap": { "type": "keys", "keys": "SHIFT+F24" }
+      "tap": {
+        "type": "keys",
+        "keys": "SHIFT+F24"
+      }
     },
     {
       "label": "Fit",
       "tap": {
         "type": "seq",
         "steps": [
-          { "type": "mouse", "click": "middle" },
-          { "type": "delay", "ms": 60 },
-          { "type": "mouse", "click": "middle" }
+          {
+            "type": "mouse",
+            "click": "middle"
+          },
+          {
+            "type": "delay",
+            "ms": 60
+          },
+          {
+            "type": "mouse",
+            "click": "middle"
+          }
         ]
       },
-      "hold": { "type": "keys", "keys": "HOME" }
+      "hold": {
+        "type": "keys",
+        "keys": "HOME"
+      },
+      "hold_label": "Home"
     },
     {
       "label": "Line",
-      "tap": { "type": "keys", "keys": "L" },
-      "hold": { "type": "keys", "keys": "R" },
-      "tap2": { "type": "keys", "keys": "C" }
+      "tap": {
+        "type": "keys",
+        "keys": "L"
+      },
+      "hold": {
+        "type": "keys",
+        "keys": "R"
+      },
+      "tap2": {
+        "type": "keys",
+        "keys": "C"
+      },
+      "hold_label": "Rect",
+      "tap2_label": "Circle"
     },
     {
       "label": "Dim",
-      "tap": { "type": "keys", "keys": "D" },
-      "hold": { "type": "keys", "keys": "T" },
-      "tap2": { "type": "keys", "keys": "O" },
-      "tap3": { "type": "keys", "keys": "P" }
+      "tap": {
+        "type": "keys",
+        "keys": "D"
+      },
+      "hold": {
+        "type": "keys",
+        "keys": "T"
+      },
+      "tap2": {
+        "type": "keys",
+        "keys": "O"
+      },
+      "tap3": {
+        "type": "keys",
+        "keys": "P"
+      },
+      "hold_label": "Trim",
+      "tap2_label": "Offset",
+      "tap3_label": "Project"
     },
     {
       "label": "Extrude",
-      "tap": { "type": "keys", "keys": "E" },
-      "hold": { "type": "keys", "keys": "Q" },
-      "tap2": { "type": "keys", "keys": "H" }
+      "tap": {
+        "type": "keys",
+        "keys": "E"
+      },
+      "hold": {
+        "type": "keys",
+        "keys": "Q"
+      },
+      "tap2": {
+        "type": "keys",
+        "keys": "H"
+      },
+      "hold_label": "PressPull",
+      "tap2_label": "Hole"
     },
     {
       "label": "Fillet",
-      "tap": { "type": "keys", "keys": "F" },
-      "hold": { "type": "keys", "keys": "M" },
-      "tap2": { "type": "keys", "keys": "J" }
+      "tap": {
+        "type": "keys",
+        "keys": "F"
+      },
+      "hold": {
+        "type": "keys",
+        "keys": "M"
+      },
+      "tap2": {
+        "type": "keys",
+        "keys": "J"
+      },
+      "hold_label": "Move",
+      "tap2_label": "Joint"
     },
     {
       "label": "Undo",
-      "tap": { "type": "keys", "keys": "PRIMARY+Z" },
-      "hold": { "type": "keys", "keys": "PRIMARY+SHIFT+Z" }
+      "tap": {
+        "type": "keys",
+        "keys": "PRIMARY+Z"
+      },
+      "hold": {
+        "type": "keys",
+        "keys": "PRIMARY+SHIFT+Z"
+      },
+      "hold_label": "Redo"
     },
     {
       "label": "Measure",
-      "tap": { "type": "keys", "keys": "I" },
-      "hold": { "type": "keys", "keys": "V" }
+      "tap": {
+        "type": "keys",
+        "keys": "I"
+      },
+      "hold": {
+        "type": "keys",
+        "keys": "V"
+      },
+      "hold_label": "Visible"
     }
   ],
   "encoder": {
     "label": "Zoom",
-    "cw": { "type": "mouse", "scroll": 1 },
-    "ccw": { "type": "mouse", "scroll": -1 },
-    "click": { "type": "keys", "keys": "PRIMARY+S" }
+    "cw": {
+      "type": "mouse",
+      "scroll": 1
+    },
+    "ccw": {
+      "type": "mouse",
+      "scroll": -1
+    },
+    "click": {
+      "type": "keys",
+      "keys": "PRIMARY+S"
+    }
   }
 }

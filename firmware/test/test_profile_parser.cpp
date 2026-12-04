@@ -41,6 +41,19 @@ static void keys_action_is_parsed() {
     CHECK_EQ(action.keys[0], 0x13);
 }
 
+// Optional names for the non-tap actions of a key ("hold_label", "tap2_label", "tap3_label", "fn_label").
+static void slot_labels() {
+    const std::string labelled = R"({"label":"Line","tap":{"type":"keys","keys":"L"},
+      "hold":{"type":"keys","keys":"R"},"hold_label":"Rect","tap2":{"type":"keys","keys":"C"},"tap2_label":"Circle",
+      "fn":{"type":"keys","keys":"T"},"fn_label":"Trim"})";
+    CHECK(parse_str(profile_with(labelled).c_str()));
+    CHECK(std::strcmp(g_profile.keys[0].hold_label, "Rect") == 0);
+    CHECK(std::strcmp(g_profile.keys[0].tap2_label, "Circle") == 0);
+    CHECK(std::strcmp(g_profile.keys[0].fn_label, "Trim") == 0);
+    CHECK_EQ(g_profile.keys[0].tap3_label[0], '\0');  // not given: empty
+    CHECK(!parse_str(profile_with(R"({"label":"A","hold_label":"far too long for a label"})").c_str()));
+}
+
 static void text_and_seq() {
     const std::string keys_json = R"({"label":"A","tap":{"type":"seq","steps":[
       {"type":"keys","keys":"CTRL+A"},{"type":"delay","ms":100},{"type":"text","text":"héllo\n"}]}})";
@@ -309,6 +322,7 @@ static void shipped_profiles_are_valid() {
 int main() {
     minimal_profile_is_valid();
     keys_action_is_parsed();
+    slot_labels();
     text_and_seq();
     other_types();
     timer_actions();

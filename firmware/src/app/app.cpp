@@ -278,7 +278,7 @@ void App::dispatch_home(const GestureEvent& gesture, uint32_t now_ms) {
                 break;
             }
             light_key(gesture.index, now_ms);
-            set_exec_note(gesture.slot, false, action, now_ms);
+            set_exec_note(gesture.slot, false, action, slot_label(gesture.index, gesture.slot), now_ms);
             count_key(gesture.index);
             if (active_.keys[gesture.index].label[0]) show_toast(active_.keys[gesture.index].label);
             if (remote_test_) break;
@@ -305,7 +305,7 @@ void App::dispatch_home(const GestureEvent& gesture, uint32_t now_ms) {
             }
             light_key(combo.key_a, now_ms);
             light_key(combo.key_b, now_ms);
-            set_exec_note(KeySlot::Tap, true, combo.action, now_ms);
+            set_exec_note(KeySlot::Tap, true, combo.action, "", now_ms);
             count_key(combo.key_a);
             count_key(combo.key_b);
             if (!remote_test_) exec_.press(combo.key_a, combo.action, now_ms);
@@ -465,7 +465,10 @@ void App::dispatch_test(const GestureEvent& gesture) {
                                                                    : " fn";
             std::snprintf(snap_.test_line1, sizeof(snap_.test_line1), "K%u%s %s", gesture.index + 1u, slot,
                           active_.keys[gesture.index].label);
-            describe_action(action, active_, desc, sizeof(desc));
+            if (slot_label(gesture.index, gesture.slot)[0])
+                copy_str(desc, sizeof(desc), slot_label(gesture.index, gesture.slot));
+            else
+                describe_action(action, active_, desc, sizeof(desc));
             copy_str(snap_.test_line2, sizeof(snap_.test_line2), desc);
             break;
         }
@@ -905,7 +908,7 @@ void App::finish_key(uint8_t key, uint32_t now_ms) {
     const KeySlot slot      = armed_[key].slot;
     armed_[key]             = ArmedKey();
     if (fire && action.type != ActionType::None) {
-        set_exec_note(slot, was_combo, action, now_ms);
+        set_exec_note(slot, was_combo, action, was_combo ? "" : slot_label(key, slot), now_ms);
         key_lit_until_[key] = now_ms + cfg::kKeyLitMs;  // the map lights the key that has just run
         if (was_combo) key_lit_until_[partner] = now_ms + cfg::kKeyLitMs;
         count_key(key);
@@ -966,7 +969,20 @@ void App::refresh_preview() {
 }
 
 // "x2 F10", "hold Pause", "fn Next prof", "combo Mute": the gesture and what it runs, for the line under the map.
-void App::make_note(KeySlot slot, bool combo, const Action& action, char* out, size_t cap) const {
+// The optional name the profile gives to a key's non-tap action ("" when there is none).
+const char* App::slot_label(uint8_t key_index, KeySlot slot) const {
+    if (key_index >= cfg::kKeyCount) return "";
+    const KeyBinding& binding = active_.keys[key_index];
+    switch (slot) {
+        case KeySlot::Hold: return binding.hold_label;
+        case KeySlot::Tap2: return binding.tap2_label;
+        case KeySlot::Tap3: return binding.tap3_label;
+        case KeySlot::Fn: return binding.fn_label;
+        default: return "";
+    }
+}
+
+void App::make_note(KeySlot slot, bool combo, const Action& action, const char* label, char* out, size_t cap) const {
     const char* prefix = combo                   ? "combo "
                          : slot == KeySlot::Hold ? "hold "
                          : slot == KeySlot::Tap2 ? "x2 "
@@ -974,7 +990,10 @@ void App::make_note(KeySlot slot, bool combo, const Action& action, char* out, s
                          : slot == KeySlot::Fn   ? "fn "
                                                  : "";
     char        description[40];
-    describe_action(action, active_, description, sizeof(description));
+    if (label && label[0])
+        std::snprintf(description, sizeof(description), "%s", label);  // the profile's own name for it
+    else
+        describe_action(action, active_, description, sizeof(description));
     std::snprintf(out, cap, "%s%s", prefix, description);
 }
 
@@ -991,17 +1010,20 @@ void App::fill_peek_detail() {
     const KeyBinding& binding = active_.keys[key_index];
     std::snprintf(snap_.peek_title, sizeof(snap_.peek_title), "K%u %s", peek_key_, binding.label);
     uint8_t line = 0;
-    auto    add  = [&](const char* name, const Action& action) {
+    auto    add  = [&](const char* name, const Action& action, const char* label = "") {
         if (action.type == ActionType::None || line >= kPeekLines) return;
         char description[24];
-        describe_action(action, active_, description, sizeof(description));
+        if (label[0])
+            std::snprintf(description, sizeof(description), "%s", label);  // the profile's own name for it
+        else
+            describe_action(action, active_, description, sizeof(description));
         std::snprintf(snap_.peek_lines[line++], sizeof(snap_.peek_lines[0]), "%s %s", name, description);
     };
     add("tap", binding.tap);
-    add("hold", binding.hold);
-    add("x2", binding.tap2);
-    add("x3", binding.tap3);
-    add("fn", binding.fn);
+    add("hold", binding.hold, binding.hold_label);
+    add("x2", binding.tap2, binding.tap2_label);
+    add("x3", binding.tap3, binding.tap3_label);
+    add("fn", binding.fn, binding.fn_label);
     for (uint8_t combo_index = 0; combo_index < active_.ncombos; ++combo_index) {
         const Combo& combo = active_.combos[combo_index];
         if (combo.key_a != key_index && combo.key_b != key_index) continue;
@@ -1012,8 +1034,8 @@ void App::fill_peek_detail() {
     }
 }
 
-void App::set_exec_note(KeySlot slot, bool combo, const Action& action, uint32_t now_ms) {
-    make_note(slot, combo, action, exec_note_, sizeof(exec_note_));
+void App::set_exec_note(KeySlot slot, bool combo, const Action& action, const char* label, uint32_t now_ms) {
+    make_note(slot, combo, action, label, exec_note_, sizeof(exec_note_));
     exec_note_until_ = now_ms + cfg::kMapNoteMs;
 }
 
@@ -1107,6 +1129,8 @@ void App::refresh_snapshot() {
         }
         if (armed_key >= 0) {
             make_note(armed_[armed_key].slot, armed_[armed_key].combo, armed_action(static_cast<uint8_t>(armed_key)),
+                      armed_[armed_key].combo ? ""
+                                              : slot_label(static_cast<uint8_t>(armed_key), armed_[armed_key].slot),
                       snap_.map_note, sizeof(snap_.map_note));
         } else if (static_cast<int32_t>(exec_note_until_ - now_ms_) > 0) {
             copy_str(snap_.map_note, sizeof(snap_.map_note), exec_note_);
