@@ -91,17 +91,6 @@ lv_obj_t * screen_selector_create(void)
         lv_obj_set_style_text_color(selector_name, lv_color_hex(0xFFFFFF), 0);
         lv_obj_set_style_text_align(selector_name, LV_TEXT_ALIGN_CENTER, 0);
 
-        lv_obj_t * selector_hint = lv_label_create(lv_obj_0);
-        lv_obj_set_name(selector_hint, "selector_hint");
-        lv_label_set_text(selector_hint, "click: select   hold: back");
-        lv_obj_set_align(selector_hint, LV_ALIGN_CENTER);
-        lv_obj_set_y(selector_hint, 13);
-        lv_obj_set_width(selector_hint, 150);
-        lv_label_set_long_mode(selector_hint, LV_LABEL_LONG_MODE_CLIP);
-        lv_obj_set_style_text_font(selector_hint, font_10, 0);
-        lv_obj_set_style_text_color(selector_hint, lv_color_hex(0x7A7A7A), 0);
-        lv_obj_set_style_text_align(selector_hint, LV_TEXT_ALIGN_CENTER, 0);
-
         the_root = lv_obj_0;
     }
     #endif
