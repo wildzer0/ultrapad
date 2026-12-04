@@ -79,12 +79,12 @@ export function Editor({ className }: { className?: string }) {
       )}
 
       <Tabs value={slot.slot} onValueChange={(v) => setSlot(v as Slot)}>
-        <TabsList aria-label="Quando">
+        <TabsList aria-label="Quando" className="h-auto flex-wrap gap-0.5">
           {slots.map((x) => {
             const a = isKey ? key?.[x.slot as 'tap' | 'tap2' | 'tap3' | 'hold' | 'fn'] : d.encoder?.[x.slot as 'cw' | 'ccw' | 'click'];
             const set = a && a.type !== 'none';
             return (
-              <TabsTrigger key={x.slot} value={x.slot}>
+              <TabsTrigger key={x.slot} value={x.slot} className="h-8 min-w-fit">
                 {x.label}
                 {set && <span className="size-1.5 rounded-full bg-primary" aria-label="configurata" />}
               </TabsTrigger>
