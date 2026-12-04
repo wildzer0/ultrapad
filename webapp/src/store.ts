@@ -11,6 +11,7 @@ import {
   decodeShare, encodeShare, MAX_SHARE_LENGTH, buildBundle, parseExchange, resolveImport, shareCodeFromHash, shareUrl,
   type ConflictMode, type ImportItem, type ParsedExchange,
 } from './model/exchange';
+import { detectHostOs, osMismatch, OS_NAMES } from '@/lib/hostOs';
 import { cloneProfile, newProfile, normalizeProfile, uniqueId, MAX_PROFILES } from './model/profile';
 import type { Action, DeviceInfo, PadEvent, Profile, ProfileMeta, Settings } from './model/types';
 import { formatIssues, validateProfile } from './model/validate';
@@ -141,6 +142,7 @@ export async function connectSerial(): Promise<void> {
     attach(new PadClient(await SerialTransport.connect()));
     await startSession();
     toast('ok', 'Pad collegato');
+    askAboutHostOs();
   } catch (e) {
     if (e instanceof ProtocolMismatch) {
       // Keep the port open: an old firmware still understands `bootloader`, which is how it gets updated.
@@ -175,6 +177,31 @@ export function dismissOutdated(): void {
   set({ outdated: null });
   client?.close().catch(() => {});
   client = null;
+}
+
+/**
+ * The pad turns "Ctrl/⌘" shortcuts into Ctrl or ⌘ according to its OS setting. If that differs from the OS of this
+ * computer, offer to fix it (once per combination: "Lascia così" is remembered).
+ */
+function askAboutHostOs(): void {
+  const detected = detectHostOs();
+  const padOs = state.settings?.os;
+  if (!detected || !padOs || !osMismatch(detected, padOs)) return;
+  const key = `ultrapad.os-ok.${detected}.${padOs}`;
+  try {
+    if (localStorage.getItem(key)) return;
+  } catch { /* no storage: ask every time */ }
+  sonner(`Il pad è impostato per ${OS_NAMES[padOs]}, ma questo computer sembra ${OS_NAMES[detected]}`, {
+    description: 'Con il sistema sbagliato Ctrl/⌘ invia il tasto sbagliato (ad esempio Ctrl invece di ⌘).',
+    duration: Infinity,
+    action: { label: `Imposta ${OS_NAMES[detected]}`, onClick: () => void updateSettings({ os: detected }) },
+    cancel: {
+      label: 'Lascia così',
+      onClick: () => {
+        try { localStorage.setItem(key, '1'); } catch { /* ignore */ }
+      },
+    },
+  });
 }
 
 export async function connectDemo(): Promise<void> {

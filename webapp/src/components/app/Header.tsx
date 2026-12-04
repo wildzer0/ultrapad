@@ -5,6 +5,7 @@ import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Kbd } from '@/components/ui/kbd';
+import { detectHostOs, osMismatch, OS_NAMES } from '@/lib/hostOs';
 import { useTheme } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 import { connectSerial, disconnect, setDialog, useStore } from '@/store';
@@ -24,6 +25,8 @@ export function Header() {
   const s = useStore();
   const { dark, toggle } = useTheme();
   const on = s.link === 'on';
+  const padOs = s.settings?.os;
+  const wrongOs = !s.demo && osMismatch(detectHostOs(), padOs);
 
   return (
     <header className="sticky top-0 z-30 border-b bg-background/80 backdrop-blur-md">
@@ -52,6 +55,16 @@ export function Header() {
                 <Button variant="outline" size="sm" className="gap-2">
                   <span className="size-2 rounded-full bg-success shadow-[0_0_0_3px] shadow-success/20" />
                   {s.demo ? 'Demo' : 'Collegato'}
+                  {padOs && (
+                    <span
+                      className={cn('rounded bg-muted px-1.5 py-px text-[11px] font-medium', wrongOs ? 'bg-amber-500/20 text-amber-700 dark:text-amber-400' : 'text-muted-foreground')}
+                      title={wrongOs
+                        ? `Il pad è impostato per ${OS_NAMES[padOs]} ma questo computer sembra ${OS_NAMES[detectHostOs()!]}: Impostazioni → Sistema operativo`
+                        : `Il pad invia le scorciatoie Ctrl/⌘ per ${OS_NAMES[padOs]}`}
+                    >
+                      {wrongOs && '⚠ '}{OS_NAMES[padOs]}
+                    </span>
+                  )}
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-56">

@@ -277,7 +277,7 @@ Open **Settings (Impostazioni)** from the pad menu in the top right.
 
 | Setting | What it does |
 |---|---|
-| **Operating system** | Windows, Mac or Linux: what **PRIMARY** means (Ctrl or Cmd). |
+| **Operating system** | Windows, Mac or Linux: what **PRIMARY** means (Ctrl or Cmd). The web app shows the pad's setting next to *Collegato* at the top (in amber with a warning sign when it differs from the computer you are using) and, when you connect, **offers to switch it** if the two differ. |
 | **Keyboard layout** | US, Italian Windows or Italian Mac: used when typing **Text**. |
 | **Display rotation** | 0° or 180°, if you mounted the display upside down. |
 | **Display off after** | When the screensaver starts: never, 1, 2, 5, 10 or 30 minutes. |
