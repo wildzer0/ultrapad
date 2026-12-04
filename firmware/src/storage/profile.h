@@ -31,7 +31,8 @@ constexpr const char* kIconNames[] = {
     "keyboard", "bug",  "play", "pause",    "step-over", "step-into", "step-out", "stop",   "breakpoint", "media",
     "window",   "code", "home", "settings", "edit",      "copy",      "star",     "volume", "terminal",
 };
-constexpr uint8_t kIconCount = sizeof(kIconNames) / sizeof(kIconNames[0]);
+constexpr uint8_t kIconCount    = sizeof(kIconNames) / sizeof(kIconNames[0]);
+constexpr uint8_t kIconSettings = 13;  ///< index of "settings" in kIconNames (the menu entry of the profile selector)
 /** Profile::icon / KeyBinding::icon values beyond the built-in names. */
 constexpr uint8_t kIconCustom = 0xFF;  ///< a user icon, named by `icon_id` (see storage/icon_store.h)
 constexpr uint8_t kIconNone   = 0xFE;  ///< a key without an icon

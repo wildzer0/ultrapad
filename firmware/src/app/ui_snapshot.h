@@ -56,7 +56,8 @@ struct UiSnapshot {
     char     sel_icon_ids[limits::kMaxProfiles][kIconIdMax + 1] = {};
     uint32_t sel_colors[limits::kMaxProfiles]                   = {};
     char     sel_name[limits::kNameMax + 1]                     = {};
-    bool     sel_menu = false;  ///< opened from the menu (click confirms) rather than with the knob held
+    bool     sel_menu_entry = false;  ///< the ring has one more position after the profiles: the menu
+    bool     sel_menu       = false;  ///< opened from the menu (click confirms) rather than with the knob held
 
     // Menu and settings
     uint8_t menu_index                       = 0;

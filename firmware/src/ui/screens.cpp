@@ -364,7 +364,8 @@ void fill_map_knob_label(lv_obj_t* screen, const UiSnapshot& snapshot, bool allo
 
 // Home: the profile (ring, icon, name, knob label) and, over it, what is going on: connection, test mode, timer, toast.
 lv_obj_t* create_home_screen(const UiSnapshot& snapshot, bool toast) {
-    const bool map_style = snapshot.home_style == 3;
+    // The map is also the peek on every style: it replaces Home while the knob is held (see App::map_home()).
+    const bool map_style = snapshot.home_style == 3 || snapshot.map_fn_layer;
     // The map shows a held key (what it will do, or "not sent") on itself; the other styles cover the screen with it.
     if (snapshot.preview && !map_style) return create_preview_screen(snapshot);
     lv_obj_t*      screen   = snapshot.home_style == 1   ? screen_home_name_create()
@@ -415,19 +416,28 @@ lv_obj_t* create_selector_screen(const UiSnapshot& snapshot) {
     set_border(screen, "selector_ring", snapshot.color);
     if (lv_obj_t* orbit = named(screen, "selector_orbit")) {  // the profiles on a circle, starting at the top
         lv_obj_update_layout(orbit);
-        const int radius = lv_obj_get_width(orbit) / 2 - 30;
-        for (uint8_t profile_index = 0; profile_index < snapshot.sel_count; ++profile_index) {
-            const int32_t angle = -90 + profile_index * 360 / snapshot.sel_count;
-            const int     x     = static_cast<int>((lv_trigo_cos(static_cast<int16_t>(angle)) * radius) >> 15);
-            const int     y     = static_cast<int>((lv_trigo_sin(static_cast<int16_t>(angle)) * radius) >> 15);
-            const bool    sel   = profile_index == snapshot.sel_index;
-            make_icon(orbit, snapshot.sel_icons[profile_index], snapshot.sel_icon_ids[profile_index],
-                      sel ? kColorText : snapshot.sel_colors[profile_index], sel ? 28 : 20, x, y);
+        const int     radius         = lv_obj_get_width(orbit) / 2 - 30;
+        const uint8_t position_count = static_cast<uint8_t>(snapshot.sel_count + (snapshot.sel_menu_entry ? 1 : 0));
+        for (uint8_t position = 0; position < position_count; ++position) {
+            const int32_t angle     = -90 + position * 360 / position_count;
+            const int     x         = static_cast<int>((lv_trigo_cos(static_cast<int16_t>(angle)) * radius) >> 15);
+            const int     y         = static_cast<int>((lv_trigo_sin(static_cast<int16_t>(angle)) * radius) >> 15);
+            const bool    sel       = position == snapshot.sel_index;
+            const bool    menu_slot = position == snapshot.sel_count;  // only when sel_menu_entry: the last position
+            if (menu_slot) {
+                make_icon(orbit, kIconSettings, "", sel ? kColorText : kColorDim, sel ? 28 : 20, x, y);
+            } else {
+                make_icon(orbit, snapshot.sel_icons[position], snapshot.sel_icon_ids[position],
+                          sel ? kColorText : snapshot.sel_colors[position], sel ? 28 : 20, x, y);
+            }
         }
     }
     if (lv_obj_t* slot = named(screen, "icon_slot")) {
-        fill_slot(slot, snapshot.sel_icons[snapshot.sel_index], snapshot.sel_icon_ids[snapshot.sel_index],
-                  snapshot.sel_colors[snapshot.sel_index]);
+        if (snapshot.sel_menu_entry && snapshot.sel_index == snapshot.sel_count)
+            fill_slot(slot, kIconSettings, "", kColorText);
+        else
+            fill_slot(slot, snapshot.sel_icons[snapshot.sel_index], snapshot.sel_icon_ids[snapshot.sel_index],
+                      snapshot.sel_colors[snapshot.sel_index]);
     }
     const lv_font_t* const name_fonts[] = {font_20, font_14, font_12};
     fit_named(screen, "selector_name", snapshot.sel_name, name_fonts, 3);

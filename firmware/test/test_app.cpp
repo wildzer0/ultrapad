@@ -67,6 +67,18 @@ struct Sim {
         app.on_encoder_rotate(direction, now_ms);
         adv(5);
     }
+    // From Home: press + turn to the last position of the profile selector (the menu), release.
+    void open_menu() {
+        app.on_encoder_button(true, now_ms);
+        adv(100);
+        for (int step = 0; step < 32; ++step) {
+            rotate(+1);
+            const UiSnapshot snapshot = snap();
+            if (snapshot.screen == Screen::Selector && snapshot.sel_index == snapshot.sel_count) break;
+        }
+        app.on_encoder_button(false, now_ms);
+        adv(60);
+    }
     UiSnapshot snap() {
         UiSnapshot snapshot;
         app.read_snapshot(&snapshot);
@@ -205,7 +217,7 @@ static void encoder_button_switches_profiles() {
 
 static void menu_test_screen_sends_nothing() {
     Sim sim;
-    sim.long_press();
+    sim.open_menu();
     CHECK(sim.snap().screen == Screen::Menu);
     sim.rotate(+1);
     sim.rotate(+1);  // Profiles -> Map -> Test
@@ -224,7 +236,7 @@ static void menu_test_screen_sends_nothing() {
 
 static void map_screen_and_fn_layer() {
     Sim sim;
-    sim.long_press();
+    sim.open_menu();
     sim.rotate(+1);  // menu: Profiles is the first item
     sim.click();     // Map
     CHECK(sim.snap().screen == Screen::Map);
@@ -247,7 +259,7 @@ static void map_screen_and_fn_layer() {
 
 static void settings_edit_changes_os_and_primary() {
     Sim sim;
-    sim.long_press();
+    sim.open_menu();
     sim.rotate(+1);
     sim.rotate(+1);
     sim.rotate(+1);  // Settings
@@ -269,7 +281,7 @@ static void settings_edit_changes_os_and_primary() {
 
 static void update_firmware_needs_two_clicks() {
     Sim sim;
-    sim.long_press();
+    sim.open_menu();
     sim.rotate(+1);
     sim.rotate(+1);
     sim.rotate(+1);
@@ -291,7 +303,7 @@ static void update_firmware_needs_two_clicks() {
 // The module has no backlight pin: "Bright" and "Dim" would do nothing, so the pad does not list them.
 static void settings_screen_hides_brightness_and_dim_without_backlight_pin() {
     Sim sim;
-    sim.long_press();
+    sim.open_menu();
     sim.rotate(+1);
     sim.rotate(+1);
     sim.rotate(+1);
@@ -316,12 +328,14 @@ static void gesture_timings_and_encoder_invert_come_from_settings() {
     CHECK(std::string(out, length).find("\"ok\":true") != std::string::npos);
     CHECK(!sim.app.encoder_invert());
     CHECK_EQ(sim.app.settings().long_press_ms, 300);
-    // A 350 ms press now opens the menu (the default 600 ms would not).
+    // A 350 ms press is now a long hold: no click is sent (the default 600 ms would still be a click).
+    const size_t clicks_before = sim.sink.kb.size();
     sim.app.on_encoder_button(true, sim.now_ms);
     sim.adv(350);
     sim.app.on_encoder_button(false, sim.now_ms);
     sim.adv(10);
-    CHECK(sim.snap().screen == Screen::Menu);
+    CHECK(sim.snap().screen == Screen::Home);  // never the menu
+    CHECK_EQ(sim.sink.kb.size(), clicks_before);
 }
 
 static void remote_test_blocks_hid_but_reports_events() {
@@ -523,29 +537,49 @@ static void map_as_home_long_hold_keeps_the_fn_layer() {
     quick.click();
     CHECK(quick.snap().screen == Screen::Home);
 
-    Sim other;  // the other styles: the long press still opens the menu
-    other.long_press();
-    CHECK(other.snap().screen == Screen::Menu);
+    Sim other;  // every style is the same: the long press shows the peek (the map) and never opens the menu
+    other.app.on_encoder_button(true, other.now_ms);
+    other.adv(2000);
+    CHECK(other.snap().screen == Screen::Home);
+    CHECK(other.snap().map_fn_layer);
+    other.app.on_encoder_button(false, other.now_ms);
+    other.adv(60);
+    CHECK(other.snap().screen == Screen::Home);
+    CHECK(!other.snap().map_fn_layer);
 }
 
-static void map_as_home_press_and_rotate_opens_the_menu() {
-    Sim sim("vscode-debug", R"(,"home":"map")");
-    sim.app.on_encoder_button(true, sim.now_ms);
-    sim.adv(100);
-    sim.rotate(+1);
+// Press + turn is the one way to navigate, on every Home style: the ring holds the profiles and, last, the menu.
+static void press_and_turn_selects_a_profile_or_the_menu() {
+    for (const char* extra : {"", R"(,"home":"map")", R"(,"home":"name")"}) {
+        Sim       sim("vscode-debug", extra);
+        const int start = sim.app.active_index();
+        sim.app.on_encoder_button(true, sim.now_ms);
+        sim.adv(100);
+        sim.rotate(+1);
+        g_s = sim.snap();
+        CHECK(g_s.screen == Screen::Selector);
+        CHECK(g_s.sel_menu_entry);
+        CHECK_EQ(g_s.sel_index, (start + 1) % g_s.sel_count);
+        sim.app.on_encoder_button(false, sim.now_ms);  // release on the next profile: it is activated
+        sim.adv(60);
+        CHECK(sim.snap().screen == Screen::Home);
+        CHECK_EQ(sim.app.active_index(), (start + 1) % sim.snap().sel_count);
+    }
+    Sim sim;
+    sim.open_menu();  // the last position, after the profiles
     CHECK(sim.snap().screen == Screen::Menu);
     CHECK_EQ(sim.snap().menu_index, 0);
-    sim.app.on_encoder_button(false, sim.now_ms);
-    sim.adv(60);
-    CHECK(sim.snap().screen == Screen::Menu);  // still the menu after the release
-    sim.long_press();                          // the menu works as ever: a long press leaves it
+    sim.long_press();  // a long press still leaves the menu
     CHECK(sim.snap().screen == Screen::Home);
+}
 
-    Sim other;  // the other styles: press + rotate is still the profile selector
-    other.app.on_encoder_button(true, other.now_ms);
-    other.adv(100);
-    other.rotate(+1);
-    CHECK(other.snap().screen == Screen::Selector);
+// The selector reached from Menu -> Profiles lists the profiles only: no way to loop back into the menu.
+static void the_menu_entry_is_only_in_the_press_and_turn_selector() {
+    Sim sim;
+    sim.open_menu();
+    sim.click();  // Profiles
+    CHECK(sim.snap().screen == Screen::Selector);
+    CHECK(!sim.snap().sel_menu_entry);
 }
 
 // Holding the knob shows the Fn layer on the map used as Home (not on a quick click); on other styles nothing changes.
@@ -562,10 +596,10 @@ static void map_as_home_shows_the_fn_layer_while_the_knob_is_held() {
     sim.adv(10);
     CHECK(!sim.snap().map_fn_layer);
 
-    Sim other;  // home style "icon": the map data is not even filled
+    Sim other;  // home style "icon": the peek is the same
     other.app.on_encoder_button(true, other.now_ms);
     other.adv(300);
-    CHECK(!other.snap().map_fn_layer);
+    CHECK(other.snap().map_fn_layer);
 }
 
 // Switching the setting off while a key is held drops the preview.
@@ -581,7 +615,7 @@ static void release_trigger_off_sends_on_press() {
 
 static void other_screens_return_home_after_the_timeout() {
     Sim sim("vscode-debug", R"(,"home_timeout_s":5)");
-    sim.long_press();
+    sim.open_menu();
     CHECK(sim.snap().screen == Screen::Menu);
     sim.adv(4000);
     CHECK(sim.snap().screen == Screen::Menu);
@@ -592,7 +626,7 @@ static void other_screens_return_home_after_the_timeout() {
     CHECK(sim.snap().screen == Screen::Home);
 
     Sim never("vscode-debug", R"(,"home_timeout_s":0)");
-    never.long_press();
+    never.open_menu();
     never.adv(600000);
     CHECK(never.snap().screen == Screen::Menu);
 }
@@ -611,7 +645,7 @@ static void statistics_screen_counts_and_pages() {
     CHECK_EQ(sim.app.stats().boots, 1u);
     CHECK(sim.app.stats().powered_s >= 5u);
 
-    sim.long_press();
+    sim.open_menu();
     sim.rotate(+1);
     sim.rotate(+1);
     sim.rotate(+1);
@@ -712,7 +746,7 @@ static void timer_finish_wakes_the_display_and_any_input_dismisses_it() {
 
 static void timer_screen_choose_start_and_leave() {
     Sim sim;
-    sim.long_press();
+    sim.open_menu();
     sim.rotate(+1);
     sim.rotate(+1);  // Timer
     sim.rotate(+1);  // menu: Profiles is the first item
@@ -743,7 +777,7 @@ static void timer_screen_choose_start_and_leave() {
 // A long press on the Timer page cancels a timer; with none, it goes back to the menu.
 static void timer_long_press_cancels_then_leaves() {
     Sim sim("vscode-debug", R"(,"home_timeout_s":0)");
-    sim.long_press();
+    sim.open_menu();
     sim.rotate(+1);
     sim.rotate(+1);
     sim.rotate(+1);  // menu: Profiles is the first item
@@ -760,7 +794,7 @@ static void timer_long_press_cancels_then_leaves() {
 // The knob press that dismisses a finished timer must not start a new one on release.
 static void timer_dismissing_click_does_not_restart() {
     Sim sim("timers", R"(,"home_timeout_s":0)", kTimerProfile);
-    sim.long_press();
+    sim.open_menu();
     sim.rotate(+1);
     sim.rotate(+1);
     sim.rotate(+1);  // menu: Profiles is the first item
@@ -778,7 +812,7 @@ static void timer_dismissing_click_does_not_restart() {
 static void timer_runs_on_while_other_screens_are_open() {
     Sim sim("timers", "", kTimerProfile);
     sim.key(0);
-    sim.long_press();
+    sim.open_menu();
     CHECK(sim.snap().screen == Screen::Menu);
     sim.adv(30000);
     CHECK(sim.snap().timer_state == 1);
@@ -972,7 +1006,7 @@ static void release_trigger_combo_can_be_cancelled() {
 
 static void test_screen_names_double_taps_and_combos() {
     Sim sim("gest", "", kGestureProfile);
-    sim.long_press();
+    sim.open_menu();
     sim.rotate(+1);
     sim.rotate(+1);  // menu: Profiles is the first item
     sim.click();     // Test screen
@@ -1085,7 +1119,7 @@ static void custom_icons_reach_the_display_snapshot() {
     g_s = sim.snap();
     CHECK_EQ(g_s.icon, kIconCustom);
     CHECK(std::strcmp(g_s.icon_id, "logo") == 0);
-    sim.long_press();
+    sim.open_menu();
     sim.rotate(+1);  // menu: Profiles is the first item
     sim.click();     // Map
     CHECK(sim.snap().screen == Screen::Map);
@@ -1151,7 +1185,7 @@ static void the_pad_rests_on_the_timer_page_while_a_timer_runs() {
     sim.key(0);
     sim.rotate(+1);  // leave to Home
     CHECK(sim.snap().screen == Screen::Home);
-    sim.long_press();  // menu
+    sim.open_menu();  // menu
     CHECK(sim.snap().screen == Screen::Menu);
     sim.adv(21000);
     CHECK(sim.snap().screen == Screen::Timer);
@@ -1164,7 +1198,7 @@ static void the_pad_rests_on_the_timer_page_while_a_timer_runs() {
 
 static void keys_work_on_the_timer_page() {
     Sim sim("gest", R"(,"home_timeout_s":0)", kGestureProfile);
-    sim.long_press();
+    sim.open_menu();
     sim.rotate(+1);
     sim.rotate(+1);
     sim.rotate(+1);  // menu: Profiles is the first item
@@ -1199,7 +1233,7 @@ static void the_screensaver_icon_defaults_to_the_profile_icon() {
 
 static void the_menu_opens_on_profiles_and_a_click_lists_them() {
     Sim sim;
-    sim.long_press();
+    sim.open_menu();
     CHECK(sim.snap().screen == Screen::Menu);
     CHECK_EQ(sim.snap().menu_index, 0);
     sim.click();
@@ -1213,7 +1247,7 @@ static void the_menu_opens_on_profiles_and_a_click_lists_them() {
 static void turning_and_clicking_activates_a_profile() {
     Sim       sim;
     const int before = sim.app.active_index();
-    sim.long_press();
+    sim.open_menu();
     sim.click();
     sim.rotate(+1);
     CHECK_EQ(sim.snap().sel_index, (before + 1) % sim.snap().sel_count);
@@ -1228,7 +1262,7 @@ static void turning_and_clicking_activates_a_profile() {
 static void the_profile_list_wraps_and_a_long_press_goes_back_without_changing() {
     Sim       sim;
     const int before = sim.app.active_index();
-    sim.long_press();
+    sim.open_menu();
     sim.click();
     sim.rotate(-1);
     sim.rotate(-1);
@@ -1259,7 +1293,7 @@ static void the_old_way_still_works() {
 
 static void custom_timers_appear_on_the_timer_page() {
     Sim sim("vscode-debug", R"(,"timer_presets":[240])", nullptr);
-    sim.long_press();
+    sim.open_menu();
     sim.rotate(+1);
     sim.rotate(+1);
     sim.rotate(+1);
@@ -1330,7 +1364,8 @@ int main() {
     map_as_home_with_release_trigger();
     map_as_home_shows_the_fn_layer_while_the_knob_is_held();
     map_as_home_long_hold_keeps_the_fn_layer();
-    map_as_home_press_and_rotate_opens_the_menu();
+    press_and_turn_selects_a_profile_or_the_menu();
+    the_menu_entry_is_only_in_the_press_and_turn_selector();
     map_marks_the_extra_actions_of_a_key();
     map_note_names_the_gesture_that_ran();
     map_note_with_release_trigger();

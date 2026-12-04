@@ -357,15 +357,10 @@ void App::dispatch_home(const GestureEvent& gesture, uint32_t now_ms) {
             break;
         case GestureEvent::Type::SelectorOpen:
             if (enc_button_profiles_) break;  // press+rotate does nothing in this mode
-            if (map_home()) {                 // the map used as Home: press + rotate opens the menu
-                if (!display_present_) break;
-                snap_.menu_index = 0;
-                go(Screen::Menu);
-                break;
-            }
             fill_selector();
             go(Screen::Selector);
-            snap_.sel_menu = false;  // opened with the knob held: released = confirm
+            snap_.sel_menu       = false;             // opened with the knob held: released = confirm
+            snap_.sel_menu_entry = display_present_;  // after the last profile comes the menu
             break;
         default: break;
     }
@@ -373,8 +368,9 @@ void App::dispatch_home(const GestureEvent& gesture, uint32_t now_ms) {
 
 // Fill the profile selector (ring of icons) from the profile list, starting on the active profile.
 void App::fill_selector() {
-    snap_.sel_count = store_.count();
-    snap_.sel_index = static_cast<uint8_t>(active_index_);
+    snap_.sel_count      = store_.count();
+    snap_.sel_index      = static_cast<uint8_t>(active_index_);
+    snap_.sel_menu_entry = false;
     for (uint8_t profile_index = 0; profile_index < store_.count(); ++profile_index) {
         snap_.sel_icons[profile_index] = store_.meta(profile_index).icon;
         copy_str(snap_.sel_icon_ids[profile_index], sizeof(snap_.sel_icon_ids[profile_index]),
@@ -385,10 +381,30 @@ void App::fill_selector() {
 }
 
 void App::selector_step(int dir) {
-    const int profile_count = snap_.sel_count;
-    if (profile_count <= 0) return;
-    snap_.sel_index = static_cast<uint8_t>(((snap_.sel_index + dir) % profile_count + profile_count) % profile_count);
-    copy_str(snap_.sel_name, sizeof(snap_.sel_name), store_.meta(snap_.sel_index).name);
+    const int position_count = snap_.sel_count + (snap_.sel_menu_entry ? 1 : 0);
+    if (position_count <= 0) return;
+    snap_.sel_index =
+        static_cast<uint8_t>(((snap_.sel_index + dir) % position_count + position_count) % position_count);
+    if (selector_on_menu_entry())
+        copy_str(snap_.sel_name, sizeof(snap_.sel_name), "Menu");
+    else
+        copy_str(snap_.sel_name, sizeof(snap_.sel_name), store_.meta(snap_.sel_index).name);
+}
+
+// The selector is on its last position, the one that opens the menu instead of choosing a profile.
+bool App::selector_on_menu_entry() const {
+    return snap_.sel_menu_entry && snap_.sel_index == snap_.sel_count;
+}
+
+// Confirm the selector: the chosen profile becomes active, or the menu opens.
+void App::selector_confirm() {
+    if (selector_on_menu_entry()) {
+        snap_.menu_index = 0;
+        go(Screen::Menu);
+        return;
+    }
+    if (snap_.sel_index != active_index_) activate_index(snap_.sel_index);
+    go(Screen::Home);
 }
 
 // Two ways in. Opened with the knob held (press + turn): steps and a release that confirms. Opened from the menu
@@ -410,8 +426,7 @@ void App::dispatch_selector(const GestureEvent& gesture) {
     if (gesture.type == GestureEvent::Type::SelectorStep) {
         selector_step(gesture.dir);
     } else if (gesture.type == GestureEvent::Type::SelectorConfirm) {
-        if (snap_.sel_index != active_index_) activate_index(snap_.sel_index);
-        go(Screen::Home);
+        selector_confirm();
     }
 }
 
@@ -1055,7 +1070,7 @@ void App::set_exec_note(KeySlot slot, bool combo, const Action& action, uint32_t
 // The map used as Home (home style "map", and we are on Home). There the long press of the knob must not open the menu:
 // it only holds the Fn layer, so the map can be looked at as long as wanted. The menu opens with press + rotate.
 bool App::map_home() const {
-    return snap_.screen == Screen::Home && settings_.home_style == 3 && !enc_button_profiles_;
+    return snap_.screen == Screen::Home && !enc_button_profiles_;
 }
 
 void App::update_gesture_mode() {
@@ -1100,7 +1115,7 @@ void App::refresh_snapshot() {
         copy_str(snap_.standby_icon_id, sizeof(snap_.standby_icon_id), settings_.standby_icon_id);
     }
     copy_str(snap_.enc_label, sizeof(snap_.enc_label), active_.encoder.label);
-    const bool map_as_home = snap_.screen == Screen::Home && settings_.home_style == 3;
+    const bool map_as_home = snap_.screen == Screen::Home;  // the peek: the map while the knob is held
     if (snap_.screen == Screen::Map || map_as_home) {
         // The Map screen shows the Fn layer after the long press; the map used as Home while the knob is held.
         snap_.map_fn_layer =

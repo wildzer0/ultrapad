@@ -109,6 +109,8 @@ private:
     void dispatch_menu(const GestureEvent& gesture);
     void dispatch_selector(const GestureEvent& gesture);
     void fill_selector();
+    bool selector_on_menu_entry() const;
+    void selector_confirm();
     void selector_step(int dir);
     void dispatch_settings(const GestureEvent& gesture);
     void dispatch_test(const GestureEvent& gesture);
