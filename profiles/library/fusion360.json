@@ -22,8 +22,13 @@
       "label": "Fit",
       "tap": {
         "type": "keys",
-        "keys": "F13"
-      }
+        "keys": "F6"
+      },
+      "hold": {
+        "type": "keys",
+        "keys": "HOME"
+      },
+      "hold_label": "Home"
     },
     {
       "label": "Line",
