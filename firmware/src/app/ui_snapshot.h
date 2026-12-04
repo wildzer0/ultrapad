@@ -35,7 +35,6 @@ struct UiSnapshot {
     bool     remote_test = false;  ///< web app test mode: no HID is sent
     uint8_t  brightness  = 80;     ///< percent
     uint16_t rotation    = 0;      ///< degrees
-    uint8_t  home_style  = 0;
 
     // Active profile
     uint8_t  profile_count                    = 0;  ///< how many profiles there are (page dots on Home)

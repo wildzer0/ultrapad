@@ -766,7 +766,6 @@ void App::apply_settings() {
     gestures_.set_timing(timing);
     snap_.brightness = settings_.brightness;
     snap_.rotation   = settings_.rotation;
-    snap_.home_style = settings_.home_style;
     timer_.set_custom(settings_.timer_presets, settings_.ntimer_presets);
     snap_.timer_color_work = settings_.timer_work;
     snap_.timer_color_rest = settings_.timer_rest;
@@ -825,13 +824,9 @@ void App::settings_row_text(uint8_t row, char* out, size_t cap) const {
             else
                 std::snprintf(out, cap, "Off  never");
             break;
-        case SettingsItem::Rotation: std::snprintf(out, cap, "Rotate  %u", settings.rotation); break;
-        case SettingsItem::Home:
-            std::snprintf(out, cap, "Home  %s",
-                          settings.home_style == 1   ? "name"
-                          : settings.home_style == 2 ? "big"
-                          : settings.home_style == 3 ? "map"
-                                                     : "icon");
+        case SettingsItem::Rotation:
+            std::snprintf(out, cap, "Rotate  %u", settings.rotation);
+            break;
             break;
         case SettingsItem::HomeTimeout:
             if (settings.home_timeout_s)
@@ -868,7 +863,6 @@ void App::settings_edit(uint8_t row, int8_t dir) {
         case SettingsItem::Dim: settings.dim_s = step_value(kDimSteps, settings.dim_s, dir); break;
         case SettingsItem::Off: settings.off_s = step_value(kOffSteps, settings.off_s, dir); break;
         case SettingsItem::Rotation: settings.rotation = settings.rotation == 0 ? 180 : 0; break;
-        case SettingsItem::Home: settings.home_style = static_cast<uint8_t>((settings.home_style + 4 + dir) % 4); break;
         case SettingsItem::HomeTimeout:
             settings.home_timeout_s = step_value(kHomeTimeoutSteps, settings.home_timeout_s, dir);
             break;

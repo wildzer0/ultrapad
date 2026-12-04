@@ -19,9 +19,6 @@ const char* os_name(hidkeys::HostOs host_os) {
 const char* layout_name(Layout layout) {
     return layout == Layout::ItWin ? "it-win" : layout == Layout::ItMac ? "it-mac" : "us";
 }
-const char* home_name(uint8_t home_style) {
-    return home_style == 1 ? "name" : home_style == 2 ? "icon-large" : home_style == 3 ? "map" : "icon";
-}
 
 const char* const kStandbyNames[] = {"logo", "icon", "text", "blank"};
 
@@ -104,22 +101,21 @@ int settings_to_json(const Settings& settings, char* out, size_t cap) {
     colour_text(settings.timer_done, done_text, sizeof(done_text));
     char presets_text[kTimerPresetsMax * 7 + 3];
     presets_to_text(settings, presets_text, sizeof(presets_text));
-    int length =
-        std::snprintf(out, cap,
-                      "{\"os\":\"%s\",\"layout\":\"%s\",\"brightness\":%u,\"dim_s\":%u,"
-                      "\"off_s\":%u,\"rotation\":%u,\"home\":\"%s\",\"long_press_ms\":%u,\"hold_ms\":%u,"
-                      "\"enc_invert\":%s,\"home_timeout_s\":%u,\"release_trigger\":%s,\"combo_ms\":%u,\"tap_ms\":%u,"
-                      "\"standby\":\"%s\",\"standby_text\":\"%s\",\"standby_icon\":\"%s\","
-                      "\"standby_color\":\"#%06X\",\"standby_level\":%u,\"timer_work\":\"%s\","
-                      "\"timer_rest\":\"%s\",\"timer_done\":\"%s\",\"timer_presets\":%s,"
-                      "\"active\":\"%s\",\"order\":[",
-                      os_name(settings.os), layout_name(settings.layout), settings.brightness, settings.dim_s,
-                      settings.off_s, settings.rotation, home_name(settings.home_style), settings.long_press_ms,
-                      settings.key_hold_ms, settings.encoder_invert ? "true" : "false", settings.home_timeout_s,
-                      settings.release_trigger ? "true" : "false", settings.combo_ms, settings.tap_ms,
-                      kStandbyNames[settings.standby_style < 4 ? settings.standby_style : 0], settings.standby_text,
-                      icon_text, static_cast<unsigned>(settings.standby_color & 0xFFFFFF), settings.standby_level,
-                      work_text, rest_text, done_text, presets_text, settings.active);
+    int length = std::snprintf(
+        out, cap,
+        "{\"os\":\"%s\",\"layout\":\"%s\",\"brightness\":%u,\"dim_s\":%u,"
+        "\"off_s\":%u,\"rotation\":%u,\"long_press_ms\":%u,\"hold_ms\":%u,"
+        "\"enc_invert\":%s,\"home_timeout_s\":%u,\"release_trigger\":%s,\"combo_ms\":%u,\"tap_ms\":%u,"
+        "\"standby\":\"%s\",\"standby_text\":\"%s\",\"standby_icon\":\"%s\","
+        "\"standby_color\":\"#%06X\",\"standby_level\":%u,\"timer_work\":\"%s\","
+        "\"timer_rest\":\"%s\",\"timer_done\":\"%s\",\"timer_presets\":%s,"
+        "\"active\":\"%s\",\"order\":[",
+        os_name(settings.os), layout_name(settings.layout), settings.brightness, settings.dim_s, settings.off_s,
+        settings.rotation, settings.long_press_ms, settings.key_hold_ms, settings.encoder_invert ? "true" : "false",
+        settings.home_timeout_s, settings.release_trigger ? "true" : "false", settings.combo_ms, settings.tap_ms,
+        kStandbyNames[settings.standby_style < 4 ? settings.standby_style : 0], settings.standby_text, icon_text,
+        static_cast<unsigned>(settings.standby_color & 0xFFFFFF), settings.standby_level, work_text, rest_text,
+        done_text, presets_text, settings.active);
     if (length < 0 || static_cast<size_t>(length) >= cap) return -1;
     for (uint8_t order_index = 0; order_index < settings.norder; ++order_index) {
         const int written =
@@ -185,18 +181,6 @@ bool settings_apply_json(Settings* settings, const char* json, size_t len, bool 
     if ((token = view.find(0, "rotation")) >= 0) {
         if (!view.get_int(token, &num) || (num != 0 && num != 180)) return set_err(err, err_cap, "rotation: 0 or 180");
         updated.rotation = static_cast<uint16_t>(num);
-    }
-    if ((token = view.find(0, "home")) >= 0) {
-        if (view.str_equals(token, "icon"))
-            updated.home_style = 0;
-        else if (view.str_equals(token, "name"))
-            updated.home_style = 1;
-        else if (view.str_equals(token, "icon-large"))
-            updated.home_style = 2;
-        else if (view.str_equals(token, "map"))
-            updated.home_style = 3;
-        else
-            return set_err(err, err_cap, "home: icon, name, icon-large or map");
     }
     if ((token = view.find(0, "long_press_ms")) >= 0) {
         if (!view.get_int(token, &num) || num < 300 || num > 2000)

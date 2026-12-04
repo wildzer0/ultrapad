@@ -474,8 +474,7 @@ static void release_trigger_with_hold_action() {
 
 // The map used as Home (home style "map"): keys work as on any Home, a held key lights up and stays lit a moment.
 static void map_as_home_lights_the_keys() {
-    Sim sim("vscode-debug", R"(,"home":"map")");
-    CHECK_EQ(sim.snap().home_style, 3);
+    Sim sim("vscode-debug", "");
     CHECK(sim.snap().screen == Screen::Home);
     CHECK(std::strcmp(sim.snap().map_labels[0], "Continue") == 0);  // the map data is filled on Home too
     CHECK_EQ(sim.snap().map_state[2], kKeyIdle);
@@ -494,7 +493,7 @@ static void map_as_home_lights_the_keys() {
 
 // With "trigger at release" a held key is only armed (nothing sent); the knob cancels it; the release runs it.
 static void map_as_home_with_release_trigger() {
-    Sim sim("vscode-debug", R"(,"home":"map","release_trigger":true)");
+    Sim sim("vscode-debug", R"(,"release_trigger":true)");
     sim.app.on_key(2, true, sim.now_ms);
     sim.adv(100);
     CHECK_EQ(sim.snap().map_state[2], kKeyArmed);
@@ -518,7 +517,7 @@ static void map_as_home_with_release_trigger() {
 // On the map used as Home the long press of the knob does not open the menu: the Fn layer stays as long as it is held,
 // a key then runs its Fn action; the menu opens with press + rotate. Other styles keep the long press for the menu.
 static void map_as_home_long_hold_keeps_the_fn_layer() {
-    Sim sim("vscode-debug", R"(,"home":"map")");
+    Sim sim("vscode-debug", "");
     sim.app.on_encoder_button(true, sim.now_ms);
     sim.adv(2000);  // far longer than the long press
     g_s = sim.snap();
@@ -533,7 +532,7 @@ static void map_as_home_long_hold_keeps_the_fn_layer() {
     CHECK(sim.snap().screen == Screen::Home);
     CHECK(!sim.snap().map_fn_layer);
 
-    Sim quick("vscode-debug", R"(,"home":"map")");  // a quick click is still a click (no menu, no Fn layer)
+    Sim quick("vscode-debug", "");  // a quick click is still a click (no menu, no Fn layer)
     quick.click();
     CHECK(quick.snap().screen == Screen::Home);
 
@@ -550,7 +549,7 @@ static void map_as_home_long_hold_keeps_the_fn_layer() {
 
 // Press + turn is the one way to navigate, on every Home style: the ring holds the profiles and, last, the menu.
 static void press_and_turn_selects_a_profile_or_the_menu() {
-    for (const char* extra : {"", R"(,"home":"map")", R"(,"home":"name")"}) {
+    for (const char* extra : {"", "", R"(,"home":"name")"}) {
         Sim       sim("vscode-debug", extra);
         const int start = sim.app.active_index();
         sim.app.on_encoder_button(true, sim.now_ms);
@@ -587,7 +586,7 @@ static void the_menu_entry_is_only_in_the_press_and_turn_selector() {
 
 // Holding the knob shows the Fn layer on the map used as Home (not on a quick click); on other styles nothing changes.
 static void map_as_home_shows_the_fn_layer_while_the_knob_is_held() {
-    Sim sim("vscode-debug", R"(,"home":"map")");
+    Sim sim("vscode-debug", "");
     sim.app.on_encoder_button(true, sim.now_ms);
     sim.adv(100);
     CHECK(!sim.snap().map_fn_layer);  // a click is not enough
@@ -865,7 +864,7 @@ static void single_double_triple_tap_run_their_own_action() {
 
 // The map marks the keys that have other actions (hold, double tap, triple tap, combo) and names the gesture that ran.
 static void map_marks_the_extra_actions_of_a_key() {
-    Sim sim("gest", R"(,"home":"map")", kGestureProfile);
+    Sim sim("gest", "", kGestureProfile);
     g_s = sim.snap();
     CHECK_EQ(g_s.map_extras[0], kExtraTap2 | kExtraTap3);
     CHECK_EQ(g_s.map_extras[1], kExtraCombo);  // K2 + K3 are a combo
@@ -875,7 +874,7 @@ static void map_marks_the_extra_actions_of_a_key() {
 }
 
 static void map_note_names_the_gesture_that_ran() {
-    Sim sim("gest", R"(,"home":"map")", kGestureProfile);
+    Sim sim("gest", "", kGestureProfile);
     CHECK(sim.snap().map_note[0] == '\0');
     tap_hid(sim, 0, 2);
     sim.adv(300);  // the double tap is recognised
@@ -901,7 +900,7 @@ static void map_note_names_the_gesture_that_ran() {
 
 // With "trigger at release" the line shows the gesture while the key is held, and keeps it after the release.
 static void map_note_with_release_trigger() {
-    Sim sim("gest", R"(,"home":"map","release_trigger":true)", kGestureProfile);
+    Sim sim("gest", R"(,"release_trigger":true)", kGestureProfile);
     sim.app.on_key(3, true, sim.now_ms);  // K4 has a hold action: first the tap is shown, then the hold
     sim.adv(100);
     g_s = sim.snap();

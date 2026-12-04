@@ -139,7 +139,6 @@ private:
         Dim,
         Off,
         Rotation,
-        Home,
         HomeTimeout,
         ReleaseTrigger,
         Stats,

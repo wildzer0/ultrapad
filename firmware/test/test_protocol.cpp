@@ -57,7 +57,7 @@ static void info_and_list() {
     Rig               rig;
     const std::string info = rig.ask(R"({"id":1,"cmd":"info"})");
     CHECK(has(info, R"("id":1,"ok":true)"));
-    CHECK(has(info, R"("proto":10)"));
+    CHECK(has(info, R"("proto":11)"));
     CHECK(has(info, R"("icons":[)"));
     const std::string list = rig.ask(R"({"id":2,"cmd":"list"})");
     CHECK(has(list, R"("id":"vscode-debug")"));
@@ -115,14 +115,11 @@ static void gesture_time_settings() {
     CHECK_EQ(rig.settings.combo_ms, 80);
 }
 
-// The Home style "map" (the keys as on the desk) is accepted and reported; anything else is refused.
-static void home_style_map() {
+// proto 11: there is one Home. The old "home" setting is no longer reported; a client that still sends it is not an error.
+static void home_style_is_gone() {
     Rig rig;
-    CHECK(has(rig.ask(R"({"id":1,"cmd":"set_settings","settings":{"home":"map"}})"), R"("ok":true)"));
-    CHECK_EQ(rig.settings.home_style, 3);
-    CHECK(has(rig.ask(R"({"id":2,"cmd":"get_settings"})"), R"("home":"map")"));
-    CHECK(has(rig.ask(R"({"id":3,"cmd":"set_settings","settings":{"home":"bogus"}})"), R"("ok":false)"));
-    CHECK_EQ(rig.settings.home_style, 3);
+    CHECK(!has(rig.ask(R"({"id":1,"cmd":"get_settings"})"), R"("home":)"));
+    CHECK(has(rig.ask(R"({"id":2,"cmd":"set_settings","settings":{"home":"map"}})"), R"("ok":true)"));
 }
 
 static void release_trigger_and_home_timeout_settings() {
@@ -390,7 +387,7 @@ int main() {
     put_valid_and_invalid();
     delete_and_order();
     release_trigger_and_home_timeout_settings();
-    home_style_map();
+    home_style_is_gone();
     gesture_time_settings();
     screensaver_and_timer_colour_settings();
     custom_timer_settings();
