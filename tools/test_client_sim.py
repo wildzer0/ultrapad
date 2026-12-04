@@ -75,9 +75,9 @@ def main():
     pad.call("order", ids=order)
     check([p["id"] for p in pad.call("list")["profiles"]] == order, "order is applied")
 
-    pad.call("set_settings", settings={"os": "mac", "brightness": 55})
+    pad.call("set_settings", settings={"os": "mac", "off_s": 55})
     s = pad.call("get_settings")["settings"]
-    check(s["os"] == "mac" and s["brightness"] == 55, "settings round trip")
+    check(s["os"] == "mac" and s["off_s"] == 55, "settings round trip")
 
     pad.call("activate", profile="copy")
     check(pad.call("list")["active"] == "copy", "activate")

@@ -45,7 +45,9 @@ constexpr uint8_t kLcdPinBacklight = 13;  ///< PWM brightness (only if kLcdHasBa
  * GND VCC) do NOT: the backlight is always on, fed from VCC. In that case no PWM is set up,
  * brightness cannot be changed, and "screen off" blanks the panel (display-off command).
  */
-constexpr bool kLcdHasBacklightPin = false;
+constexpr bool    kLcdHasBacklightPin   = false;
+constexpr uint8_t kLcdBrightness        = 80;  ///< percent, with a BL pin (no setting: it is fixed)
+constexpr uint8_t kLcdStandbyBrightness = 13;  ///< percent, screensaver with a BL pin
 
 /**
  * Set to false to run without the display (broken or unplugged module): core 1 only idles (it
@@ -81,14 +83,6 @@ constexpr uint32_t kLcdSpiHz =
  * Use it to tell a wiring/init problem from a UI problem. Keep false for normal use.
  */
 constexpr bool kLcdSelfTest = false;
-
-/**
- * The encoder BUTTON only switches profiles: click = next, long press = previous. Fixed and
- * simple on purpose (no combos to remember); the knob rotation stays fully configurable per
- * profile. Set to false for the full gesture set (button action, press+rotate selector, menu
- * on long press), which is what you want once a display is fitted.
- */
-constexpr bool kEncoderButtonSelectsProfile = false;  // display fitted: full gestures (selector, menu)
 
 /** Blink the on-board LED N times when profile N (1-based) becomes active, and at power-up. */
 constexpr bool     kProfileBlinkEnabled = false;

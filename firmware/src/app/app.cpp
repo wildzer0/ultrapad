@@ -23,7 +23,6 @@ bool reached(uint32_t now, uint32_t deadline_ms) {
 const uint16_t kHomeTimeoutSteps[] = {0, 10, 20, 30, 60, 120};
 
 // Allowed values (seconds, 0 = never) for the Dim / Off rows of the settings screen; editing steps through them.
-const uint16_t kDimSteps[] = {0, 10, 30, 60, 120, 300};
 const uint16_t kOffSteps[] = {0, 60, 120, 300, 600, 1800};
 
 template <size_t N>
@@ -153,7 +152,6 @@ void App::on_encoder_button(bool down, uint32_t now_ms) {
     enc_down_    = down;
     fn_key_used_ = false;  // a new hold starts as the plain peek
     if (down) enc_down_since_ms_ = now_ms;
-    if (!down) map_fn_ = false;
     HostEvent host_event;
     host_event.kind = HostEvent::Kind::EncoderButton;
     host_event.down = down;
@@ -243,8 +241,6 @@ const Action& App::enc_action(EncSlot slot) const {
 }
 
 // Route a gesture according to the current screen. THE place to change what a gesture does.
-// With cfg::kEncoderButtonSelectsProfile the Home screen turns the encoder click / long press into
-// next / previous profile and ignores the selector and the menu (see dispatch_home).
 void App::dispatch(const GestureEvent& gesture, uint32_t now_ms) {
     // A key release always reaches the executor, whatever the screen: nothing may stay stuck.
     if (gesture.type == GestureEvent::Type::KeyRelease) {
@@ -266,7 +262,6 @@ void App::dispatch(const GestureEvent& gesture, uint32_t now_ms) {
         case Screen::Menu: dispatch_menu(gesture); break;
         case Screen::Settings: dispatch_settings(gesture); break;
         case Screen::Test: dispatch_test(gesture); break;
-        case Screen::Map: dispatch_map(gesture); break;
         case Screen::Stats: dispatch_stats(gesture); break;
         case Screen::Timer:
             // The keys keep working on the Timer page (it is where the pad rests while a timer runs); only the knob is the page's.
@@ -337,11 +332,7 @@ void App::dispatch_home(const GestureEvent& gesture, uint32_t now_ms) {
                 ++stats_.knob_clicks;
             else
                 ++stats_.knob_steps;
-            stats_.dirty = true;
-            if (enc_button_profiles_ && gesture.enc == EncSlot::Click) {  // button = next profile
-                step_profile(+1);
-                break;
-            }
+            stats_.dirty         = true;
             const Action& action = enc_action(gesture.enc);
             if (action.type == ActionType::None) break;
             if (active_.encoder.label[0] && gesture.enc == EncSlot::Click) show_toast(active_.encoder.label);
@@ -349,16 +340,11 @@ void App::dispatch_home(const GestureEvent& gesture, uint32_t now_ms) {
             break;
         }
         case GestureEvent::Type::MenuOpen:
-            if (enc_button_profiles_) {  // long press = previous profile
-                step_profile(-1);
-                break;
-            }
             if (!display_present_) break;  // nobody could see the menu
             snap_.menu_index = 0;
             go(Screen::Menu);
             break;
         case GestureEvent::Type::SelectorOpen:
-            if (enc_button_profiles_) break;  // press+rotate does nothing in this mode
             fill_selector();
             go(Screen::Selector);
             snap_.sel_menu_entry = display_present_;  // after the last profile comes the menu
@@ -429,13 +415,12 @@ void App::dispatch_menu(const GestureEvent& gesture) {
         snap_.menu_index = static_cast<uint8_t>((snap_.menu_index + kMenuItems - 1) % kMenuItems);
     else {
         switch (snap_.menu_index) {
-            case 0: go(Screen::Map); break;
-            case 1:
+            case 0:
                 snap_.test_line1[0] = snap_.test_line2[0] = '\0';
                 go(Screen::Test);
                 break;
-            case 2: go(Screen::Timer); break;
-            case 3:
+            case 1: go(Screen::Timer); break;
+            case 2:
                 snap_.settings_row     = 0;
                 snap_.settings_editing = false;
                 confirm_update_        = false;
@@ -518,15 +503,6 @@ void App::dispatch_test(const GestureEvent& gesture) {
     }
 }
 
-// Map screen: the 9 labels. A LONG press of the knob shows the Fn layer for as long as it stays down
-// (map_fn_ is cleared when it is released); a quick click goes back to the menu.
-void App::dispatch_map(const GestureEvent& gesture) {
-    if (gesture.type == GestureEvent::Type::MenuOpen)
-        map_fn_ = true;
-    else if (gesture.type == GestureEvent::Type::EncoderTrigger && gesture.enc == EncSlot::Click)
-        go(Screen::Menu);
-}
-
 // Statistics screen: turn = next / previous page, click or long press = back to the settings.
 void App::dispatch_stats(const GestureEvent& gesture) {
     if (gesture.type == GestureEvent::Type::MenuOpen ||
@@ -543,7 +519,6 @@ void App::dispatch_stats(const GestureEvent& gesture) {
 // (idle: back to the menu).
 void App::dispatch_timer(const GestureEvent& gesture) {
     if (gesture.type == GestureEvent::Type::SelectorOpen) {  // the way out of the page, timer running or not
-        if (enc_button_profiles_) return;
         fill_selector();
         go(Screen::Selector);
         snap_.sel_menu_entry = display_present_;
@@ -753,8 +728,7 @@ void App::apply_settings() {
     timing.combo_ms      = settings_.combo_ms;
     timing.tap_ms        = settings_.tap_ms;
     gestures_.set_timing(timing);
-    snap_.brightness = settings_.brightness;
-    snap_.rotation   = settings_.rotation;
+    snap_.rotation = settings_.rotation;
     timer_.set_custom(settings_.timer_presets, settings_.ntimer_presets);
     snap_.timer_color_work = settings_.timer_work;
     snap_.timer_color_rest = settings_.timer_rest;
@@ -765,23 +739,17 @@ void App::apply_settings() {
     snap_.standby_level = settings_.standby_level;
 }
 
-// Rows of the on-device settings screen, top to bottom. Brightness and Dim only exist when the display module has a
-// backlight pin (cfg::kLcdHasBacklightPin): without one they would do nothing.
+// Rows of the on-device settings screen, top to bottom.
 App::SettingsItem App::settings_item(uint8_t row) const {
     static constexpr SettingsItem kAllItems[] = {
-        SettingsItem::Os,    SettingsItem::Layout,         SettingsItem::Brightness,  SettingsItem::Dim,
-        SettingsItem::Off,   SettingsItem::Rotation,       SettingsItem::HomeTimeout, SettingsItem::ReleaseTrigger,
-        SettingsItem::Stats, SettingsItem::UpdateFirmware, SettingsItem::Info};
-    uint8_t shown = 0;
-    for (const SettingsItem item : kAllItems) {
-        if (!cfg::kLcdHasBacklightPin && (item == SettingsItem::Brightness || item == SettingsItem::Dim)) continue;
-        if (shown++ == row) return item;
-    }
-    return SettingsItem::Info;
+        SettingsItem::Os,       SettingsItem::Layout,         SettingsItem::Off,
+        SettingsItem::Rotation, SettingsItem::HomeTimeout,    SettingsItem::ReleaseTrigger,
+        SettingsItem::Stats,    SettingsItem::UpdateFirmware, SettingsItem::Info};
+    return row < kSettingsRows ? kAllItems[row] : SettingsItem::Info;
 }
 
 uint8_t App::settings_row_count() const {
-    return static_cast<uint8_t>(cfg::kLcdHasBacklightPin ? kSettingsRows : kSettingsRows - 2);
+    return kSettingsRows;
 }
 
 // Text of each row of the on-device settings screen.
@@ -799,13 +767,6 @@ void App::settings_row_text(uint8_t row, char* out, size_t cap) const {
                           settings.layout == Layout::ItWin   ? "it-win"
                           : settings.layout == Layout::ItMac ? "it-mac"
                                                              : "us");
-            break;
-        case SettingsItem::Brightness: std::snprintf(out, cap, "Bright  %u%%", settings.brightness); break;
-        case SettingsItem::Dim:
-            if (settings.dim_s)
-                std::snprintf(out, cap, "Dim  %us", settings.dim_s);
-            else
-                std::snprintf(out, cap, "Dim  never");
             break;
         case SettingsItem::Off:
             if (settings.off_s)
@@ -844,12 +805,6 @@ void App::settings_edit(uint8_t row, int8_t dir) {
         case SettingsItem::Layout:
             settings.layout = static_cast<Layout>((static_cast<int>(settings.layout) + 3 + dir) % 3);
             break;
-        case SettingsItem::Brightness: {
-            int brightness      = settings.brightness + dir * 5;
-            settings.brightness = static_cast<uint8_t>(brightness < 5 ? 5 : brightness > 100 ? 100 : brightness);
-            break;
-        }
-        case SettingsItem::Dim: settings.dim_s = step_value(kDimSteps, settings.dim_s, dir); break;
         case SettingsItem::Off: settings.off_s = step_value(kOffSteps, settings.off_s, dir); break;
         case SettingsItem::Rotation: settings.rotation = settings.rotation == 0 ? 180 : 0; break;
         case SettingsItem::HomeTimeout:
@@ -869,7 +824,7 @@ void App::settings_edit(uint8_t row, int8_t dir) {
 // Power, toast, snapshot
 // ------------------------------------------------------------------------------------------
 
-// Display power state from idle time and USB suspend: Active -> Dim -> Off.
+// Display power state from idle time and USB suspend: Active -> Off (the screensaver).
 void App::update_power(uint32_t now_ms) {
     const uint32_t idle  = now_ms - last_input_ms_;
     Power          power = Power::Active;
@@ -879,8 +834,6 @@ void App::update_power(uint32_t now_ms) {
         power = Power::Active;  // a running timer must stay readable: no screensaver
     else if (settings_.off_s && idle >= settings_.off_s * 1000u)
         power = Power::Off;
-    else if (settings_.dim_s && idle >= settings_.dim_s * 1000u)
-        power = Power::Dim;
     snap_.power = power;
 }
 
@@ -1045,7 +998,7 @@ void App::set_exec_note(KeySlot slot, bool combo, const Action& action, uint32_t
 // The map used as Home (home style "map", and we are on Home). There the long press of the knob must not open the menu:
 // it only holds the Fn layer, so the map can be looked at as long as wanted. The menu opens with press + rotate.
 bool App::map_home() const {
-    return snap_.screen == Screen::Home && !enc_button_profiles_;
+    return snap_.screen == Screen::Home;
 }
 
 void App::update_gesture_mode() {
@@ -1069,7 +1022,6 @@ void App::show_toast(const char* text) {
 
 void App::go(Screen screen) {
     snap_.screen = screen;
-    map_fn_      = false;
     if (any_armed() || snap_.preview) clear_armed_keys();
 }
 
@@ -1096,9 +1048,9 @@ void App::refresh_snapshot() {
     const bool map_as_home = snap_.screen == Screen::Home;  // the peek: the map while the knob is held
     // The peek shows the keys; it turns into the Fn layer once a key is pressed with the knob held.
     snap_.map_peek = map_as_home && enc_down_ && reached(now_ms_, enc_down_since_ms_ + cfg::kFnShowMs);
-    if (snap_.screen == Screen::Map || map_as_home) {
-        // The Map screen shows the Fn layer after the long press; the peek only after a key was pressed.
-        snap_.map_fn_layer = map_as_home ? snap_.map_peek && fn_key_used_ : map_fn_ && enc_down_;
+    if (map_as_home) {
+        // The peek turns into the Fn layer once a key was pressed with the knob held.
+        snap_.map_fn_layer = snap_.map_peek && fn_key_used_;
         for (uint8_t key_index = 0; key_index < cfg::kKeyCount; ++key_index) {
             copy_str(snap_.map_labels[key_index], sizeof(snap_.map_labels[key_index]), active_.keys[key_index].label);
             snap_.map_icons[key_index] = active_.keys[key_index].icon;

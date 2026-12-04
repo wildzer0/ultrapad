@@ -16,24 +16,23 @@
 #include "storage/profile.h"
 #include "storage/settings.h"
 
-enum class Screen : uint8_t { Home, Selector, Menu, Map, Test, Settings, Stats, Timer };
-enum class Power : uint8_t { Active, Dim, Off };
+enum class Screen : uint8_t { Home, Selector, Menu, Test, Settings, Stats, Timer };
+enum class Power : uint8_t { Active, Off };
 
 enum KeyState : uint8_t { kKeyIdle, kKeyLit, kKeyArmed, kKeyCancelled };
 /// Other actions of a key, shown as small marks in its cell on the map (H, 2, 3, +)
 enum KeyExtra : uint8_t { kExtraHold = 1, kExtraTap2 = 2, kExtraTap3 = 4, kExtraCombo = 8 };
 
-constexpr uint8_t kMenuItems    = 5;   ///< Map, Test, Timer, Settings, Exit
-constexpr uint8_t kSettingsRows = 12;  ///< most rows the settings screen can have, see App::SettingsItem
-constexpr uint8_t kStatsPages   = 3;   ///< Time, Usage, Keys (heat map)
-constexpr uint8_t kStatsRows    = 5;   ///< label/value rows of a text page
+constexpr uint8_t kMenuItems    = 4;  ///< Test, Timer, Settings, Exit
+constexpr uint8_t kSettingsRows = 9;  ///< rows of the settings screen, see App::SettingsItem
+constexpr uint8_t kStatsPages   = 3;  ///< Time, Usage, Keys (heat map)
+constexpr uint8_t kStatsRows    = 5;  ///< label/value rows of a text page
 
 struct UiSnapshot {
     Screen   screen      = Screen::Home;
     Power    power       = Power::Active;
     bool     connected   = false;  ///< web app connected (serial port open)
     bool     remote_test = false;  ///< web app test mode: no HID is sent
-    uint8_t  brightness  = 80;     ///< percent
     uint16_t rotation    = 0;      ///< degrees
 
     // Active profile

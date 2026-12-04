@@ -25,7 +25,6 @@
 
 | Item | Use |
 |---|---|
-| Map | Read-only map; hold the knob: Fn layer |
 | Test | See what a key does, sends nothing |
 | Timer | Pomodoro or countdown |
 | Settings | OS, layout, off time, Auto home, Trigger, Statistics, Update FW |

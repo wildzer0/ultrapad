@@ -188,48 +188,11 @@ static void no_display_long_press_opens_no_menu() {
     CHECK(!sim.app.selector_open());
 }
 
-static void encoder_button_switches_profiles() {
-    Sim sim;
-    sim.app.set_encoder_button_profiles(true);
-    const int start = sim.app.active_index();
-    sim.rotate(+1);  // plain rotation still runs the profile action
-    sim.adv(100);    // let the press/release pulse finish
-    const size_t after_rotation = sim.sink.kb.size() + sim.sink.consumer_log.size();
-    CHECK(after_rotation > 0u);
-    sim.click();
-    sim.adv(20);
-    CHECK_EQ(sim.app.active_index(), (start + 1) % static_cast<int>(kDefaultProfileCount));
-    CHECK_EQ(sim.sink.kb.size() + sim.sink.consumer_log.size(), after_rotation);  // click action did not run
-    sim.long_press();
-    sim.adv(20);
-    CHECK_EQ(sim.app.active_index(), start);   // long press = back
-    CHECK(sim.snap().screen == Screen::Home);  // no menu
-    // wrap-around backwards from the first profile
-    while (sim.app.active_index() != 0) {
-        sim.long_press();
-        sim.adv(20);
-    }
-    sim.long_press();
-    sim.adv(20);
-    CHECK_EQ(sim.app.active_index(), static_cast<int>(kDefaultProfileCount) - 1);
-    // press + rotate: no selector, no profile change
-    const int before = sim.app.active_index();
-    sim.app.on_encoder_button(true, sim.now_ms);
-    sim.adv(20);
-    sim.rotate(+1);
-    sim.app.on_encoder_button(false, sim.now_ms);
-    sim.adv(20);
-    CHECK(sim.snap().screen == Screen::Home);
-    CHECK_EQ(sim.app.active_index(), before);
-    CHECK_EQ(sim.sink.kb.size() + sim.sink.consumer_log.size(), after_rotation);
-}
-
 static void menu_test_screen_sends_nothing() {
     Sim sim;
     sim.open_menu();
     CHECK(sim.snap().screen == Screen::Menu);
-    sim.rotate(+1);  // Map -> Test
-    sim.click();
+    sim.click();  // Test is the first entry
     CHECK(sim.snap().screen == Screen::Test);
     sim.key(2);  // K3 "Into"
     g_s = sim.snap();
@@ -242,31 +205,9 @@ static void menu_test_screen_sends_nothing() {
     CHECK(sim.snap().screen == Screen::Home);
 }
 
-static void map_screen_and_fn_layer() {
-    Sim sim;
-    sim.open_menu();
-    sim.click();  // Map
-    CHECK(sim.snap().screen == Screen::Map);
-    sim.app.on_encoder_button(true, sim.now_ms);
-    sim.adv(10);
-    g_s = sim.snap();
-    CHECK(!g_s.map_fn_layer);  // a press alone is not enough: the Fn layer needs the long press
-    CHECK(std::strcmp(g_s.map_labels[0], "Continue") == 0);
-    sim.adv(700);
-    g_s = sim.snap();
-    CHECK(g_s.map_fn_layer);
-    sim.app.on_encoder_button(false, sim.now_ms);  // released: back to the normal layer, still on the map
-    sim.adv(10);
-    CHECK(sim.snap().screen == Screen::Map);
-    CHECK(!sim.snap().map_fn_layer);
-    sim.click();
-    CHECK(sim.snap().screen == Screen::Menu);
-}
-
 static void settings_edit_changes_os_and_primary() {
     Sim sim;
     sim.open_menu();
-    sim.rotate(+1);
     sim.rotate(+1);
     sim.rotate(+1);  // Settings
     sim.click();
@@ -289,7 +230,6 @@ static void update_firmware_needs_two_clicks() {
     sim.open_menu();
     sim.rotate(+1);
     sim.rotate(+1);
-    sim.rotate(+1);
     sim.click();  // Settings
     uint8_t row = 0;
     for (int step = 0; step < kSettingsRows && std::strncmp(sim.snap().settings_text[row], "Update", 6) != 0; ++step) {
@@ -302,22 +242,6 @@ static void update_firmware_needs_two_clicks() {
     CHECK(std::strstr(sim.snap().settings_text[row], "Sure") != nullptr);
     sim.click();
     CHECK(sim.app.bootloader_requested());
-}
-
-// The module has no backlight pin: "Bright" and "Dim" would do nothing, so the pad does not list them.
-static void settings_screen_hides_brightness_and_dim_without_backlight_pin() {
-    Sim sim;
-    sim.open_menu();
-    sim.rotate(+1);
-    sim.rotate(+1);
-    sim.rotate(+1);
-    sim.click();  // Settings
-    const UiSnapshot snapshot = sim.snap();
-    CHECK_EQ(snapshot.settings_count, cfg::kLcdHasBacklightPin ? 12 : 10);
-    for (int row = 0; row < snapshot.settings_count; ++row) {
-        CHECK(std::strncmp(snapshot.settings_text[row], "Bright", 6) != 0 || cfg::kLcdHasBacklightPin);
-        CHECK(std::strncmp(snapshot.settings_text[row], "Dim", 3) != 0 || cfg::kLcdHasBacklightPin);
-    }
 }
 
 // The web app can change the timings and the rotation direction: they apply at once.
@@ -372,11 +296,9 @@ static void no_events_without_host() {
 
 static void power_states() {
     Sim sim;
-    sim.adv(29000);
+    sim.adv(119000);
     CHECK(sim.snap().power == Power::Active);
     sim.adv(2000);
-    CHECK(sim.snap().power == Power::Dim);
-    sim.adv(95000);
     CHECK(sim.snap().power == Power::Off);
     sim.key(0);  // any input wakes up and the action still runs
     CHECK(sim.snap().power == Power::Active);
@@ -584,16 +506,16 @@ static void press_and_turn_selects_a_profile_or_the_menu() {
     CHECK(sim.snap().screen == Screen::Home);
 }
 
-// The menu has no Profiles entry any more (the selector does it): it opens on Map.
+// The menu has no Profiles or Map entry any more (the selector and the peek do that): it opens on Test.
 static void the_menu_has_no_profiles_entry() {
     Sim sim;
     // Home knows which profile is active and how many there are (the page dots).
     CHECK(sim.snap().profile_count >= 5);
     CHECK_EQ(sim.snap().profile_index, sim.app.active_index());
     sim.open_menu();
-    CHECK_EQ(sim.snap().menu_index, 0);  // Map
+    CHECK_EQ(sim.snap().menu_index, 0);  // Test
     sim.click();
-    CHECK(sim.snap().screen == Screen::Map);
+    CHECK(sim.snap().screen == Screen::Test);
 }
 
 // Holding the knob shows the Fn layer on the map used as Home (not on a quick click); on other styles nothing changes.
@@ -662,7 +584,6 @@ static void statistics_screen_counts_and_pages() {
     CHECK(sim.app.stats().powered_s >= 5u);
 
     sim.open_menu();
-    sim.rotate(+1);
     sim.rotate(+1);
     sim.rotate(+1);
     sim.click();  // Settings
@@ -747,7 +668,7 @@ static void timer_pomodoro_key_and_preset_key() {
 
 // A countdown that ends wakes a dimmed display, shows "Time!" and goes away with any input (which still acts).
 static void timer_finish_wakes_the_display_and_any_input_dismisses_it() {
-    Sim sim("timers", R"(,"dim_s":10,"off_s":60,"home_timeout_s":0)", kTimerProfile);
+    Sim sim("timers", R"(,"off_s":60,"home_timeout_s":0)", kTimerProfile);
     sim.key(0);  // 60 s countdown
     sim.adv(61000);
     CHECK(sim.app.timer().state() == Timer::State::Finished);
@@ -762,7 +683,6 @@ static void timer_finish_wakes_the_display_and_any_input_dismisses_it() {
 static void timer_screen_choose_start_and_leave() {
     Sim sim;
     sim.open_menu();
-    sim.rotate(+1);
     sim.rotate(+1);  // Timer
     sim.click();
     CHECK(sim.snap().screen == Screen::Timer);
@@ -803,7 +723,6 @@ static void timer_long_press_cancels_then_leaves() {
     Sim sim("vscode-debug", R"(,"home_timeout_s":0)");
     sim.open_menu();
     sim.rotate(+1);
-    sim.rotate(+1);
     sim.click();  // Timer page
     sim.click();  // start the pomodoro
     CHECK(sim.app.timer().state() == Timer::State::Running);
@@ -818,7 +737,6 @@ static void timer_long_press_cancels_then_leaves() {
 static void timer_dismissing_click_does_not_restart() {
     Sim sim("timers", R"(,"home_timeout_s":0)", kTimerProfile);
     sim.open_menu();
-    sim.rotate(+1);
     sim.rotate(+1);
     sim.click();  // Timer screen
     sim.rotate(+1);
@@ -1029,7 +947,6 @@ static void release_trigger_combo_can_be_cancelled() {
 static void test_screen_names_double_taps_and_combos() {
     Sim sim("gest", "", kGestureProfile);
     sim.open_menu();
-    sim.rotate(+1);
     sim.click();  // Test screen
     CHECK(sim.snap().screen == Screen::Test);
     tap_hid(sim, 0, 2);
@@ -1140,10 +1057,7 @@ static void custom_icons_reach_the_display_snapshot() {
     g_s = sim.snap();
     CHECK_EQ(g_s.icon, kIconCustom);
     CHECK(std::strcmp(g_s.icon_id, "logo") == 0);
-    sim.open_menu();
-    sim.click();  // Map
-    CHECK(sim.snap().screen == Screen::Map);
-    g_s = sim.snap();
+    g_s = sim.snap();  // the map data is filled on Home (the peek shows it)
     CHECK_EQ(g_s.map_icons[0], icon_from_name("star", 4));
     CHECK_EQ(g_s.map_colors[0], 0xFFFF8800u);
     CHECK_EQ(g_s.map_icons[1], kIconCustom);
@@ -1165,12 +1079,12 @@ static void storing_an_icon_changes_the_generation() {
 // ---- screensaver and the timer ---------------------------------------------------------------------------------
 
 static void a_running_timer_keeps_the_display_awake() {
-    Sim sim("timers", R"(,"dim_s":10,"off_s":20,"home_timeout_s":0)", kTimerProfile);
+    Sim sim("timers", R"(,"off_s":20,"home_timeout_s":0)", kTimerProfile);
     sim.key(0);  // 60 s countdown
     sim.adv(30000);
     CHECK(sim.app.timer().state() == Timer::State::Running);
     CHECK(sim.snap().power == Power::Active);  // no screensaver although off_s = 20 has passed
-    Sim idle("timers", R"(,"dim_s":10,"off_s":20,"home_timeout_s":0)", kTimerProfile);
+    Sim idle("timers", R"(,"off_s":20,"home_timeout_s":0)", kTimerProfile);
     idle.adv(30000);
     CHECK(idle.snap().power == Power::Off);  // without a timer it does enter
 }
@@ -1225,7 +1139,6 @@ static void keys_work_on_the_timer_page() {
     Sim sim("gest", R"(,"home_timeout_s":0)", kGestureProfile);
     sim.open_menu();
     sim.rotate(+1);
-    sim.rotate(+1);
     sim.click();  // Timer page
     CHECK(sim.snap().screen == Screen::Timer);
     sim.key(4);  // K5 "Plain" = I
@@ -1271,8 +1184,7 @@ static void the_old_way_still_works() {
 static void custom_timers_appear_on_the_timer_page() {
     Sim sim("vscode-debug", R"(,"timer_presets":[240])", nullptr);
     sim.open_menu();
-    sim.rotate(+1);
-    sim.rotate(+1);  // Map -> Test -> Timer
+    sim.rotate(+1);  // Test -> Timer
     sim.click();     // Timer page
     CHECK(sim.snap().screen == Screen::Timer);
     CHECK(std::strcmp(sim.snap().timer_time, "25:00") == 0);  // pomodoro first
@@ -1326,9 +1238,7 @@ int main() {
     storing_an_icon_changes_the_generation();
     the_old_way_still_works();
     no_display_long_press_opens_no_menu();
-    encoder_button_switches_profiles();
     menu_test_screen_sends_nothing();
-    map_screen_and_fn_layer();
     release_trigger_fires_at_release();
     release_trigger_can_be_cancelled_with_the_knob();
     release_trigger_with_hold_action();
@@ -1347,7 +1257,6 @@ int main() {
     statistics_are_saved_rarely();
     settings_edit_changes_os_and_primary();
     update_firmware_needs_two_clicks();
-    settings_screen_hides_brightness_and_dim_without_backlight_pin();
     gesture_timings_and_encoder_invert_come_from_settings();
     remote_test_blocks_hid_but_reports_events();
     no_events_without_host();

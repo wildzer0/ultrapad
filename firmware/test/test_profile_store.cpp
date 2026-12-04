@@ -154,9 +154,9 @@ static void factory_reset_restores_defaults() {
 
 static void settings_json_roundtrip_and_validation() {
     Settings settings;
-    settings.os         = hidkeys::HostOs::Mac;
-    settings.layout     = Layout::ItWin;
-    settings.brightness = 40;
+    settings.os     = hidkeys::HostOs::Mac;
+    settings.layout = Layout::ItWin;
+    settings.off_s  = 40;
     std::strcpy(settings.active, "media");
     char      buf[512];
     const int length = settings_to_json(settings, buf, sizeof(buf));
@@ -165,17 +165,17 @@ static void settings_json_roundtrip_and_validation() {
     CHECK(settings_apply_json(&loaded_settings, buf, static_cast<size_t>(length), true, nullptr, 0));
     CHECK(loaded_settings.os == hidkeys::HostOs::Mac);
     CHECK(loaded_settings.layout == Layout::ItWin);
-    CHECK_EQ(loaded_settings.brightness, 40);
+    CHECK_EQ(loaded_settings.off_s, 40);
     CHECK(std::strcmp(loaded_settings.active, "media") == 0);
 
     char        err[64];
-    const char* bad = R"({"brightness":1000})";
+    const char* bad = R"({"off_s":99999})";
     CHECK(!settings_apply_json(&loaded_settings, bad, std::strlen(bad), false, err, sizeof(err)));
-    CHECK_EQ(loaded_settings.brightness, 40);  // unchanged on failure
+    CHECK_EQ(loaded_settings.off_s, 40);  // unchanged on failure
     const char* part = R"({"os":"linux"})";
     CHECK(settings_apply_json(&loaded_settings, part, std::strlen(part), false, err, sizeof(err)));
     CHECK(loaded_settings.os == hidkeys::HostOs::Linux);
-    CHECK_EQ(loaded_settings.brightness, 40);  // partial update leaves other fields
+    CHECK_EQ(loaded_settings.off_s, 40);  // partial update leaves other fields
 
     // Gesture timings and the encoder direction.
     CHECK_EQ(loaded_settings.long_press_ms, 600);

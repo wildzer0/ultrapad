@@ -68,7 +68,6 @@ int main() {
     static icons::IconStore icon_store(icon_flash);
     static App              app(flash_fs, hid, &icon_store);
     app.set_display_present(cfg::kLcdEnabled);
-    app.set_encoder_button_profiles(cfg::kEncoderButtonSelectsProfile);
     app.init(now_ms());
     icons_set_store(&icon_store);
     __dmb();  // App fully built before core 1 can see the pointer

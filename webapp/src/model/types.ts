@@ -75,8 +75,6 @@ export type HostLayout = 'us' | 'it-win' | 'it-mac';
 export interface Settings {
   os: HostOs;
   layout: HostLayout;
-  brightness: number;
-  dim_s: number;
   off_s: number;
   rotation: 0 | 180;
   /** Encoder held this long (no rotation) outside Home goes back, ms (300..2000). On Home a hold of ~0.5 s shows the key map. */
@@ -129,4 +127,4 @@ export type PadEvent =
   | { evt: 'profile'; id: string };
 
 /** Protocol version this web app speaks (firmware/src/version.h kProto). */
-export const PROTO = 11;
+export const PROTO = 12;

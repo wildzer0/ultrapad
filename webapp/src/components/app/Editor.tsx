@@ -10,6 +10,7 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { summary } from '@/lib/actionMeta';
+import { QUICK_GROUPS } from '@/lib/quickPicks';
 import type { Action } from '@/model/types';
 import { currentAction, edit, removeCombo, select, setCurrentAction, setSlot, useStore, type Slot } from '@/store';
 import { Trash2 } from 'lucide-react';
@@ -29,7 +30,7 @@ const ENC_SLOTS: { slot: Slot; label: string; hint: string }[] = [
 
 export function Editor({ className }: { className?: string }) {
   const s = useStore();
-  const [showMulti, setShowMulti] = useState(false);
+  const [showAdvanced, setShowAdvanced] = useState(false);
   const d = s.draft;
   if (!d) return null;
 
@@ -37,10 +38,13 @@ export function Editor({ className }: { className?: string }) {
   const isKey = s.selection.kind === 'key';
   const index = s.selection.kind === 'key' ? s.selection.index : -1;
   const key = isKey ? d.keys[index] : null;
-  // Double and triple tap are advanced: they appear once set, or when asked for (they delay the single tap).
-  const usesMulti = !!key && ((key.tap2 && key.tap2.type !== 'none') || (key.tap3 && key.tap3.type !== 'none'));
-  const multiShown = showMulti || usesMulti || s.slot === 'tap2' || s.slot === 'tap3';
-  const slots = isKey ? KEY_SLOTS.filter((x) => multiShown || (x.slot !== 'tap2' && x.slot !== 'tap3')) : ENC_SLOTS;
+  // Double tap, triple tap and the Fn layer ("with knob") are advanced: they appear once set, or when asked for
+  // (double and triple delay the single tap).
+  const isSet = (a?: Action) => !!a && a.type !== 'none';
+  const usesAdvanced = !!key && (isSet(key.tap2) || isSet(key.tap3) || isSet(key.fn));
+  const advancedShown = showAdvanced || usesAdvanced || s.slot === 'tap2' || s.slot === 'tap3' || s.slot === 'fn';
+  const ADVANCED = ['tap2', 'tap3', 'fn'];
+  const slots = isKey ? KEY_SLOTS.filter((x) => advancedShown || !ADVANCED.includes(x.slot)) : ENC_SLOTS;
   const slot = slots.find((x) => x.slot === s.slot) ?? slots[0];
   const action = currentAction({ ...s, slot: slot.slot });
 
@@ -89,11 +93,13 @@ export function Editor({ className }: { className?: string }) {
         </TabsList>
       </Tabs>
       <p className="-mt-2 text-xs text-muted-foreground">{slot.hint}</p>
-      {isKey && !multiShown && (
-        <button type="button" className="-mt-3 self-start text-xs text-muted-foreground underline underline-offset-2" onClick={() => setShowMulti(true)}>
-          Doppio e triplo tocco…
+      {isKey && !advancedShown && (
+        <button type="button" className="-mt-3 self-start text-xs text-muted-foreground underline underline-offset-2" onClick={() => setShowAdvanced(true)}>
+          Altre azioni: doppio e triplo tocco, con manopola…
         </button>
       )}
+
+      {(!action || action.type === 'none') && <QuickPicks onPick={(a) => setCurrentAction(a)} />}
 
       <ActionForm
         key={`${s.selection.kind}-${index}-${slot.slot}`}
@@ -155,6 +161,27 @@ function KeyLook({ index }: { index: number }) {
         open={picking} onOpenChange={setPicking} value={key.icon} color={key.color ?? profileColor} allowNone title={`Icona del tasto ${index + 1}`}
         onSelect={(ref) => edit((p) => (ref ? (p.keys[index].icon = ref) : delete p.keys[index].icon))}
       />
+    </div>
+  );
+}
+
+/** One-click starting points for an empty slot (the full form stays below for anything else). */
+function QuickPicks({ onPick }: { onPick: (a: Action) => void }) {
+  return (
+    <div className="flex flex-col gap-3 rounded-xl border bg-card p-3" aria-label="Scelte rapide">
+      <p className="text-xs font-medium">Cosa vuoi che faccia? Scegli, oppure usa il tipo qui sotto.</p>
+      {QUICK_GROUPS.map((group) => (
+        <div key={group.title} className="flex flex-col gap-1.5">
+          <span className="text-[11px] text-muted-foreground">{group.title}</span>
+          <div className="flex flex-wrap gap-1.5">
+            {group.picks.map((pick) => (
+              <Button key={pick.label} type="button" variant="outline" size="sm" onClick={() => onPick(pick.action)}>
+                {pick.label}
+              </Button>
+            ))}
+          </div>
+        </div>
+      ))}
     </div>
   );
 }

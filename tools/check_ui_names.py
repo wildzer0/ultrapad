@@ -19,11 +19,9 @@ HOME_NAMES = ["home_ring", "home_dot", "home_test", "timer_arc_indicator", "home
 CELL_NAMES = ["cell_number", "cell_extras", "cell_label", "cell_icon_slot", "cell_label_small"]  # inside components/key_cell.xml
 INDEXED = lambda prefix, count: [f"{prefix}{index}" for index in range(count)]  # noqa: E731
 REQUIRED = {
-    "screen_selector": ["selector_ring", "selector_orbit", "icon_slot", "selector_name", "selector_hint"],
-    "screen_menu": ["menu_ring"] + INDEXED("menu_item_", 5),
+    "screen_selector": ["selector_ring", "selector_orbit", "icon_slot", "selector_name"],
+    "screen_menu": ["menu_ring"] + INDEXED("menu_item_", 4),
     "screen_settings": ["settings_ring"] + INDEXED("settings_row_", 5),
-    "screen_map": ["map_ring", "map_knob_label"] + INDEXED("map_key_", 9) + CELL_NAMES,
-    "screen_map_fn": ["map_knob_label"] + INDEXED("map_key_", 9) + CELL_NAMES,
     "screen_stats": ["stats_ring", "stats_title", "row_label", "row_value"] + INDEXED("stats_row_", 5) + INDEXED("stats_dot_", 3),
     "screen_stats_keys": ["stats_ring", "stats_title", "heat_label"] + INDEXED("heat_cell_", 9) + INDEXED("stats_dot_", 3),
     "screen_timer": ["timer_caption", "timer_time", "timer_hint1", "timer_hint2", "timer_arc_indicator"],

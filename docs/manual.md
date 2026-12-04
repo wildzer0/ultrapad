@@ -57,11 +57,10 @@ The display normally shows the **Home** screen: the active profile's icon and na
 
 ### Menu
 
-**Press and turn** the knob until the **gear** (the last position of the ring), then release. Turn to choose, click to enter, long press to go back or leave. The menu opens on *Map*.
+**Press and turn** the knob until the **gear** (the last position of the ring), then release. Turn to choose, click to enter, long press to go back or leave. The menu opens on *Test*.
 
 | Item | What it does |
 |---|---|
-| **Map** | The same map as the peek, as a read-only cheat sheet (pressing keys does nothing). **Long press and keep holding the knob** to see the **Fn layer** (orange cells). A quick click goes back to the menu. |
 | **Test** | Press a key or turn the knob to see what it *would* do, **without sending anything** to the computer. Long press to leave. |
 | **Timer** | Countdown and Pomodoro. See [Timer and Pomodoro](#timer-and-pomodoro). |
 | **Settings** | The most useful settings, on the pad itself. See [Settings on the pad](#settings-on-the-pad). |
@@ -109,7 +108,7 @@ The pad comes with five profiles (Eclipse debug, Editing, Media, VS Code debug, 
 
 ## Key behaviours
 
-Select a key in the web app and use the tabs at the top of the editor: **Tap**, **Double**, **Triple**, **Hold**, **With knob**. Each tab holds one [action](#actions).
+Select a key in the web app and use the tabs at the top of the editor: **Tap** and **Hold**. The less common ones, **Double**, **Triple** and **With knob** (the Fn layer), are *advanced*: they appear when you click *Altre azioni: doppio e triplo tocco, con manopola…*, or as soon as one of them is set. Each tab holds one [action](#actions). On an empty tab you also get **quick picks** (Copy, Paste, Undo, Save, Play/Pause, Volume...): one click sets the action; for anything else use the type picker below.
 
 ### Tap
 
@@ -125,7 +124,7 @@ Press the key two or three times quickly (within **0.2 s** of each other) to run
 
 > **What changes for the single tap.** If a key has a Double or Triple action, the pad has to wait 0.2 s to know that no second tap is coming, so the single **Tap** fires with that small delay and does not stay pressed. Keys without Double and Triple are not delayed at all. You can change the time in the settings.
 
-### With knob (Fn)
+### With knob (Fn) — advanced
 
 **Hold the knob and press the key.** While the knob stays down you can press any number of keys, each runs its **Fn** action. It is a free second layer: nine more actions without more keys. On the display, **holding the knob** shows the map of the keys. Holding the knob and pressing a key cancels the knob's own click.
 
@@ -146,7 +145,7 @@ With **Run on release (Esegui al rilascio)** (Settings) every key shows what it 
 - A key **lights up** (profile colour) while it is held, and for a moment after you let go, so even a quick tap is seen.
 - With the knob held, **press a key to run its Fn action**; the map turns **orange** to show the Fn layer.
 - With **Run on release** a held key shows a **border** (it is armed) and the line under the map says what it will do (*F10*, cut with "..." if it is too long). Turn the knob to **cancel**: the key turns **red** and the line says *not sent*.
-- Small marks in the corner of a key tell you it has **other actions**: **H** a Hold action, **2** a double tap, **3** a triple tap, **+** a combo with another key (they also show on **Menu → Map**).
+- Small marks in the corner of a key tell you it has **other actions**: **H** a Hold action, **2** a double tap, **3** a triple tap, **+** a combo with another key (on the held-knob map).
 - The line under the map names the **gesture** and what it runs (*x2 F10*, *hold Pause*, *combo …*) and, when nothing is happening, what the knob does (*knob: Volume*).
 
 ### The knob's actions
@@ -259,7 +258,7 @@ Icons are stored on the pad at **48 × 48 pixels**, up to **32 icons**, and are 
 
 ### Key icon and colour
 
-Each key can have its own **icon** and **colour** (*Look on the pad's Map*). On **Menu → Map** the key shows the icon above its label and tints its cell in the chosen colour.
+Each key can have its own **icon** and **colour** (*Look on the pad's Map*). On the map you see when you **hold the knob**, the key shows the icon above its label and tints its cell in the chosen colour.
 
 ### Screensaver and colours
 

@@ -60,13 +60,7 @@ Apri un editor di testo con la tastiera a vista o un "key tester" (es. https://k
 - [ ] ENC premuto + un altro tasto con `fn` vuoto: non succede niente, e rilasciando la manopola non parte un click.
 - [ ] Tenere un tasto premuto e poi premere la manopola: il click non parte.
 
-### Senza display: scegliere il profilo con il pulsante dell'encoder (modalità predefinita)
-- [ ] **Click**: profilo successivo, il LED lampeggia N volte (N = numero del profilo). **Pressione lunga** (0,6 s): profilo precedente. Dall'ultimo si torna al primo e viceversa.
-- [ ] **Ruota senza premere**: esegue l'azione del profilo (volume, ecc.).
-- [ ] Premi e ruota: non succede nulla di strano (niente cambio profilo, niente tasti).
-- [ ] Se il click non cambia profilo, controlla con `python3 tools/macropad.py watch --no-hid` che premendo la manopola compaiano gli eventi `enc_btn`: se non compaiono, è il filo SW (GP22) o il pulsante.
-
-### (Gesti completi, solo con `kEncoderButtonSelectsProfile = false`) scegliere il profilo con l'encoder
+### Scegliere il profilo con l'encoder
 - [ ] **Premi e tieni l'encoder, poi ruota**: a ogni scatto il LED verde lampeggia N volte (N = numero del profilo evidenziato). Rilascia sul numero voluto: il profilo diventa attivo e non parte nessun click.
 - [ ] Dopo un cambio di profilo, un tasto con azione diversa tra i due profili esegue la nuova azione.
 
@@ -99,9 +93,9 @@ Poi verifica:
 - [ ] La Home è centrata nel cerchio, nulla è tagliato dal bordo.
 - [ ] Il nome lungo (> 10 caratteri, es. "Eclipse Debug") si legge intero.
 - [ ] Le icone sono leggibili. "bug", "star" e "terminal" sono bitmap (non glifi): si vedono nitide e **nel colore del profilo**, sia nella Home (anche con la Home "icona grande") sia nel selettore dei profili. Se compaiono quadrati pieni o nulla, il formato A8 non viene disegnato: dimmelo.
-- [ ] Menu → **Map**: griglia 3×3 con numero ed etichetta in ogni cella (etichette lunghe: font più piccolo o due righe, mai a metà parola). **Click veloce** della manopola: torna al menu. **Pressione lunga** (tieni premuto): compare il livello Fn (celle arancioni, badge "FN") e sparisce al rilascio, restando sulla Mappa.
+- [ ] **Peek** (manopola tenuta): griglia 3×3 con numero ed etichetta in ogni cella (etichette lunghe: font più piccolo o due righe, mai a metà parola).
 - [ ] Menu → **Test**: premendo un tasto o ruotando compare es. "K3 Into" / "F11" e **non** arriva niente al PC (verifica nell'editor). Con un'azione lunga (es. un testo o una scorciatoia con tanti tasti) il testo si rimpicciolisce/va a capo e resta dentro il cerchio. Pressione lunga: torna al menu.
-- [ ] **Auto home**: da Menu/Map/Test/Settings lascia il pad fermo: dopo il tempo impostato (30 s) torna alla Home. Settings → *Auto home* cambia il valore (10 s … 2 min, off); con *off* non torna mai.
+- [ ] **Auto home**: da Menu/Test/Settings lascia il pad fermo: dopo il tempo impostato (30 s) torna alla Home. Settings → *Auto home* cambia il valore (10 s … 2 min, off); con *off* non torna mai.
 - [ ] **Trigger al rilascio** (Settings → *Trigger* = release, o dalla web app): premi un tasto e tienilo: il display mostra etichetta e azione ("RELEASE TO SEND") e **nulla arriva al PC**; al rilascio l'azione parte. Premi un tasto, **ruota la manopola**: "NOT SENT", al rilascio non succede niente. Con un tasto che ha l'azione *Lunga*: l'anteprima passa a "(hold)" dopo il tempo di pressione lunga. Con il livello Fn (manopola premuta + tasto) funziona uguale.
 - [ ] **Standby**: dopo il tempo di spegnimento (120 s) il display mostra il logo scuro (i 9 tasti, la manopola al centro, "MACROPAD") e non la Home; un tasto o la manopola riportano la Home (l'azione del tasto parte comunque). Il logo ti sembra troppo luminoso o troppo spento? Dimmelo.
 - [ ] **Statistics** (Settings → Statistics): 3 pagine con la manopola (Time, Usage, Keys); click o pressione lunga tornano alle impostazioni. Dopo qualche minuto e qualche pressione i numeri crescono; scollega e ricollega l'USB dopo >10 minuti: *Total on* e le pressioni sono ricordati, *Power-ups* aumenta.
@@ -121,8 +115,7 @@ Poi verifica:
 - [ ] **Macro ripetute** (libreria → *Repeat*, o una sequenza con *Ripetizione*): *Autoclick* (avvia e ferma) clicca finché non premi di nuovo il tasto; *Scroll dn* scorre finché tieni premuto; *Click x5* fa 5 click. Prova anche a fermare un'azione che gira premendo **la manopola** e cambiando profilo: devono fermarla sempre e non lasciare tasti premuti.
 - [ ] **Registratore di macro** (web app → azione *Sequenza* → *Registra una macro*): scrivi una frase con una pausa a metà e premi Invio: diventa un passo *Testo*, una *Pausa* e un passo *Scorciatoia*. Salva e premi il tasto: il pad scrive la stessa cosa (controlla il layout della tastiera nelle Impostazioni).
 - [ ] Menu → **Settings**: si scorrono le righe, il click entra in modifica (compaiono `< >`), si ruota per cambiare, click per uscire.
-- [ ] **Luminosità**: 5% → 100% cambia visibilmente.
-- [ ] **Attenuazione**: dopo 30 s (valore predefinito) lo schermo si abbassa, dopo 120 s si spegne. Qualsiasi tasto lo riaccende **e l'azione parte comunque**.
+- [ ] **Screensaver**: dopo 120 s (valore predefinito) compare lo screensaver. Qualsiasi tasto lo riaccende **e l'azione parte comunque**.
 - [ ] **Rotazione 180°** nelle impostazioni: l'immagine si ribalta.
 - [ ] Il display si spegne quando il PC va in sospensione (e si riaccende al risveglio).
 - [ ] Durante l'uso normale non c'è sfarfallio né righe a metà (prova a premere tasti mentre il display ridisegna).
@@ -131,7 +124,6 @@ Poi verifica:
 
 - [ ] Settings → **OS = mac**: K7 (PRIMARY+Shift+P) invia **Cmd**+Shift+P invece di Ctrl. Con **win**/**linux** invia Ctrl.
 - [ ] Spegni e riaccendi il pad (scollega USB): il sistema operativo, il layout e il profilo attivo sono **ricordati** (il salvataggio avviene 2 s dopo l'ultima modifica).
-- [ ] Settings sul pad: **non** compaiono le righe Bright e Dim (il modulo non ha il pin BL).
 - [ ] Web app → Impostazioni → **Pressione lunga della manopola** a 300 ms: nei menu "indietro" scatta prima (la mappa sulla Home resta a 0,5 s). **Pressione lunga dei tasti** a 200 ms: un tasto con azione "Lunga" la esegue dopo 0,2 s.
 - [ ] **Inverti il verso della manopola**: attivando l'interruttore il verso di rotazione si inverte subito, senza ricompilare (il predefinito è quello verificato sul tuo cablaggio).
 - [ ] Con il profilo **Windows**: Alt+Tab, Win+D, Win+Shift+S ecc. funzionano su Windows (su Mac hanno altri effetti: è previsto).
@@ -166,7 +158,7 @@ Sul PC: `pip install pyserial`, poi dalla radice del repository.
 - [ ] `python3 tools/macropad.py list` → 5 profili, quello attivo con `*`.
 - [ ] `python3 tools/macropad.py get media` → JSON del profilo.
 - [ ] `python3 tools/macropad.py put profiles/media.json` → `ok`; un file errato (es. con 3 tasti) dà un errore con il **percorso del campo** (`keys`).
-- [ ] `python3 tools/macropad.py settings os=mac rotation=180` → il display si gira subito (la luminosità non cambia: il modulo non ha il pin BL).
+- [ ] `python3 tools/macropad.py settings os=mac rotation=180` → il display si gira subito (la luminosità non esiste più: il modulo non ha il pin BL).
 - [ ] `python3 tools/macropad.py activate editing` → il profilo cambia sul display.
 - [ ] `python3 tools/macropad.py watch --no-hid` → premendo tasti e ruotando compaiono gli eventi e **nulla** arriva al PC.
 - [ ] **Cambio automatico** (facoltativo): `pip install pyserial`, poi `python3 tools/autoswitch.py --print-active` (porta davanti VS Code: stampa il suo nome); con `~/.config/macropad/autoswitch.json` copiato dall'esempio, `python3 tools/autoswitch.py` cambia profilo sul pad quando cambi app in primo piano. Su macOS la prima volta chiede il permesso Automazione per `osascript`.

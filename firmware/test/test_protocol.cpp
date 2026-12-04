@@ -57,7 +57,7 @@ static void info_and_list() {
     Rig               rig;
     const std::string info = rig.ask(R"({"id":1,"cmd":"info"})");
     CHECK(has(info, R"("id":1,"ok":true)"));
-    CHECK(has(info, R"("proto":11)"));
+    CHECK(has(info, R"("proto":12)"));
     CHECK(has(info, R"("icons":[)"));
     const std::string list = rig.ask(R"({"id":2,"cmd":"list"})");
     CHECK(has(list, R"("id":"vscode-debug")"));
@@ -137,12 +137,12 @@ static void release_trigger_and_home_timeout_settings() {
 
 static void settings_commands() {
     Rig rig;
-    CHECK(has(rig.ask(R"({"id":1,"cmd":"get_settings"})"), R"("brightness":80)"));
-    CHECK(has(rig.ask(R"({"id":2,"cmd":"set_settings","settings":{"os":"mac","brightness":50}})"), R"("ok":true)"));
+    CHECK(has(rig.ask(R"({"id":1,"cmd":"get_settings"})"), R"("off_s":120)"));
+    CHECK(has(rig.ask(R"({"id":2,"cmd":"set_settings","settings":{"os":"mac","off_s":50}})"), R"("ok":true)"));
     CHECK(rig.settings.os == hidkeys::HostOs::Mac);
-    CHECK_EQ(rig.settings.brightness, 50);
+    CHECK_EQ(rig.settings.off_s, 50);
     CHECK_EQ(rig.host.settings_calls, 1);
-    CHECK(has(rig.ask(R"({"id":3,"cmd":"set_settings","settings":{"brightness":1}})"), R"("error":"validation")"));
+    CHECK(has(rig.ask(R"({"id":3,"cmd":"set_settings","settings":{"off_s":99999}})"), R"("error":"validation")"));
 }
 
 static void activate_test_bootloader_reset() {

@@ -39,12 +39,9 @@ void flush_cb(lv_display_t* disp, const lv_area_t* area, uint8_t* px_map) {
 
 // Backlight level wanted for the power state (without a BL pin only 0 / non-0 matters: see cfg::kLcdHasBacklightPin).
 uint8_t backlight_for(const UiSnapshot& snapshot) {
-    switch (snapshot.power) {
-        case Power::Active: return snapshot.brightness;
-        case Power::Dim: return static_cast<uint8_t>(snapshot.brightness > 30 ? snapshot.brightness / 6 : 4);
-        default:  // standby: with the logo the panel stays on (it cannot be switched off anyway), else blank it
-            return cfg::kStandbyLogo ? static_cast<uint8_t>(snapshot.brightness > 30 ? snapshot.brightness / 6 : 4) : 0;
-    }
+    if (snapshot.power == Power::Active) return cfg::kLcdBrightness;
+    // standby: with the logo the panel stays on (it cannot be switched off anyway), else blank it
+    return cfg::kStandbyLogo ? cfg::kLcdStandbyBrightness : 0;
 }
 
 }  // namespace

@@ -15,8 +15,6 @@
 #include "macropad_ui.h"
 #include "screens/screen_home_gen.h"
 #include "screens/screen_home_map_gen.h"
-#include "screens/screen_map_fn_gen.h"
-#include "screens/screen_map_gen.h"
 #include "screens/screen_menu_gen.h"
 #include "screens/screen_release_cancelled_gen.h"
 #include "screens/screen_release_preview_gen.h"
@@ -467,7 +465,6 @@ lv_obj_t* create_selector_screen(const UiSnapshot& snapshot) {
     }
     const lv_font_t* const name_fonts[] = {font_20, font_14, font_12};
     fit_named(screen, "selector_name", snapshot.sel_name, name_fonts, 3);
-    set_hidden(screen, "selector_hint", true);  // the selector is only opened with the knob held now
     return screen;
 }
 
@@ -513,15 +510,6 @@ lv_obj_t* create_settings_screen(const UiSnapshot& snapshot) {
         lv_obj_set_style_text_color(label,
                                     C(sel ? (snapshot.settings_editing ? kColorWarn : snapshot.color) : kColorDim), 0);
     }
-    return screen;
-}
-
-// Map: the 3x3 pad as on the desk (menu Map = a cheat sheet). The Fn layer (knob held) is orange.
-lv_obj_t* create_map_screen(const UiSnapshot& snapshot) {
-    lv_obj_t* screen = snapshot.map_fn_layer ? screen_map_fn_create() : screen_map_create();
-    if (!snapshot.map_fn_layer) set_border(screen, "map_ring", snapshot.color);
-    fill_map_cells(screen, snapshot);
-    fill_map_knob_label(screen, snapshot, false);
     return screen;
 }
 
@@ -643,7 +631,6 @@ lv_obj_t* create_designed_screen(const UiSnapshot& snapshot, bool toast) {
         case Screen::Selector: return create_selector_screen(snapshot);
         case Screen::Menu: return create_menu_screen(snapshot);
         case Screen::Settings: return create_settings_screen(snapshot);
-        case Screen::Map: return create_map_screen(snapshot);
         case Screen::Test: return create_test_screen(snapshot);
         case Screen::Stats: return create_stats_screen(snapshot);
         case Screen::Timer: return create_timer_screen(snapshot);
@@ -691,7 +678,7 @@ void Ui::update(const UiSnapshot& snapshot, uint32_t now_ms) {
         toast_changed  = true;
     }
 
-    // Redraw only when something visible changed. Dim and brightness do not alter the picture; standby does
+    // Redraw only when something visible changed. The power level does not alter the picture; standby does
     // (the logo), but only when the logo is in use.
     // The copy lives in the object, NOT on the stack: a UiSnapshot is over 1 KB and core 1 has a small stack
     // (two local copies once overflowed it and froze the flash lockout, see main.cpp).

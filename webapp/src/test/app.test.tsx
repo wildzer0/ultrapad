@@ -160,13 +160,21 @@ describe('web app', () => {
     const user = await openDemo();
     // They are advanced: hidden until asked for.
     expect(screen.getAllByRole('tab').map((t) => t.textContent).join(' ')).not.toMatch(/Doppio/);
-    await user.click(screen.getByRole('button', { name: /doppio e triplo tocco/i }));
+    await user.click(screen.getByRole('button', { name: /doppio e triplo tocco, con manopola/i }));
     const tabs = screen.getAllByRole('tab').map((t) => t.textContent);
     expect(tabs.join(' ')).toMatch(/Doppio/);
     expect(tabs.join(' ')).toMatch(/Triplo/);
     await user.click(screen.getByRole('tab', { name: /doppio/i }));
     await user.click(screen.getByRole('radio', { name: /^testo/i }));
     expect(getState().draft?.keys[0].tap2?.type).toBe('text');
+  });
+
+  it('offers one-click picks on an empty slot', async () => {
+    const user = await openDemo();
+    await user.click(screen.getByRole('tab', { name: /lunga/i }));
+    await user.click(screen.getByRole('button', { name: /^copia$/i }));
+    expect(getState().draft?.keys[0].hold).toEqual({ type: 'keys', keys: 'PRIMARY+C' });
+    expect(screen.queryByRole('button', { name: /^copia$/i })).toBeNull(); // the slot is set: the picks go away
   });
 
   it('adds a combo of two keys, opens it and removes it', async () => {

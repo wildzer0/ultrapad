@@ -45,7 +45,7 @@ Il core 1 non tocca mai input, USB né flash. Tutto lo stato dell'interfaccia (q
 1. `main.cpp`: legge il GPIO, `Debouncer` (5 ms), chiama `App::on_key`.
 2. `App`: aggiunge l'evento per la web app e lo passa a `GestureEngine`.
 3. `GestureEngine` (`input/gesture.cpp`): decide se è tap, hold o Fn e produce `GestureEvent`.
-4. `App::dispatch_*`: sulla Home cerca l'azione nel profilo attivo (con `kEncoderButtonSelectsProfile` il click della manopola diventa "profilo successivo" e la pressione lunga "precedente"); negli altri schermi naviga nei menu.
+4. `App::dispatch_*`: sulla Home cerca l'azione nel profilo attivo; negli altri schermi naviga nei menu.
 5. `Executor` (`actions/executor.cpp`): trasforma l'`Action` in report e li manda a `HidSink`.
 6. `UsbHidSink` (`hid/usb_hid_sink.cpp`): mette il report in coda e lo spedisce con TinyUSB.
 
@@ -56,8 +56,7 @@ Il core 1 non tocca mai input, USB né flash. Tutto lo stato dell'interfaccia (q
 | cambiare un pin o un tempo (debounce, pressione lunga, velocità di scrittura) | `firmware/src/config.h` (e SPEC.md §2.3 / `hardware/wiring.md` se è un pin) |
 | invertire il verso dell'encoder o cambiare gli scatti per click | `kEncoderInvert`, `kEncoderStepsPerDetent` in `config.h` |
 | cambiare un gesto (es. doppio click) | `input/gesture.cpp` + un test in `test/test_gesture.cpp` |
-| cambiare cosa fa il pulsante della manopola (profilo successivo/precedente, oppure i gesti completi con selettore e menu) | `kEncoderButtonSelectsProfile` in `config.h`, logica in `App::dispatch_home` |
-| lavorare senza display (modulo guasto o non montato) | `kLcdEnabled = false` e `kEncoderButtonSelectsProfile = true` in `config.h` |
+| lavorare senza display (modulo guasto o non montato) | `kLcdEnabled = false` in `config.h` (il selettore resta, il LED lampeggia con `kProfileBlinkEnabled`) |
 | spegnere o cambiare i lampeggi del LED verde | `kProfileBlinkEnabled`, `kHeartbeatEnabled` in `config.h` |
 | aggiungere un tipo di azione | `actions/action.h` (enum), `storage/profile_parser.cpp` (lettura), `actions/executor.cpp` (esecuzione), `actions/describe.cpp`, `schema/profile.schema.json`, test |
 | aggiungere un tasto con nome (es. `KP_ENTER`) | `kNamedKeys` in `actions/hid_keys.cpp` |
@@ -99,7 +98,7 @@ La build fallisce (`tools/check_flash_size.py`) se il firmware invade l'area dei
 
 ## Aggiornare il firmware senza BOOTSEL
 
-Tre modi, tutti implementati (SPEC.md §6.4): comando `bootloader` (`python3 tools/macropad.py bootloader` o la web app), apertura della seriale a 1200 baud, oppure encoder premuto mentre colleghi l'USB (controllato in `main()` prima di tutto il resto). Con `kEncoderButtonSelectsProfile = false` e un display c'è anche Settings → Update FW (due click); con `kEncoderButtonSelectsProfile = true` (senza display) il menu non è raggiungibile.
+Tre modi, tutti implementati (SPEC.md §6.4): comando `bootloader` (`python3 tools/macropad.py bootloader` o la web app), apertura della seriale a 1200 baud, oppure encoder premuto mentre colleghi l'USB (controllato in `main()` prima di tutto il resto). Con un display c'è anche Settings → Update FW (due click); senza display (`kLcdEnabled = false`) il menu non è raggiungibile.
 
 Se il firmware si blocca prima di `main()` il bootloader software non è raggiungibile: serve il tasto BOOTSEL.
 
@@ -114,7 +113,7 @@ Se il firmware si blocca prima di `main()` il bootloader software non è raggiun
 | `test_executor` | report HID, macro, testo per layout |
 | `test_profile_store` | salvataggio, ordine, limiti, ripristino, impostazioni |
 | `test_protocol` | ogni comando e gli errori |
-| `test_app` | comportamento completo: menu, selettore, Fn, risparmio energetico, cambio profilo, pulsante della manopola, uso senza display |
+| `test_app` | comportamento completo: menu, selettore, Fn, risparmio energetico, cambio profilo, peek, uso senza display |
 | `test_led_blinker` | sequenze di lampeggi (anche con il contatore del tempo che riparte da zero) |
 | `client_sim` | `tools/macropad.py` contro il simulatore (`sim_serial`) |
 

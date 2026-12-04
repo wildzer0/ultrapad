@@ -91,14 +91,7 @@ public:
    * invisible, so a long press must not open them (you would be stuck in a hidden menu); the
    * profile selector keeps working and is shown by the LED instead.
    */
-    void set_display_present(bool present) { display_present_ = present; }
-    /**
-   * Make the encoder BUTTON a fixed "profile" control (default false = old behaviour):
-   * click = next profile, long press = previous profile (both wrap around). The click action
-   * of the profile is then ignored, and press+rotate (selector) / long press (menu) are off.
-   * Rotation keeps its per-profile actions. See cfg::kEncoderButtonSelectsProfile.
-   */
-    void   set_encoder_button_profiles(bool enabled) { enc_button_profiles_ = enabled; }
+    void   set_display_present(bool present) { display_present_ = present; }
     Screen screen() const { return snap_.screen; }
     bool   busy() const { return exec_.busy(); }
 
@@ -114,7 +107,6 @@ private:
     void selector_step(int dir);
     void dispatch_settings(const GestureEvent& gesture);
     void dispatch_test(const GestureEvent& gesture);
-    void dispatch_map(const GestureEvent& gesture);
     void dispatch_stats(const GestureEvent& gesture);
     void dispatch_timer(const GestureEvent& gesture);
     void update_timer(uint32_t now_ms);
@@ -135,8 +127,6 @@ private:
     enum class SettingsItem : uint8_t {
         Os,
         Layout,
-        Brightness,
-        Dim,
         Off,
         Rotation,
         HomeTimeout,
@@ -184,9 +174,8 @@ private:
     bool              ack_click_ = false;  ///< the knob press that dismissed a finished timer must not also act
     ProfileStore      store_;
     Profile           active_;
-    int               active_index_        = 0;
-    bool              display_present_     = true;
-    bool              enc_button_profiles_ = false;
+    int               active_index_    = 0;
+    bool              display_present_ = true;
 
     GestureEngine gestures_;
     Executor      exec_;
@@ -200,7 +189,6 @@ private:
     bool     confirm_update_       = false;
     uint32_t last_input_ms_        = 0;
     uint32_t settings_dirty_since_ = 0;
-    bool     map_fn_               = false;  ///< Map screen: knob held long enough to show the Fn layer
     // The map used as Home: keys that are held or have just run stay lit for a moment
     bool     key_down_[cfg::kKeyCount]      = {};
     uint32_t key_lit_until_[cfg::kKeyCount] = {};

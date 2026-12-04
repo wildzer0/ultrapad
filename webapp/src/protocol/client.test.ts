@@ -56,11 +56,11 @@ describe('PadClient against MockPad', () => {
   });
 
   it('reads and changes settings', async () => {
-    await client.setSettings({ os: 'mac', brightness: 40 });
+    await client.setSettings({ os: 'mac', off_s: 300 });
     const s = await client.getSettings();
     expect(s.os).toBe('mac');
-    expect(s.brightness).toBe(40);
-    await expect(client.setSettings({ brightness: 1 })).rejects.toMatchObject({ code: 'validation' });
+    expect(s.off_s).toBe(300);
+    await expect(client.setSettings({ off_s: 99999 })).rejects.toMatchObject({ code: 'validation' });
   });
 
   it('delivers events', async () => {

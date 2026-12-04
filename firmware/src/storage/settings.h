@@ -26,10 +26,8 @@ constexpr size_t kTimerPresetsMax = 6;  // Timer::kMaxCustom
 struct Settings {
     hidkeys::HostOs os             = hidkeys::HostOs::Win;
     Layout          layout         = Layout::Us;
-    uint8_t         brightness     = 80;   ///< percent, 5..100
-    uint16_t        dim_s          = 30;   ///< seconds of inactivity before dimming (0 = never)
-    uint16_t        off_s          = 120;  ///< seconds before the display turns off (0 = never)
-    uint16_t        rotation       = 0;    ///< display rotation in degrees: 0 or 180
+    uint16_t        off_s          = 120;                       ///< seconds before the display turns off (0 = never)
+    uint16_t        rotation       = 0;                         ///< display rotation in degrees: 0 or 180
     uint16_t        long_press_ms  = cfg::kEncoderLongPressMs;  ///< encoder held this long = menu, 300..2000
     uint16_t        key_hold_ms    = cfg::kKeyHoldMs;           ///< key held this long = hold action, 150..1500
     uint16_t        combo_ms       = cfg::kComboMs;             ///< two keys within this time = a combo, 20..200
