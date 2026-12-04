@@ -21,27 +21,9 @@
     {
       "label": "Fit",
       "tap": {
-        "type": "seq",
-        "steps": [
-          {
-            "type": "mouse",
-            "click": "middle"
-          },
-          {
-            "type": "delay",
-            "ms": 60
-          },
-          {
-            "type": "mouse",
-            "click": "middle"
-          }
-        ]
-      },
-      "hold": {
         "type": "keys",
-        "keys": "HOME"
-      },
-      "hold_label": "Home"
+        "keys": "F6"
+      }
     },
     {
       "label": "Line",
