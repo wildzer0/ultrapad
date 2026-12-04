@@ -25,7 +25,6 @@
 
 | Item | Use |
 |---|---|
-| Profiles | Turn, click to activate |
 | Map | Read-only map; hold the knob: Fn layer |
 | Test | See what a key does, sends nothing |
 | Timer | Pomodoro or countdown |
@@ -63,7 +62,7 @@ Open it with **press + turn** to the gear. Inside menus: **turn** = move, **clic
 |---|---|
 | Turn (idle) | Pomodoro, 1 … 90 min, your own timers |
 | Click | Start, pause, resume |
-| Turn (running) | Go to Home (timer continues) |
+| Turn (running) | Nothing (press + turn, release: Home, timer continues) |
 | Turn (paused) | Cancel |
 | Long press | Cancel (idle: back to menu) |
 

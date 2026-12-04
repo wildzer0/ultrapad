@@ -57,11 +57,10 @@ The display normally shows the **Home** screen: the active profile's icon and na
 
 ### Menu
 
-**Press and turn** the knob until the **gear** (the last position of the ring), then release. Turn to choose, click to enter, long press to go back or leave. The menu opens on *Profiles*.
+**Press and turn** the knob until the **gear** (the last position of the ring), then release. Turn to choose, click to enter, long press to go back or leave. The menu opens on *Map*.
 
 | Item | What it does |
 |---|---|
-| **Profiles** | The list of profiles as a ring of icons. **Turn** to scroll, **click** to activate (and return to Home), **long press** to go back without changing. |
 | **Map** | The same map as the peek, as a read-only cheat sheet (pressing keys does nothing). **Long press and keep holding the knob** to see the **Fn layer** (orange cells). A quick click goes back to the menu. |
 | **Test** | Press a key or turn the knob to see what it *would* do, **without sending anything** to the computer. Long press to leave. |
 | **Timer** | Countdown and Pomodoro. See [Timer and Pomodoro](#timer-and-pomodoro). |
@@ -70,10 +69,7 @@ The display normally shows the **Home** screen: the active profile's icon and na
 
 ### Choosing a profile
 
-There are two ways, and the first is the one to learn:
-
-- **Press and turn the knob** from Home, release to confirm. It works the same on every screen layout.
-- **Menu → Profiles** (turn, click).
+**Press and turn the knob**, from Home or from the Timer page, and release to confirm. The profiles are on a ring of icons; the last position is the gear (the menu).
 
 A key with the **Profile** action (*next*, *previous* or a specific profile) is still possible, but the default profiles no longer use one: the knob does it.
 
@@ -229,7 +225,7 @@ Open it with **Menu → Timer**, or control it from a key with the **Timer** act
 - **Choose.** On the Timer page, turn the knob to pick **Pomodoro** or a countdown (1, 2, 3, 5, 10, 15, 20, 25, 30, 45, 60 or 90 minutes, plus your own, see below).
 - **Start, pause, resume.** Click the knob.
 - **Cancel.** With the timer **paused**, turn the knob. Or **long press** at any time: it cancels the timer (a second long press, when idle, goes back to the menu).
-- **Leave the page.** With the timer running, turn the knob to go to Home. The timer keeps running.
+- **Leave the page.** With the timer running, turning the knob does nothing (so you cannot cancel it by mistake). **Press and turn** the knob (the selector) and release to go to Home. The timer keeps running.
 
 **Pomodoro** alternates **25 minutes of focus** and **5 minutes of rest**, with a **15-minute break** after four focus phases. It moves from phase to phase by itself and runs until you cancel it.
 

@@ -1,6 +1,6 @@
 /** Title row of the open profile (inline name, active state, menu) and the unsaved-changes bar. */
 import { useState } from 'react';
-import { Copy, Download, MoreHorizontal, Play, Save, Trash2, Undo2 } from 'lucide-react';
+import { Copy, Download, MoreHorizontal, Play, Printer, Save, Trash2, Undo2 } from 'lucide-react';
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -9,6 +9,7 @@ import { Kbd } from '@/components/ui/kbd';
 import { IconPicker } from '@/components/app/IconPicker';
 import { ProfileIcon } from '@/components/app/ProfileIcon';
 import { clashingProfiles, freeColor } from '@/lib/colorClash';
+import { printLegend } from '@/lib/legend';
 import { DEFAULT_COLOR } from '@/model/profile';
 import {
   activateProfile, askConfirm, discardChanges, duplicateDraft, edit, exportDraft, isDirty, saveDraft, useStore,
@@ -58,6 +59,7 @@ export function ProfileBar() {
         <DropdownMenuContent align="end">
           <DropdownMenuItem onSelect={duplicateDraft}><Copy />Duplica</DropdownMenuItem>
           <DropdownMenuItem onSelect={exportDraft}><Download />Esporta file</DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => printLegend(d)}><Printer />Stampa la legenda dei tasti</DropdownMenuItem>
           {s.draftOnPad && (
             <>
               <DropdownMenuSeparator />

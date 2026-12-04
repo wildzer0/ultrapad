@@ -228,8 +228,7 @@ static void menu_test_screen_sends_nothing() {
     Sim sim;
     sim.open_menu();
     CHECK(sim.snap().screen == Screen::Menu);
-    sim.rotate(+1);
-    sim.rotate(+1);  // Profiles -> Map -> Test
+    sim.rotate(+1);  // Map -> Test
     sim.click();
     CHECK(sim.snap().screen == Screen::Test);
     sim.key(2);  // K3 "Into"
@@ -246,8 +245,7 @@ static void menu_test_screen_sends_nothing() {
 static void map_screen_and_fn_layer() {
     Sim sim;
     sim.open_menu();
-    sim.rotate(+1);  // menu: Profiles is the first item
-    sim.click();     // Map
+    sim.click();  // Map
     CHECK(sim.snap().screen == Screen::Map);
     sim.app.on_encoder_button(true, sim.now_ms);
     sim.adv(10);
@@ -271,7 +269,6 @@ static void settings_edit_changes_os_and_primary() {
     sim.rotate(+1);
     sim.rotate(+1);
     sim.rotate(+1);  // Settings
-    sim.rotate(+1);  // menu: Profiles is the first item
     sim.click();
     CHECK(sim.snap().screen == Screen::Settings);
     sim.click();     // edit row 0 (OS)
@@ -293,8 +290,7 @@ static void update_firmware_needs_two_clicks() {
     sim.rotate(+1);
     sim.rotate(+1);
     sim.rotate(+1);
-    sim.rotate(+1);  // menu: Profiles is the first item
-    sim.click();     // Settings
+    sim.click();  // Settings
     uint8_t row = 0;
     for (int step = 0; step < kSettingsRows && std::strncmp(sim.snap().settings_text[row], "Update", 6) != 0; ++step) {
         sim.rotate(+1);  // move to the "Update FW" row
@@ -315,8 +311,7 @@ static void settings_screen_hides_brightness_and_dim_without_backlight_pin() {
     sim.rotate(+1);
     sim.rotate(+1);
     sim.rotate(+1);
-    sim.rotate(+1);  // menu: Profiles is the first item
-    sim.click();     // Settings
+    sim.click();  // Settings
     const UiSnapshot snapshot = sim.snap();
     CHECK_EQ(snapshot.settings_count, cfg::kLcdHasBacklightPin ? 12 : 10);
     for (int row = 0; row < snapshot.settings_count; ++row) {
@@ -580,16 +575,16 @@ static void press_and_turn_selects_a_profile_or_the_menu() {
     CHECK(sim.snap().screen == Screen::Home);
 }
 
-// The selector reached from Menu -> Profiles lists the profiles only: no way to loop back into the menu.
-static void the_menu_entry_is_only_in_the_press_and_turn_selector() {
+// The menu has no Profiles entry any more (the selector does it): it opens on Map.
+static void the_menu_has_no_profiles_entry() {
     Sim sim;
     // Home knows which profile is active and how many there are (the page dots).
     CHECK(sim.snap().profile_count >= 5);
     CHECK_EQ(sim.snap().profile_index, sim.app.active_index());
     sim.open_menu();
-    sim.click();  // Profiles
-    CHECK(sim.snap().screen == Screen::Selector);
-    CHECK(!sim.snap().sel_menu_entry);
+    CHECK_EQ(sim.snap().menu_index, 0);  // Map
+    sim.click();
+    CHECK(sim.snap().screen == Screen::Map);
 }
 
 // Holding the knob shows the Fn layer on the map used as Home (not on a quick click); on other styles nothing changes.
@@ -658,8 +653,7 @@ static void statistics_screen_counts_and_pages() {
     sim.rotate(+1);
     sim.rotate(+1);
     sim.rotate(+1);
-    sim.rotate(+1);  // menu: Profiles is the first item
-    sim.click();     // Settings
+    sim.click();  // Settings
     uint8_t row = 0;
     for (int step = 0; step < kSettingsRows && std::strcmp(sim.snap().settings_text[row], "Statistics") != 0; ++step) {
         sim.rotate(+1);
@@ -758,7 +752,6 @@ static void timer_screen_choose_start_and_leave() {
     sim.open_menu();
     sim.rotate(+1);
     sim.rotate(+1);  // Timer
-    sim.rotate(+1);  // menu: Profiles is the first item
     sim.click();
     CHECK(sim.snap().screen == Screen::Timer);
     CHECK(std::strcmp(sim.snap().timer_caption, "Pomodoro") == 0);
@@ -778,7 +771,17 @@ static void timer_screen_choose_start_and_leave() {
     sim.rotate(+1);  // turning while paused = cancel
     CHECK(sim.app.timer().state() == Timer::State::Idle);
     sim.click();     // start again
-    sim.rotate(+1);  // turning while running leaves the page; the timer goes on
+    sim.rotate(+1);  // turning while running does nothing by accident
+    CHECK(sim.snap().screen == Screen::Timer);
+    CHECK(sim.app.timer().state() == Timer::State::Running);
+    // the way out is press + turn (the selector); releasing on the same profile goes to Home, the timer goes on
+    sim.app.on_encoder_button(true, sim.now_ms);
+    sim.adv(100);
+    sim.rotate(+1);
+    CHECK(sim.snap().screen == Screen::Selector);
+    sim.rotate(-1);
+    sim.app.on_encoder_button(false, sim.now_ms);
+    sim.adv(60);
     CHECK(sim.snap().screen == Screen::Home);
     CHECK(sim.app.timer().state() == Timer::State::Running);
 }
@@ -789,9 +792,8 @@ static void timer_long_press_cancels_then_leaves() {
     sim.open_menu();
     sim.rotate(+1);
     sim.rotate(+1);
-    sim.rotate(+1);  // menu: Profiles is the first item
-    sim.click();     // Timer page
-    sim.click();     // start the pomodoro
+    sim.click();  // Timer page
+    sim.click();  // start the pomodoro
     CHECK(sim.app.timer().state() == Timer::State::Running);
     sim.long_press();
     CHECK(sim.app.timer().state() == Timer::State::Idle);
@@ -806,8 +808,7 @@ static void timer_dismissing_click_does_not_restart() {
     sim.open_menu();
     sim.rotate(+1);
     sim.rotate(+1);
-    sim.rotate(+1);  // menu: Profiles is the first item
-    sim.click();     // Timer screen
+    sim.click();  // Timer screen
     sim.rotate(+1);
     sim.click();  // 1 min countdown running
     sim.adv(61000);
@@ -1017,8 +1018,7 @@ static void test_screen_names_double_taps_and_combos() {
     Sim sim("gest", "", kGestureProfile);
     sim.open_menu();
     sim.rotate(+1);
-    sim.rotate(+1);  // menu: Profiles is the first item
-    sim.click();     // Test screen
+    sim.click();  // Test screen
     CHECK(sim.snap().screen == Screen::Test);
     tap_hid(sim, 0, 2);
     sim.adv(300);
@@ -1129,8 +1129,7 @@ static void custom_icons_reach_the_display_snapshot() {
     CHECK_EQ(g_s.icon, kIconCustom);
     CHECK(std::strcmp(g_s.icon_id, "logo") == 0);
     sim.open_menu();
-    sim.rotate(+1);  // menu: Profiles is the first item
-    sim.click();     // Map
+    sim.click();  // Map
     CHECK(sim.snap().screen == Screen::Map);
     g_s = sim.snap();
     CHECK_EQ(g_s.map_icons[0], icon_from_name("star", 4));
@@ -1192,7 +1191,12 @@ static void the_pad_rests_on_the_timer_page_while_a_timer_runs() {
     // from the menu too
     sim.long_press();  // on the Timer page with a running timer: cancels it (so use the key again)
     sim.key(0);
-    sim.rotate(+1);  // leave to Home
+    sim.app.on_encoder_button(true, sim.now_ms);  // leave to Home: press + turn there and back
+    sim.adv(100);
+    sim.rotate(+1);
+    sim.rotate(-1);
+    sim.app.on_encoder_button(false, sim.now_ms);
+    sim.adv(60);
     CHECK(sim.snap().screen == Screen::Home);
     sim.open_menu();  // menu
     CHECK(sim.snap().screen == Screen::Menu);
@@ -1210,8 +1214,7 @@ static void keys_work_on_the_timer_page() {
     sim.open_menu();
     sim.rotate(+1);
     sim.rotate(+1);
-    sim.rotate(+1);  // menu: Profiles is the first item
-    sim.click();     // Timer page
+    sim.click();  // Timer page
     CHECK(sim.snap().screen == Screen::Timer);
     sim.key(4);  // K5 "Plain" = I
     CHECK_EQ(sim.sink.presses(), 1u);
@@ -1240,52 +1243,6 @@ static void the_screensaver_icon_defaults_to_the_profile_icon() {
 
 // ---- choosing a profile from the menu --------------------------------------------------------------------------
 
-static void the_menu_opens_on_profiles_and_a_click_lists_them() {
-    Sim sim;
-    sim.open_menu();
-    CHECK(sim.snap().screen == Screen::Menu);
-    CHECK_EQ(sim.snap().menu_index, 0);
-    sim.click();
-    g_s = sim.snap();
-    CHECK(g_s.screen == Screen::Selector);
-    CHECK(g_s.sel_menu);
-    CHECK_EQ(g_s.sel_index, sim.app.active_index());  // starts on the current profile
-    CHECK(g_s.sel_count >= 5);
-}
-
-static void turning_and_clicking_activates_a_profile() {
-    Sim       sim;
-    const int before = sim.app.active_index();
-    sim.open_menu();
-    sim.click();
-    sim.rotate(+1);
-    CHECK_EQ(sim.snap().sel_index, (before + 1) % sim.snap().sel_count);
-    CHECK(std::strlen(sim.snap().sel_name) > 0);
-    sim.rotate(+1);
-    sim.rotate(-1);
-    sim.click();  // confirm
-    CHECK(sim.snap().screen == Screen::Home);
-    CHECK_EQ(sim.app.active_index(), (before + 1) % sim.snap().sel_count);
-}
-
-static void the_profile_list_wraps_and_a_long_press_goes_back_without_changing() {
-    Sim       sim;
-    const int before = sim.app.active_index();
-    sim.open_menu();
-    sim.click();
-    sim.rotate(-1);
-    sim.rotate(-1);
-    sim.long_press();  // back to the menu, no change
-    CHECK(sim.snap().screen == Screen::Menu);
-    CHECK_EQ(sim.app.active_index(), before);
-    sim.click();
-    CHECK(sim.snap().screen == Screen::Selector);
-    CHECK_EQ(sim.snap().sel_index, before);  // reopened on the active profile
-    for (int step = 0; step < sim.snap().sel_count; ++step)
-        sim.rotate(+1);  // a full turn
-    CHECK_EQ(sim.snap().sel_index, before);
-}
-
 static void the_old_way_still_works() {
     Sim       sim;
     const int before = sim.app.active_index();
@@ -1293,7 +1250,6 @@ static void the_old_way_still_works() {
     sim.adv(50);
     sim.rotate(+1);
     CHECK(sim.snap().screen == Screen::Selector);
-    CHECK(!sim.snap().sel_menu);
     sim.app.on_encoder_button(false, sim.now_ms);
     sim.adv(20);
     CHECK(sim.snap().screen == Screen::Home);
@@ -1304,9 +1260,8 @@ static void custom_timers_appear_on_the_timer_page() {
     Sim sim("vscode-debug", R"(,"timer_presets":[240])", nullptr);
     sim.open_menu();
     sim.rotate(+1);
-    sim.rotate(+1);
-    sim.rotate(+1);
-    sim.click();  // Timer page
+    sim.rotate(+1);  // Map -> Test -> Timer
+    sim.click();     // Timer page
     CHECK(sim.snap().screen == Screen::Timer);
     CHECK(std::strcmp(sim.snap().timer_time, "25:00") == 0);  // pomodoro first
     for (int step = 0; step < 4; ++step)
@@ -1357,9 +1312,6 @@ int main() {
     a_double_tap_loop_runs_once();
     custom_icons_reach_the_display_snapshot();
     storing_an_icon_changes_the_generation();
-    the_menu_opens_on_profiles_and_a_click_lists_them();
-    turning_and_clicking_activates_a_profile();
-    the_profile_list_wraps_and_a_long_press_goes_back_without_changing();
     the_old_way_still_works();
     no_display_long_press_opens_no_menu();
     encoder_button_switches_profiles();
@@ -1374,7 +1326,7 @@ int main() {
     map_as_home_shows_the_fn_layer_while_the_knob_is_held();
     map_as_home_long_hold_keeps_the_fn_layer();
     press_and_turn_selects_a_profile_or_the_menu();
-    the_menu_entry_is_only_in_the_press_and_turn_selector();
+    the_menu_has_no_profiles_entry();
     map_marks_the_extra_actions_of_a_key();
     map_note_names_the_gesture_that_ran();
     map_note_with_release_trigger();

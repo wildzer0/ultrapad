@@ -23,7 +23,7 @@ enum KeyState : uint8_t { kKeyIdle, kKeyLit, kKeyArmed, kKeyCancelled };
 /// Other actions of a key, shown as small marks in its cell on the map (H, 2, 3, +)
 enum KeyExtra : uint8_t { kExtraHold = 1, kExtraTap2 = 2, kExtraTap3 = 4, kExtraCombo = 8 };
 
-constexpr uint8_t kMenuItems    = 6;   ///< Profiles, Map, Test, Timer, Settings, Exit
+constexpr uint8_t kMenuItems    = 5;   ///< Map, Test, Timer, Settings, Exit
 constexpr uint8_t kSettingsRows = 12;  ///< most rows the settings screen can have, see App::SettingsItem
 constexpr uint8_t kStatsPages   = 3;   ///< Time, Usage, Keys (heat map)
 constexpr uint8_t kStatsRows    = 5;   ///< label/value rows of a text page
@@ -58,7 +58,6 @@ struct UiSnapshot {
     uint32_t sel_colors[limits::kMaxProfiles]                   = {};
     char     sel_name[limits::kNameMax + 1]                     = {};
     bool     sel_menu_entry = false;  ///< the ring has one more position after the profiles: the menu
-    bool     sel_menu       = false;  ///< opened from the menu (click confirms) rather than with the knob held
 
     // Menu and settings
     uint8_t menu_index                       = 0;

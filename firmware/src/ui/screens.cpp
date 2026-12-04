@@ -462,7 +462,7 @@ lv_obj_t* create_selector_screen(const UiSnapshot& snapshot) {
     }
     const lv_font_t* const name_fonts[] = {font_20, font_14, font_12};
     fit_named(screen, "selector_name", snapshot.sel_name, name_fonts, 3);
-    set_hidden(screen, "selector_hint", !snapshot.sel_menu);
+    set_hidden(screen, "selector_hint", true);  // the selector is only opened with the knob held now
     return screen;
 }
 

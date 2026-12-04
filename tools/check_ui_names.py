@@ -20,7 +20,7 @@ CELL_NAMES = ["cell_number", "cell_extras", "cell_label", "cell_icon_slot", "cel
 INDEXED = lambda prefix, count: [f"{prefix}{index}" for index in range(count)]  # noqa: E731
 REQUIRED = {
     "screen_selector": ["selector_ring", "selector_orbit", "icon_slot", "selector_name", "selector_hint"],
-    "screen_menu": ["menu_ring"] + INDEXED("menu_item_", 6),
+    "screen_menu": ["menu_ring"] + INDEXED("menu_item_", 5),
     "screen_settings": ["settings_ring"] + INDEXED("settings_row_", 5),
     "screen_map": ["map_ring", "map_knob_label"] + INDEXED("map_key_", 9) + CELL_NAMES,
     "screen_map_fn": ["map_knob_label"] + INDEXED("map_key_", 9) + CELL_NAMES,

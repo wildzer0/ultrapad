@@ -74,7 +74,9 @@ Apri un editor di testo con la tastiera a vista o un "key tester" (es. https://k
 - [ ] **Home**: icona, nome, riga della manopola e **pallini** (uno per profilo, l'attivo più grande e nel colore del profilo) sono leggibili e dentro il cerchio. Con un timer in corso l'anello resta nel colore del profilo e l'arco gira sopra.
 - [ ] **Tenere premuta la manopola** (senza ruotare): dopo circa 0,25 s compare la mappa dei tasti con il **nome del profilo** in alto; al rilascio torna la Home **senza menu e senza click**. Un click veloce resta un click (es. muto), senza lampi della mappa. Se il peek parte per sbaglio durante un click normale, dimmelo: si alza `kFnShowMs` in `config.h`.
 - [ ] Con la manopola tenuta, premi un tasto con azione Fn: parte l'azione Fn (con i profili predefiniti non ce n'è: aggiungine una dalla web app per provare).
-- [ ] **Premi + ruota**: si apre il selettore; l'**ultima posizione è l'ingranaggio**. Rilasciando su un profilo diventa attivo; rilasciando sull'ingranaggio si apre il menu su *Profiles*. Menu → Profiles **non** ha l'ingranaggio.
+- [ ] **Premi + ruota**: si apre il selettore; l'**ultima posizione è l'ingranaggio**. Rilasciando su un profilo diventa attivo; rilasciando sull'ingranaggio si apre il menu su *Map*. Il menu ha 5 voci (Map, Test, Timer, Settings, Exit): nessuna voce *Profiles*.
+- [ ] **Pagina Timer** con un timer in corso: ruotare la manopola non fa niente; premi + ruota e rilascia porta alla Home e il timer continua.
+- [ ] Web app → menu del profilo → **Stampa la legenda dei tasti**: pagina A4 con 9 quadrati da 19 mm col nome e l'azione di ogni tasto.
 - [ ] Nel menu e nelle sue schermate la **pressione lunga** (0,6 s) torna indietro come prima; sulla Home non apre più il menu.
 - [ ] **Toast**: scrivendo con un tasto compare l'etichetta per circa 1 s al posto della riga della manopola, senza sovrapporsi.
 - [ ] Con due profili dello stesso colore, nome e pallini bastano per capire quale è attivo.

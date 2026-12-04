@@ -359,7 +359,6 @@ void App::dispatch_home(const GestureEvent& gesture, uint32_t now_ms) {
             if (enc_button_profiles_) break;  // press+rotate does nothing in this mode
             fill_selector();
             go(Screen::Selector);
-            snap_.sel_menu       = false;             // opened with the knob held: released = confirm
             snap_.sel_menu_entry = display_present_;  // after the last profile comes the menu
             break;
         default: break;
@@ -407,22 +406,8 @@ void App::selector_confirm() {
     go(Screen::Home);
 }
 
-// Two ways in. Opened with the knob held (press + turn): steps and a release that confirms. Opened from the menu
-// (Profiles): the knob only turns, a click confirms, a long press goes back to the menu.
+// Opened with the knob held (press + turn, from Home or the Timer page): steps and a release that confirms.
 void App::dispatch_selector(const GestureEvent& gesture) {
-    if (snap_.sel_menu) {
-        if (gesture.type == GestureEvent::Type::MenuOpen) {
-            go(Screen::Menu);
-        } else if (gesture.type == GestureEvent::Type::EncoderTrigger) {
-            if (gesture.enc == EncSlot::Click) {
-                if (snap_.sel_index != active_index_) activate_index(snap_.sel_index);
-                go(Screen::Home);
-            } else {
-                selector_step(gesture.enc == EncSlot::Cw ? 1 : -1);
-            }
-        }
-        return;
-    }
     if (gesture.type == GestureEvent::Type::SelectorStep) {
         selector_step(gesture.dir);
     } else if (gesture.type == GestureEvent::Type::SelectorConfirm) {
@@ -442,18 +427,13 @@ void App::dispatch_menu(const GestureEvent& gesture) {
         snap_.menu_index = static_cast<uint8_t>((snap_.menu_index + kMenuItems - 1) % kMenuItems);
     else {
         switch (snap_.menu_index) {
-            case 0:  // the profile list: turn to choose, click to activate, long press to go back
-                fill_selector();
-                go(Screen::Selector);
-                snap_.sel_menu = true;
-                break;
-            case 1: go(Screen::Map); break;
-            case 2:
+            case 0: go(Screen::Map); break;
+            case 1:
                 snap_.test_line1[0] = snap_.test_line2[0] = '\0';
                 go(Screen::Test);
                 break;
-            case 3: go(Screen::Timer); break;
-            case 4:
+            case 2: go(Screen::Timer); break;
+            case 3:
                 snap_.settings_row     = 0;
                 snap_.settings_editing = false;
                 confirm_update_        = false;
@@ -560,6 +540,13 @@ void App::dispatch_stats(const GestureEvent& gesture) {
 // while running goes to Home (the timer keeps going), while paused it cancels the timer; long press cancels a timer
 // (idle: back to the menu).
 void App::dispatch_timer(const GestureEvent& gesture) {
+    if (gesture.type == GestureEvent::Type::SelectorOpen) {  // the way out of the page, timer running or not
+        if (enc_button_profiles_) return;
+        fill_selector();
+        go(Screen::Selector);
+        snap_.sel_menu_entry = display_present_;
+        return;
+    }
     if (gesture.type == GestureEvent::Type::MenuOpen) {
         if (timer_.active()) {  // long press with a timer: cancel it (a second one, idle, goes back to the menu)
             timer_.reset();
@@ -578,7 +565,7 @@ void App::dispatch_timer(const GestureEvent& gesture) {
     const int dir = gesture.enc == EncSlot::Cw ? 1 : -1;
     switch (timer_.state()) {
         case Timer::State::Idle: timer_.step_preset(dir); break;
-        case Timer::State::Running: go(Screen::Home); break;  // leave the page; the timer goes on
+        case Timer::State::Running: break;  // turning does nothing by accident; leave with press + turn (selector)
         case Timer::State::Paused: timer_.reset(); break;
         case Timer::State::Finished: break;
     }
@@ -1077,9 +1064,8 @@ void App::show_toast(const char* text) {
 }
 
 void App::go(Screen screen) {
-    snap_.screen   = screen;
-    snap_.sel_menu = false;
-    map_fn_        = false;
+    snap_.screen = screen;
+    map_fn_      = false;
     if (any_armed() || snap_.preview) clear_armed_keys();
 }
 
