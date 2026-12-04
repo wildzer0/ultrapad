@@ -57,7 +57,7 @@ static void info_and_list() {
     Rig               rig;
     const std::string info = rig.ask(R"({"id":1,"cmd":"info"})");
     CHECK(has(info, R"("id":1,"ok":true)"));
-    CHECK(has(info, R"("proto":14)"));
+    CHECK(has(info, R"("proto":15)"));
     CHECK(has(info, R"("icons":[)"));
     const std::string list = rig.ask(R"({"id":2,"cmd":"list"})");
     CHECK(has(list, R"("id":"vscode-debug")"));
@@ -122,16 +122,15 @@ static void home_style_is_gone() {
     CHECK(has(rig.ask(R"({"id":2,"cmd":"set_settings","settings":{"home":"map"}})"), R"("ok":true)"));
 }
 
-static void release_trigger_and_home_timeout_settings() {
+static void home_timeout_setting() {
     Rig rig;
     CHECK(has(rig.ask(R"({"id":1,"cmd":"get_settings"})"), R"("home_timeout_s":30)"));
-    CHECK(has(rig.ask(R"({"id":1,"cmd":"get_settings"})"), R"("release_trigger":false)"));
+    CHECK(!has(rig.ask(R"({"id":1,"cmd":"get_settings"})"),
+               R"("release_trigger")"));  // proto 15: it is a profile field now
     CHECK(has(rig.ask(R"({"id":2,"cmd":"set_settings","settings":{"home_timeout_s":45,"release_trigger":true}})"),
-              R"("ok":true)"));
+              R"("ok":true)"));  // an old client may still send it: ignored
     CHECK_EQ(rig.settings.home_timeout_s, 45);
-    CHECK(rig.settings.release_trigger);
     CHECK(has(rig.ask(R"({"id":3,"cmd":"set_settings","settings":{"home_timeout_s":4000}})"), R"("ok":false)"));
-    CHECK(has(rig.ask(R"({"id":4,"cmd":"set_settings","settings":{"release_trigger":"yes"}})"), R"("ok":false)"));
     CHECK_EQ(rig.settings.home_timeout_s, 45);  // a rejected update changes nothing
 }
 
@@ -397,7 +396,7 @@ int main() {
     get_returns_the_stored_profile();
     put_valid_and_invalid();
     delete_and_order();
-    release_trigger_and_home_timeout_settings();
+    home_timeout_setting();
     home_style_is_gone();
     gesture_time_settings();
     screensaver_and_timer_colour_settings();

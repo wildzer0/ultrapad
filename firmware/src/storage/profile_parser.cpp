@@ -454,6 +454,13 @@ bool parse_profile(const char* json, size_t len, Profile* out, ParseError* err) 
 
     if (!parse_icon_ref(context, 0, "", &out->icon, out->icon_id)) return false;
     if (!parse_color(context, 0, "color", &out->color)) return false;
+    {  // "trigger": "press" (default) or "release"
+        char trigger[12];
+        if (!get_str(context, 0, "trigger", "", trigger, sizeof(trigger), false)) return false;
+        if (trigger[0] != '\0' && std::strcmp(trigger, "press") != 0 && std::strcmp(trigger, "release") != 0)
+            return fail(context, "trigger", "press or release");
+        out->trigger_release = std::strcmp(trigger, "release") == 0;
+    }
 
     const int keys = view.find(0, "keys");
     if (keys < 0 || !view.is_array(keys) || view.at(keys).size != cfg::kKeyCount)

@@ -27,7 +27,7 @@
 |---|---|
 | Test | See what a key does, sends nothing |
 | Timer | Pomodoro or countdown |
-| Settings | OS, layout, off time, Auto home, Trigger, Statistics, Update FW |
+| Settings | OS, layout, off time, Auto home, Statistics, Update FW |
 | Exit | Back to Home |
 
 Open it with **press + turn** to the gear. Inside menus: **turn** = move, **click** = enter, **long press** = back.

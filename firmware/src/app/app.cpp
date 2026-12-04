@@ -107,7 +107,7 @@ void App::on_key(uint8_t index, bool down, uint32_t now_ms) {
     pump(now_ms);
     // Trigger-at-release: a key with a `hold` action sends no gesture until it is released or held long enough,
     // so show its tap right away; the real gesture replaces it (and a hold replaces it after the hold time).
-    if (down && settings_.release_trigger && (snap_.screen == Screen::Home || snap_.screen == Screen::Timer) &&
+    if (down && active_.trigger_release && (snap_.screen == Screen::Home || snap_.screen == Screen::Timer) &&
         index < cfg::kKeyCount && !armed_[index].armed && !enc_down_ &&
         active_.keys[index].hold.type != ActionType::None && active_.keys[index].tap.type != ActionType::None) {
         arm_key(index, KeySlot::Tap);
@@ -274,7 +274,7 @@ void App::dispatch_home(const GestureEvent& gesture, uint32_t now_ms) {
             }
             const Action& action = key_action(gesture.index, gesture.slot);
             if (action.type == ActionType::None) break;
-            if (settings_.release_trigger) {  // only arm it: finish_key() runs it at release
+            if (active_.trigger_release) {  // only arm it: finish_key() runs it at release
                 arm_key(gesture.index, gesture.slot);
                 break;
             }
@@ -300,7 +300,7 @@ void App::dispatch_home(const GestureEvent& gesture, uint32_t now_ms) {
                 refresh_preview();
                 break;
             }
-            if (settings_.release_trigger) {
+            if (active_.trigger_release) {
                 arm_combo(gesture.index);
                 break;
             }
@@ -625,6 +625,7 @@ bool App::activate_index(uint8_t index) {
     active_       = g_loaded;
     active_index_ = index;
     configure_gestures();
+    clear_armed_keys();  // a profile with another trigger starts clean
     if (std::strcmp(settings_.active, active_.id) != 0) {
         copy_str(settings_.active, sizeof(settings_.active), active_.id);
         settings_.dirty = true;
@@ -734,16 +735,10 @@ void App::apply_settings() {
 
 // Rows of the on-device settings screen, top to bottom.
 App::SettingsItem App::settings_item(uint8_t row) const {
-    static constexpr SettingsItem kAllItems[] = {SettingsItem::Os,
-                                                 SettingsItem::Layout,
-                                                 SettingsItem::Off,
-                                                 SettingsItem::Rotation,
-                                                 SettingsItem::Messages,
-                                                 SettingsItem::HomeTimeout,
-                                                 SettingsItem::ReleaseTrigger,
-                                                 SettingsItem::Stats,
-                                                 SettingsItem::UpdateFirmware,
-                                                 SettingsItem::Info};
+    static constexpr SettingsItem kAllItems[] = {
+        SettingsItem::Os,       SettingsItem::Layout,         SettingsItem::Off,
+        SettingsItem::Rotation, SettingsItem::Messages,       SettingsItem::HomeTimeout,
+        SettingsItem::Stats,    SettingsItem::UpdateFirmware, SettingsItem::Info};
     return row < kSettingsRows ? kAllItems[row] : SettingsItem::Info;
 }
 
@@ -787,9 +782,6 @@ void App::settings_row_text(uint8_t row, char* out, size_t cap) const {
             else
                 std::snprintf(out, cap, "Auto home  off");
             break;
-        case SettingsItem::ReleaseTrigger:
-            std::snprintf(out, cap, "Trigger  %s", settings.release_trigger ? "release" : "press");
-            break;
         case SettingsItem::Stats: std::snprintf(out, cap, "Statistics"); break;
         case SettingsItem::UpdateFirmware:
             std::snprintf(out, cap, "%s", confirm_update_ ? "Sure? click" : "Update FW");
@@ -813,10 +805,6 @@ void App::settings_edit(uint8_t row, int8_t dir) {
         case SettingsItem::Messages: settings.message_ms = step_value(kMessageSteps, settings.message_ms, dir); break;
         case SettingsItem::HomeTimeout:
             settings.home_timeout_s = step_value(kHomeTimeoutSteps, settings.home_timeout_s, dir);
-            break;
-        case SettingsItem::ReleaseTrigger:
-            settings.release_trigger = !settings.release_trigger;
-            if (!settings.release_trigger) clear_armed_keys();
             break;
         default: return;  // Update FW and the info row are not editable
     }

@@ -12,7 +12,7 @@ import { hasAction } from '@/model/profile';
 import type { KeyBinding } from '@/model/types';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { addCombo, demoPress, MAX_COMBOS, select, setTestMode, swapKeys, useStore } from '@/store';
+import { addCombo, demoPress, edit, MAX_COMBOS, select, setTestMode, swapKeys, useStore } from '@/store';
 
 function KeyCap({ index, binding, selected, lit, onPick }: {
   index: number; binding: KeyBinding; selected: boolean; lit: boolean; onPick: () => void;
@@ -85,6 +85,22 @@ export function PadBoard() {
           </p>
         </div>
         <Switch checked={s.testMode} onCheckedChange={(on) => void setTestMode(on)} aria-label="Test dal vivo" />
+      </div>
+
+      <div className="flex items-center justify-between gap-3 rounded-xl border bg-card px-4 py-3">
+        <div className="min-w-0">
+          <p className="text-sm font-medium">Esegui al rilascio</p>
+          <p className="text-xs text-muted-foreground">
+            {d.trigger === 'release'
+              ? 'In questo profilo il display mostra cosa farà il tasto e l’azione parte quando lo rilasci; girando la manopola annulli. Un tasto tenuto non resta premuto.'
+              : 'In questo profilo i tasti agiscono subito e restano premuti finché li tieni (serve per Pan, Shift e simili).'}
+          </p>
+        </div>
+        <Switch
+          checked={d.trigger === 'release'}
+          onCheckedChange={(on) => edit((p) => { p.trigger = on ? 'release' : 'press'; })}
+          aria-label="Esegui al rilascio"
+        />
       </div>
 
       <div className="mx-auto grid w-full max-w-[560px] grid-cols-[1fr_auto] items-end gap-4 sm:gap-6">

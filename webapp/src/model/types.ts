@@ -65,6 +65,11 @@ export interface Profile {
   keys: KeyBinding[];
   encoder?: EncoderBinding;
   combos?: Combo[];
+  /**
+   * `press` (default): keys act when pressed and stay down while held. `release`: the display shows what a key will do
+   * and it acts when released (turning the knob cancels); actions are short pulses, so a held key does not stay down.
+   */
+  trigger?: 'press' | 'release';
 }
 
 export interface ProfileMeta {
@@ -93,7 +98,6 @@ export interface Settings {
   message_ms: number;
   home_timeout_s: number;
   /** Keys fire when released; the display previews the key while held and turning the knob cancels. */
-  release_trigger: boolean;
   /** Screensaver: what the display shows at rest. */
   standby: 'logo' | 'icon' | 'text' | 'blank';
   /** Up to 12 plain characters, shown by the logo and text styles. */
@@ -134,4 +138,4 @@ export type PadEvent =
   | { evt: 'profile'; id: string };
 
 /** Protocol version this web app speaks (firmware/src/version.h kProto). */
-export const PROTO = 14;
+export const PROTO = 15;

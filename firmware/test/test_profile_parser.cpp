@@ -54,6 +54,24 @@ static void slot_labels() {
     CHECK(!parse_str(profile_with(R"({"label":"A","hold_label":"far too long for a label"})").c_str()));
 }
 
+// "trigger": "press" (default) or "release" is a field of the profile (proto 15).
+static void trigger_field() {
+    ParseError  parse_error;
+    std::string json = profile_with(R"({"label":"A"})");
+    CHECK(parse_str(json.c_str(), &parse_error));
+    CHECK(!g_profile.trigger_release);  // default: press
+    json.insert(json.find('{') + 1, "\"trigger\":\"release\",");
+    CHECK(parse_str(json.c_str()));
+    CHECK(g_profile.trigger_release);
+    std::string press = profile_with(R"({"label":"A"})");
+    press.insert(press.find('{') + 1, "\"trigger\":\"press\",");
+    CHECK(parse_str(press.c_str()));
+    CHECK(!g_profile.trigger_release);
+    std::string bad = profile_with(R"({"label":"A"})");
+    bad.insert(bad.find('{') + 1, "\"trigger\":\"sometimes\",");
+    CHECK(!parse_str(bad.c_str()));
+}
+
 static void text_and_seq() {
     const std::string keys_json = R"({"label":"A","tap":{"type":"seq","steps":[
       {"type":"keys","keys":"CTRL+A"},{"type":"delay","ms":100},{"type":"text","text":"héllo\n"}]}})";
@@ -323,6 +341,7 @@ int main() {
     minimal_profile_is_valid();
     keys_action_is_parsed();
     slot_labels();
+    trigger_field();
     text_and_seq();
     other_types();
     timer_actions();

@@ -83,6 +83,15 @@
           }
         }
       }
+    },
+    "trigger": {
+      "type": "string",
+      "enum": [
+        "press",
+        "release"
+      ],
+      "default": "press",
+      "description": "press: keys act when pressed (held while held). release: the display shows what the key will do and it acts when released; turning the knob cancels."
     }
   },
   "definitions": {

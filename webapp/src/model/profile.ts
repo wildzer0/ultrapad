@@ -127,5 +127,6 @@ export function normalizeProfile(p: Profile): Profile {
     out.encoder = ne;
   }
   if (out.combos && out.combos.length === 0) delete out.combos;
+  if (out.trigger !== 'release') delete out.trigger; // press is the default: keep the JSON minimal
   return out;
 }

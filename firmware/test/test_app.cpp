@@ -5,6 +5,7 @@
 
 #include "app/app.h"
 #include "mem_storage.h"
+#include "storage/defaults.h"
 #include "ram_icon_flash.h"
 #include "test_util.h"
 
@@ -37,7 +38,18 @@ struct Sim {
     explicit Sim(const char* active = "vscode-debug", const char* settings_extra = "",
                  const char* profile_json = nullptr, bool second_profile = false)
         : app(storage, sink, &icon_store) {
-        if (profile_json) storage.files[std::string("/profiles/") + active + ".json"] = profile_json;
+        // The trigger is a profile field (proto 15): tests ask for it with "release_trigger":true in settings_extra,
+        // which here becomes "trigger":"release" in the profile (the default profile of that id when none is given).
+        std::string json         = profile_json ? profile_json : "";
+        const bool  want_release = std::string(settings_extra).find("\"release_trigger\":true") != std::string::npos;
+        if (json.empty() && want_release) {
+            for (unsigned index = 0; index < kDefaultProfileCount; ++index) {
+                const std::string candidate(kDefaultProfiles[index].json, kDefaultProfiles[index].len);
+                if (candidate.find(std::string("\"id\":\"") + active + "\"") != std::string::npos) json = candidate;
+            }
+        }
+        if (want_release && !json.empty()) json.insert(json.find('{') + 1, "\"trigger\":\"release\",");
+        if (!json.empty()) storage.files[std::string("/profiles/") + active + ".json"] = json;
         if (second_profile)  // a second profile next to the given one (the default ones are only seeded into an empty store)
             storage.files["/profiles/zz-second.json"] =
                 R"({"id":"zz-second","name":"Second","keys":[{"label":"a"},{"label":"b"},{"label":"c"},{"label":"d"},{"label":"e"},{"label":"f"},{"label":"g"},{"label":"h"},{"label":"i"}]})";

@@ -165,13 +165,6 @@ export function SettingsDialog() {
               </Select>
               <p className="text-xs text-muted-foreground">Vale per i tasti con un’azione “Doppio” o “Triplo”: il tocco singolo parte dopo questo tempo.</p>
             </div>
-            <div className="flex items-center justify-between gap-3 rounded-xl border bg-card px-4 py-3">
-              <div className="min-w-0">
-                <Label htmlFor="release-trigger">Esegui al rilascio</Label>
-                <p className="text-xs text-muted-foreground">Premendo un tasto il display mostra cosa farebbe; l’azione parte solo quando lo rilasci. Girando la manopola mentre lo tieni premuto annulli.</p>
-              </div>
-              <Switch id="release-trigger" checked={s.settings.release_trigger} onCheckedChange={(on) => void updateSettings({ release_trigger: on })} />
-            </div>
                 <DisplaySettings settings={s.settings} />
               </div>
             </details>

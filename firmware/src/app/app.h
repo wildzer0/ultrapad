@@ -124,18 +124,7 @@ private:
     void push_event(const HostEvent& host_event);
     void go(Screen screen);
     /** What each row of the on-device settings screen shows (the rows actually present depend on the hardware). */
-    enum class SettingsItem : uint8_t {
-        Os,
-        Layout,
-        Off,
-        Rotation,
-        Messages,
-        HomeTimeout,
-        ReleaseTrigger,
-        Stats,
-        UpdateFirmware,
-        Info
-    };
+    enum class SettingsItem : uint8_t { Os, Layout, Off, Rotation, Messages, HomeTimeout, Stats, UpdateFirmware, Info };
     SettingsItem settings_item(uint8_t row) const;
     uint8_t      settings_row_count() const;
     void         settings_row_text(uint8_t row, char* out, size_t cap) const;
@@ -146,7 +135,7 @@ private:
     void         update_stats(uint32_t now_ms);
     void         fill_stats_page();
 
-    // "Trigger at release" (settings.release_trigger): a key press only arms its action and shows a preview;
+    // "Trigger at release" (profile field "trigger": "release"): a key press only arms its action and shows a preview;
     // the action runs when the key is released, unless the knob was turned meanwhile (cancel).
     void          arm_key(uint8_t key, KeySlot slot);
     void          arm_combo(uint8_t combo_index);

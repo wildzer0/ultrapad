@@ -138,7 +138,7 @@ A **combo** makes two keys act as one: press K2 and K3 **together** (within 50 m
 
 ### Run on release
 
-With **Run on release (Esegui al rilascio)** (Settings) every key shows what it is about to do while you hold it, and **does it when you let go**. Turn the knob while holding a key to **cancel** (the display shows *Cancelled*). Useful to explore or to avoid accidents. In this mode actions are short pulses, so a key held down does not stay pressed on the computer. Double and triple taps run as pulses without a preview.
+With **Run on release (Esegui al rilascio)** (a switch **per profile**, above the pad drawing in the web app; off by default) every key of that profile shows what it is about to do while you hold it, and **does it when you let go**. Turn the knob while holding a key to **cancel** (the display shows *Cancelled*). Useful to explore or to avoid accidents. In this mode actions are short pulses, so a key held down does not stay pressed on the computer. Double and triple taps run as pulses without a preview.
 
 ### The map of the keys (peek)
 
@@ -287,7 +287,6 @@ Open **Settings (Impostazioni)** from the pad menu in the top right.
 | **Time between taps** | Window for double and triple taps (default 200 ms). |
 | **Message duration** | How long the display keeps the name of the key you pressed, the key detail (hold the knob and press a key) and the line under the map: 0.5, 1, 2 (default), 3 or 5 seconds. Also on the pad: Menu → Settings → *Messages*. |
 | **Return to Home after** | Seconds of inactivity before other screens go back to Home (default 30, or never). |
-| **Run on release** | Keys act when released, with a preview and a way to cancel. |
 | **Invert knob direction** | Swaps clockwise and counter-clockwise. |
 | **Custom timers** | Your own countdowns for the Timer page (up to 6). |
 | **Screensaver**, **Timer colours** | See above. |
@@ -296,7 +295,7 @@ The settings are stored on the pad.
 
 ### Settings on the pad
 
-**Menu → Settings**: turn to move, click to edit a row, turn to change the value, click to confirm, long press to go back. The rows are: Operating system, Keyboard layout, **Off** (screensaver time), **Rotate**, **Auto home**, **Trigger** (*press* or *release*), **Statistics**, **Update FW** and the firmware information.
+**Menu → Settings**: turn to move, click to edit a row, turn to change the value, click to confirm, long press to go back. The rows are: Operating system, Keyboard layout, **Off** (screensaver time), **Rotate**, **Auto home**, **Statistics**, **Update FW** and the firmware information.
 
 **Statistics** has three pages (turn the knob): **Time** (this session, total power-on time, power-ups), **Usage** (key presses, busiest key, knob steps and clicks, profile changes) and **Keys** (a heat map of the nine keys). Numbers are saved every ten minutes or so.
 

@@ -47,13 +47,12 @@ struct Settings {
     uint32_t timer_rest = 0x2EB67D;
     uint32_t timer_done = 0xE5484D;
     // The user's own countdowns for the Timer page (seconds), up to kTimerPresetsMax
-    uint32_t timer_presets[kTimerPresetsMax] = {};
-    uint8_t  ntimer_presets                  = 0;
-    bool release_trigger = false;  ///< keys fire when released (a preview shows while held; turning the knob cancels)
-    char active[limits::kIdMax + 1]                      = {};
-    char order[limits::kMaxProfiles][limits::kIdMax + 1] = {};
-    uint8_t norder                                       = 0;
-    bool    dirty                                        = false;  ///< set when something changed and must be saved
+    uint32_t timer_presets[kTimerPresetsMax]                 = {};
+    uint8_t  ntimer_presets                                  = 0;
+    char     active[limits::kIdMax + 1]                      = {};
+    char     order[limits::kMaxProfiles][limits::kIdMax + 1] = {};
+    uint8_t  norder                                          = 0;
+    bool     dirty                                           = false;  ///< set when something changed and must be saved
 };
 
 /** Serialise to JSON. @return length written, or -1 if cap is too small. */

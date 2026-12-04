@@ -68,6 +68,7 @@ struct Profile {
     uint8_t        icon                       = 0;         ///< index into kIconNames, or kIconCustom
     char           icon_id[kIconIdMax + 1]    = {};        ///< the user icon when icon == kIconCustom
     uint32_t       color                      = 0x4C8DFF;  ///< 0xRRGGBB
+    bool           trigger_release = false;  ///< "trigger": "release": keys fire when released, with a preview
     KeyBinding     keys[cfg::kKeyCount];
     EncoderBinding encoder;
     Combo          combos[limits::kMaxCombos];
