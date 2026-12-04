@@ -224,6 +224,22 @@ describe('web app', () => {
     expect(getState().draft?.keys[0].tap2).toEqual({ type: 'keys', keys: 'PRIMARY+V' });
   });
 
+  it('swaps the configuration of two keys from the editor menu, and the combos follow', async () => {
+    const user = await openDemo();
+    const before = getState().draft!;
+    const first = before.keys[0], fifth = before.keys[4];
+    await user.click(screen.getByRole('button', { name: /aggiungi/i })); // a combo K1+K2 (opens it)
+    await user.click(screen.getByRole('button', { name: /torna al tasto 1/i }));
+    expect(getState().draft?.combos?.[0].keys).toEqual([1, 2]);
+    await user.click(screen.getByRole('button', { name: /scambia con/i }));
+    await user.click(await screen.findByRole('menuitem', { name: /^K5/ }));
+    const after = getState().draft!;
+    expect(after.keys[4]).toEqual(first); // K5 now has what K1 had
+    expect(after.keys[0]).toEqual(fifth);
+    expect(after.combos?.[0].keys).toEqual([2, 5]); // the combo K1+K2 followed its key
+    expect(getState().selection).toEqual({ kind: 'key', index: 4 }); // the selection follows the content
+  });
+
   it('adds a combo of two keys, opens it and removes it', async () => {
     const user = await openDemo();
     await user.click(screen.getByRole('button', { name: /aggiungi/i }));

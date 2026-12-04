@@ -328,6 +328,28 @@ export function edit(fn: (p: Profile) => void): void {
   set({ draft: p });
 }
 
+/**
+ * Swap the whole configuration of two keys (name, icon, colour, every action and its name). The combos that use
+ * them follow the keys (K2+K3 becomes K5+K3 when K2 and K5 are swapped), and a selected key stays with its content.
+ */
+export function swapKeys(first: number, second: number): void {
+  const d = state.draft;
+  if (!d || first === second || first < 0 || second < 0 || first >= d.keys.length || second >= d.keys.length) return;
+  const a = first + 1, b = second + 1; // key numbers in combos are 1..9
+  const move = (n: number) => (n === a ? b : n === b ? a : n);
+  edit((p) => {
+    [p.keys[first], p.keys[second]] = [p.keys[second], p.keys[first]];
+    p.combos?.forEach((c) => {
+      const [x, y] = [move(c.keys[0]), move(c.keys[1])];
+      c.keys = x < y ? [x, y] : [y, x];
+    });
+  });
+  const sel = state.selection;
+  if (sel.kind === 'key' && (sel.index === first || sel.index === second)) {
+    set({ selection: { kind: 'key', index: sel.index === first ? second : first } });
+  }
+}
+
 export function select(selection: Selection, slot?: Slot): void {
   set({ selection, slot: slot ?? (selection.kind === 'enc' ? 'cw' : 'tap'), pickTick: state.pickTick + 1 });
 }

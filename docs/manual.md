@@ -108,6 +108,8 @@ The pad comes with five profiles (Eclipse debug, Editing, Media, VS Code debug, 
 
 ## Key behaviours
 
+**Swapping keys.** To move a configuration to another key (name, icon, colour, every action and its name), **drag a key onto another** on the pad drawing, or select it and use **Scambia con…** (*Swap with…*) at the top of the editor. The two keys exchange everything, and combos that use them follow. Press *Salva sul pad* to keep it.
+
 Select a key in the web app and use the tabs at the top of the editor: **Tap** and **Hold**. The less common ones, **Double**, **Triple** and **With knob** (the Fn layer), are *advanced*: they appear when you click *Altre azioni: doppio e triplo tocco, con manopola…*, or as soon as one of them is set. Each tab holds one [action](#actions). Under each of **Hold**, **Double**, **Triple** and **With knob** you can give the action its own **name** (up to 10 characters, optional, e.g. *Rect* instead of *R*): the pad shows it in the key detail (hold the knob and press the key), on the Test screen and in the line under the map. On an empty tab you also get **quick picks** (Copy, Paste, Undo, Save, Play/Pause, Volume...): one click sets the action; for anything else use the type picker below.
 
 ### Tap

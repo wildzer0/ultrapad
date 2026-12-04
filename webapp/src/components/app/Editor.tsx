@@ -13,8 +13,9 @@ import { summary } from '@/lib/actionMeta';
 import { QUICK_GROUPS } from '@/lib/quickPicks';
 import { hasAction } from '@/model/profile';
 import type { Action } from '@/model/types';
-import { currentAction, edit, removeCombo, select, setCurrentAction, setSlot, useStore, type Slot } from '@/store';
-import { Trash2 } from 'lucide-react';
+import { currentAction, edit, removeCombo, select, setCurrentAction, setSlot, swapKeys, useStore, type Slot } from '@/store';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { ArrowLeftRight, Trash2 } from 'lucide-react';
 
 const KEY_SLOTS: { slot: Slot; label: string; hint: string }[] = [
   { slot: 'tap', label: 'Tocco', hint: 'Cosa succede quando premi il tasto.' },
@@ -55,7 +56,23 @@ export function Editor({ className }: { className?: string }) {
   return (
     <div className={cn('flex flex-col gap-5', className)}>
       <div>
-        <h2 className="text-base font-semibold">{isKey ? `Tasto ${index + 1}` : 'Manopola'}</h2>
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-base font-semibold">{isKey ? `Tasto ${index + 1}` : 'Manopola'}</h2>
+          {isKey && (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" size="sm"><ArrowLeftRight />Scambia con…</Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                {d.keys.map((k, i) => i === index ? null : (
+                  <DropdownMenuItem key={i} onSelect={() => swapKeys(index, i)}>
+                    K{i + 1}{k.label ? ` · ${k.label}` : ''}
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
+        </div>
         <p className="text-xs text-muted-foreground">{isKey ? 'Scegli cosa fa questo tasto.' : 'Ruota e premi per le azioni del profilo. Tienila premuta per vedere la mappa dei tasti; premi e ruota per cambiare profilo o aprire il menu.'}</p>
       </div>
 
