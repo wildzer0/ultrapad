@@ -43,24 +43,26 @@ Every key has up to five behaviours, all set in the web app (see [Key behaviours
 |---|---|
 | **Turn** | The profile's *clockwise* or *counter-clockwise* action, one step at a time (volume, scroll, zoom, undo...). |
 | **Click** (quick press and release) | The profile's *Click* action, if you set one. |
-| **Press and turn** | Opens the **profile selector**: keep the knob down, turn to choose, release to activate. |
-| **Long press** (0.6 s, without turning) | Opens the **menu** on the display. |
+| **Hold** (about 0.25 s, without turning) | Shows the **map of the keys** (the *peek*) with the profile name, for as long as you hold. Press a key meanwhile to run its **Fn** action. Letting go does nothing. |
+| **Press and turn** | Opens the **selector**: keep the knob down and turn through the profiles and, last, the **gear (Menu)**. Release to activate the profile or to open the menu. |
 | **Hold the knob and press a key** | That key's **Fn** action (second layer). |
 
 Turning the knob while a menu is open moves through the menu instead; see [Using the display](#using-the-display).
 
 ## Using the display
 
-The display normally shows the **Home** screen: the active profile's icon and name, a ring in the profile colour, and a green dot when the web app is connected. When you press a key, its label appears briefly.
+The display normally shows the **Home** screen: the active profile's icon and name, what the knob does, a ring in the profile colour, and **one dot per profile** (the active one is bigger and in the profile colour, so you always know which one you are on, even when two profiles share a colour). A green dot at the top means the web app is connected. When you press a key, its label appears for a second.
+
+**Hold the knob** and the Home turns into the **map of the keys** (see [The map of the keys](#the-map-of-the-keys-peek)); let go and you are back.
 
 ### Menu
 
-**Long press** the knob to open the menu. Turn to choose, click to enter, long press to go back or leave. The menu opens on *Profiles*.
+**Press and turn** the knob until the **gear** (the last position of the ring), then release. Turn to choose, click to enter, long press to go back or leave. The menu opens on *Profiles*.
 
 | Item | What it does |
 |---|---|
 | **Profiles** | The list of profiles as a ring of icons. **Turn** to scroll, **click** to activate (and return to Home), **long press** to go back without changing. |
-| **Map** | The nine keys as drawn on the pad, with their names, icons and colours. **Long press and keep holding the knob** to see the **Fn layer** (orange cells). A quick click goes back to the menu. |
+| **Map** | The same map as the peek, as a read-only cheat sheet (pressing keys does nothing). **Long press and keep holding the knob** to see the **Fn layer** (orange cells). A quick click goes back to the menu. |
 | **Test** | Press a key or turn the knob to see what it *would* do, **without sending anything** to the computer. Long press to leave. |
 | **Timer** | Countdown and Pomodoro. See [Timer and Pomodoro](#timer-and-pomodoro). |
 | **Settings** | The most useful settings, on the pad itself. See [Settings on the pad](#settings-on-the-pad). |
@@ -68,11 +70,12 @@ The display normally shows the **Home** screen: the active profile's icon and na
 
 ### Choosing a profile
 
-There are three ways:
+There are two ways, and the first is the one to learn:
 
-- **Menu → Profiles** (turn, click). The easiest.
-- **Press and turn the knob** from Home, release to confirm.
-- A key with the **Profile** action (*next*, *previous* or a specific profile), for example on the Fn layer.
+- **Press and turn the knob** from Home, release to confirm. It works the same on every screen layout.
+- **Menu → Profiles** (turn, click).
+
+A key with the **Profile** action (*next*, *previous* or a specific profile) is still possible, but the default profiles no longer use one: the knob does it.
 
 From the last profile you go back to the first, and the other way round.
 
@@ -128,7 +131,7 @@ Press the key two or three times quickly (within **0.2 s** of each other) to run
 
 ### With knob (Fn)
 
-**Hold the knob and press the key.** While the knob stays down you can press any number of keys, each runs its **Fn** action. It is a free second layer: nine more actions without more keys. On the display, **Menu → Map** with a held long press shows the Fn layer. Holding the knob and pressing a key cancels the knob's own click and long press, so the menu does not open by mistake.
+**Hold the knob and press the key.** While the knob stays down you can press any number of keys, each runs its **Fn** action. It is a free second layer: nine more actions without more keys. On the display, **holding the knob** shows the map of the keys. Holding the knob and pressing a key cancels the knob's own click.
 
 ### Combos
 
@@ -140,18 +143,15 @@ A **combo** makes two keys act as one: press K2 and K3 **together** (within 50 m
 
 With **Run on release (Esegui al rilascio)** (Settings) every key shows what it is about to do while you hold it, and **does it when you let go**. Turn the knob while holding a key to **cancel** (the display shows *Cancelled*). Useful to explore or to avoid accidents. In this mode actions are short pulses, so a key held down does not stay pressed on the computer. Double and triple taps run as pulses without a preview.
 
-### The map as your Home screen
+### The map of the keys (peek)
 
-Choose **Map** as the Home screen (on the pad: Menu → Settings → *Home*, or in the web app) and the pad rests on the nine keys instead of the profile's icon. Everything works as on any Home screen, and the map also shows what you are doing:
+**Hold the knob** (without turning it) and the Home gives way to the nine keys as drawn on the pad, with the **profile name** above them. It is there only while you hold, so Home stays clean and you still see what each key does when you need it. The map also shows what you are doing:
 
-- A key **lights up** (profile colour) while it is held, and for a moment after you let go, so even a quick tap is seen. The usual name of the action also appears for a moment.
-- **Hold the knob** (without turning it) and the map turns **orange**: that is the **Fn layer**, with each key's Fn action. It stays for as long as you keep the knob down, so you can read it; press a key to run its Fn action. On this Home screen a long press does **not** open the menu (that is what lets you look at the Fn layer in peace): to open the **menu**, **press the knob and turn it**. The profile selector is then at **Menu → Profiles**.
-- With **Run on release** a held key shows a **border** (it is armed) and the line under the map says what it will do (*F10*, cut with "..." if it is too long). Turn the knob to **cancel**: the key turns **red** and the line says *not sent*. When you let go of an armed key it runs and lights up for a moment.
+- A key **lights up** (profile colour) while it is held, and for a moment after you let go, so even a quick tap is seen.
+- With the knob held, **press a key to run its Fn action**; the map turns **orange** to show the Fn layer.
+- With **Run on release** a held key shows a **border** (it is armed) and the line under the map says what it will do (*F10*, cut with "..." if it is too long). Turn the knob to **cancel**: the key turns **red** and the line says *not sent*.
 - Small marks in the corner of a key tell you it has **other actions**: **H** a Hold action, **2** a double tap, **3** a triple tap, **+** a combo with another key (they also show on **Menu → Map**).
-- The line under the map names the **gesture** and what it runs: *x2 F10*, *hold Pause*, *x3 …*, *combo …* (a plain tap has no prefix). It stays for a moment after the action has run; with **Run on release** it follows the key while you hold it (first the tap, then the hold).
-- When nothing is happening, the line under the map says what the knob does (*knob: Volume*). While a timer runs, the time takes its place, and the timer arc runs around the border as usual.
-
-**Menu → Map** is unchanged: a read-only cheat sheet, where pressing keys does nothing.
+- The line under the map names the **gesture** and what it runs (*x2 F10*, *hold Pause*, *combo …*) and, when nothing is happening, what the knob does (*knob: Volume*).
 
 ### The knob's actions
 
@@ -282,10 +282,9 @@ Open **Settings (Impostazioni)** from the pad menu in the top right.
 |---|---|
 | **Operating system** | Windows, Mac or Linux: what **PRIMARY** means (Ctrl or Cmd). |
 | **Keyboard layout** | US, Italian Windows or Italian Mac: used when typing **Text**. |
-| **Home screen** | *Icon and name*, *Name only*, *Large icon* or *Map*: the nine keys as on the desk, used directly (see below). |
 | **Display rotation** | 0° or 180°, if you mounted the display upside down. |
 | **Display off after** | When the screensaver starts: never, 1, 2, 5, 10 or 30 minutes. |
-| **Knob long press** | How long to hold the knob to open the menu (default 600 ms). |
+| **Knob long press** | How long to hold the knob to go *back* in menus (default 600 ms). The map on Home appears after about 0.25 s. |
 | **Key long press** | How long a key is held before its *Hold* action (default 400 ms). |
 | **Combo time** | Window for two keys to count as a combo (default 50 ms). |
 | **Time between taps** | Window for double and triple taps (default 200 ms). |
@@ -299,7 +298,7 @@ The settings are stored on the pad.
 
 ### Settings on the pad
 
-**Menu → Settings**: turn to move, click to edit a row, turn to change the value, click to confirm, long press to go back. The rows are: Operating system, Keyboard layout, **Off** (screensaver time), **Rotate**, **Home** style, **Auto home**, **Trigger** (*press* or *release*), **Statistics**, **Update FW** and the firmware information.
+**Menu → Settings**: turn to move, click to edit a row, turn to change the value, click to confirm, long press to go back. The rows are: Operating system, Keyboard layout, **Off** (screensaver time), **Rotate**, **Auto home**, **Trigger** (*press* or *release*), **Statistics**, **Update FW** and the firmware information.
 
 **Statistics** has three pages (turn the knob): **Time** (this session, total power-on time, power-ups), **Usage** (key presses, busiest key, knob steps and clicks, profile changes) and **Keys** (a heat map of the nine keys). Numbers are saved every ten minutes or so.
 

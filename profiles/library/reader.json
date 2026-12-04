@@ -2,7 +2,7 @@
   "id": "reader",
   "name": "Reader",
   "icon": "edit",
-  "color": "#4ECDC4",
+  "color": "#9AA5B1",
   "keys": [
     {
       "label": "Page up",
@@ -61,11 +61,7 @@
       }
     },
     {
-      "label": "Profile",
-      "fn": {
-        "type": "profile",
-        "target": "next"
-      }
+      "label": "-"
     }
   ],
   "encoder": {

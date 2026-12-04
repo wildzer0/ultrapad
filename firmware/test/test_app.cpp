@@ -35,9 +35,12 @@ struct Sim {
     uint32_t         now_ms = 1000;
 
     explicit Sim(const char* active = "vscode-debug", const char* settings_extra = "",
-                 const char* profile_json = nullptr)
+                 const char* profile_json = nullptr, bool second_profile = false)
         : app(storage, sink, &icon_store) {
         if (profile_json) storage.files[std::string("/profiles/") + active + ".json"] = profile_json;
+        if (second_profile)  // a second profile next to the given one (the default ones are only seeded into an empty store)
+            storage.files["/profiles/zz-second.json"] =
+                R"({"id":"zz-second","name":"Second","keys":[{"label":"a"},{"label":"b"},{"label":"c"},{"label":"d"},{"label":"e"},{"label":"f"},{"label":"g"},{"label":"h"},{"label":"i"}]})";
         storage.files["/settings.json"] = std::string(R"({"active":")") + active + "\"" + settings_extra + "}";
         app.init(now_ms);
     }
@@ -134,8 +137,14 @@ static void encoder_rotation_and_click_send_pulses() {
     CHECK_EQ(sim.sink.presses(), 2u);  // F11
 }
 
+// A profile whose K9 has an Fn action "next profile" (the default profiles have no Fn actions since the selector).
+static const char* kFnProfile = R"({"id":"vscode-debug","name":"FnProf","keys":[
+  {"label":"a"},{"label":"b"},{"label":"c"},{"label":"d"},{"label":"e"},{"label":"f"},{"label":"g"},{"label":"h"},
+  {"label":"Nine","fn":{"type":"profile","target":"next"}}]})";
+
 static void fn_layer_switches_profile() {
-    Sim sim;
+    Sim       sim("vscode-debug", "", kFnProfile, true);
+    const int start = sim.app.active_index();
     sim.app.on_encoder_button(true, sim.now_ms);
     sim.adv(20);
     sim.app.on_key(8, true, sim.now_ms);  // K9 fn = next profile
@@ -143,9 +152,9 @@ static void fn_layer_switches_profile() {
     sim.app.on_key(8, false, sim.now_ms);
     sim.app.on_encoder_button(false, sim.now_ms);
     sim.adv(50);
-    CHECK(std::strcmp(sim.app.active_profile().id, "windows") == 0);  // after vscode-debug in id order
+    CHECK(sim.app.active_index() != start);  // moved on to the next profile
     CHECK_EQ(sim.sink.presses(), 0u);
-    CHECK(std::strcmp(sim.app.settings().active, "windows") == 0);
+    CHECK(std::strcmp(sim.app.settings().active, sim.app.active_profile().id) == 0);
 }
 
 static void selector_changes_profile_on_release() {
@@ -248,7 +257,6 @@ static void map_screen_and_fn_layer() {
     sim.adv(700);
     g_s = sim.snap();
     CHECK(g_s.map_fn_layer);
-    CHECK(std::strcmp(g_s.map_fn_labels[8], "Next prof") == 0);
     sim.app.on_encoder_button(false, sim.now_ms);  // released: back to the normal layer, still on the map
     sim.adv(10);
     CHECK(sim.snap().screen == Screen::Map);
@@ -593,7 +601,6 @@ static void map_as_home_shows_the_fn_layer_while_the_knob_is_held() {
     sim.adv(200);
     g_s = sim.snap();
     CHECK(g_s.map_fn_layer);
-    CHECK(std::strcmp(g_s.map_fn_labels[8], "Next prof") == 0);
     sim.app.on_encoder_button(false, sim.now_ms);
     sim.adv(10);
     CHECK(!sim.snap().map_fn_layer);

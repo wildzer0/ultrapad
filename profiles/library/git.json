@@ -2,7 +2,7 @@
   "id": "git",
   "name": "Git",
   "icon": "code",
-  "color": "#F1502F",
+  "color": "#FF8A00",
   "keys": [
     {
       "label": "status",
@@ -61,11 +61,7 @@
       }
     },
     {
-      "label": "Profile",
-      "fn": {
-        "type": "profile",
-        "target": "next"
-      }
+      "label": "-"
     }
   ],
   "encoder": {

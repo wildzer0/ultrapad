@@ -61,11 +61,7 @@
       }
     },
     {
-      "label": "Profile",
-      "fn": {
-        "type": "profile",
-        "target": "next"
-      }
+      "label": "-"
     }
   ],
   "encoder": {

@@ -6,9 +6,9 @@
 |---|---|
 | Turn | Clockwise / counter-clockwise action |
 | Click | Click action |
-| Press + turn | Profile selector (release to confirm) |
-| Long press (0.6 s) | Menu |
-| Hold + key | Fn layer of that key |
+| Hold (0.25 s) | Map of the keys while held |
+| Press + turn | Selector: profiles, last the gear = menu (release to confirm) |
+| Hold + key | Fn action of that key |
 
 ## Keys
 
@@ -26,13 +26,13 @@
 | Item | Use |
 |---|---|
 | Profiles | Turn, click to activate |
-| Map | Keys; hold the knob: Fn layer |
+| Map | Read-only map; hold the knob: Fn layer |
 | Test | See what a key does, sends nothing |
 | Timer | Pomodoro or countdown |
 | Settings | OS, layout, off time, Auto home, Trigger, Statistics, Update FW |
 | Exit | Back to Home |
 
-Inside menus: **turn** = move, **click** = enter, **long press** = back.
+Open it with **press + turn** to the gear. Inside menus: **turn** = move, **click** = enter, **long press** = back.
 
 ## Actions
 

@@ -61,11 +61,7 @@
       }
     },
     {
-      "label": "Profile",
-      "tap": {
-        "type": "profile",
-        "target": "next"
-      }
+      "label": "-"
     }
   ],
   "encoder": {

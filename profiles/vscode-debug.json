@@ -69,10 +69,6 @@
       "tap": {
         "type": "keys",
         "keys": "CTRL+GRAVE"
-      },
-      "fn": {
-        "type": "profile",
-        "target": "next"
       }
     }
   ],

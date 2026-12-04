@@ -2,7 +2,7 @@
   "id": "terminal",
   "name": "Terminal",
   "icon": "terminal",
-  "color": "#3DDC84",
+  "color": "#8BE04E",
   "keys": [
     {
       "label": "Ctrl+C",
@@ -61,11 +61,7 @@
       }
     },
     {
-      "label": "Profile",
-      "fn": {
-        "type": "profile",
-        "target": "next"
-      }
+      "label": "-"
     }
   ],
   "encoder": {

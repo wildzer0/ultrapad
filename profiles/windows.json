@@ -65,10 +65,6 @@
       "tap": {
         "type": "keys",
         "keys": "GUI+UP"
-      },
-      "fn": {
-        "type": "profile",
-        "target": "next"
       }
     }
   ],

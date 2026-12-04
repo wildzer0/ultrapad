@@ -62,9 +62,9 @@
     },
     {
       "label": "Skip BPs",
-      "fn": {
-        "type": "profile",
-        "target": "next"
+      "tap": {
+        "type": "keys",
+        "keys": "PRIMARY+ALT+B"
       }
     }
   ],

@@ -61,10 +61,10 @@
       }
     },
     {
-      "label": "Profile",
+      "label": "Sel all",
       "tap": {
-        "type": "profile",
-        "target": "next"
+        "type": "keys",
+        "keys": "PRIMARY+A"
       }
     }
   ],

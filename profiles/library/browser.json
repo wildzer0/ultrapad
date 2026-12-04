@@ -2,7 +2,7 @@
   "id": "browser",
   "name": "Browser",
   "icon": "window",
-  "color": "#F5A623",
+  "color": "#C6D43A",
   "keys": [
     {
       "label": "New tab",
@@ -61,11 +61,7 @@
       }
     },
     {
-      "label": "Profile",
-      "fn": {
-        "type": "profile",
-        "target": "next"
-      }
+      "label": "-"
     }
   ],
   "encoder": {
