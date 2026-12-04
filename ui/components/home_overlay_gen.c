@@ -65,7 +65,7 @@ lv_obj_t * home_overlay_create(lv_obj_t * parent)
         lv_obj_set_name(home_test, "home_test");
         lv_label_set_text(home_test, "TEST");
         lv_obj_set_align(home_test, LV_ALIGN_CENTER);
-        lv_obj_set_y(home_test, -88);
+        lv_obj_set_y(home_test, -62);
         lv_obj_set_style_text_font(home_test, font_14, 0);
         lv_obj_set_style_text_color(home_test, lv_color_hex(0xF2A93B), 0);
 

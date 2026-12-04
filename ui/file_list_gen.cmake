@@ -17,9 +17,7 @@ list(
   ${CMAKE_CURRENT_LIST_DIR}/macropad_ui_gen.c
   ${CMAKE_CURRENT_LIST_DIR}/macropad_ui.c
   ${CMAKE_CURRENT_LIST_DIR}/screens/screen_home_gen.c
-  ${CMAKE_CURRENT_LIST_DIR}/screens/screen_home_icon_gen.c
   ${CMAKE_CURRENT_LIST_DIR}/screens/screen_home_map_gen.c
-  ${CMAKE_CURRENT_LIST_DIR}/screens/screen_home_name_gen.c
   ${CMAKE_CURRENT_LIST_DIR}/screens/screen_map_fn_gen.c
   ${CMAKE_CURRENT_LIST_DIR}/screens/screen_map_gen.c
   ${CMAKE_CURRENT_LIST_DIR}/screens/screen_menu_gen.c

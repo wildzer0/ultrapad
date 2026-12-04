@@ -58,6 +58,17 @@ lv_obj_t * screen_home_map_create(void)
         lv_obj_set_style_border_width(home_ring, 7, 0);
         lv_obj_set_style_border_color(home_ring, lv_color_hex(0x4C8DFF), 0);
 
+        lv_obj_t * peek_title = lv_label_create(lv_obj_0);
+        lv_obj_set_name(peek_title, "peek_title");
+        lv_label_set_text(peek_title, "VS Debug");
+        lv_obj_set_align(peek_title, LV_ALIGN_CENTER);
+        lv_obj_set_y(peek_title, -86);
+        lv_obj_set_width(peek_title, 150);
+        lv_label_set_long_mode(peek_title, LV_LABEL_LONG_MODE_CLIP);
+        lv_obj_set_style_text_font(peek_title, font_14, 0);
+        lv_obj_set_style_text_color(peek_title, lv_color_hex(0xFFFFFF), 0);
+        lv_obj_set_style_text_align(peek_title, LV_TEXT_ALIGN_CENTER, 0);
+
         lv_obj_t * map_key_0 = key_cell_create(lv_obj_0, "1", "Run", lv_color_hex(0x1C1C1C));
         lv_obj_set_name(map_key_0, "map_key_0");
         lv_obj_set_align(map_key_0, LV_ALIGN_CENTER);

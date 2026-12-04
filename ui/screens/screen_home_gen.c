@@ -58,6 +58,17 @@ lv_obj_t * screen_home_create(void)
         lv_obj_set_style_border_width(home_ring, 7, 0);
         lv_obj_set_style_border_color(home_ring, lv_color_hex(0x4C8DFF), 0);
 
+        lv_obj_t * home_dots = lv_obj_create(lv_obj_0);
+        lv_obj_set_name(home_dots, "home_dots");
+        lv_obj_set_width(home_dots, 140);
+        lv_obj_set_height(home_dots, 12);
+        lv_obj_set_align(home_dots, LV_ALIGN_CENTER);
+        lv_obj_set_y(home_dots, -82);
+        lv_obj_set_scrollable(home_dots, false);
+        lv_obj_set_style_bg_opa(home_dots, 0, 0);
+        lv_obj_set_style_border_width(home_dots, 0, 0);
+        lv_obj_set_style_pad_all(home_dots, 0, 0);
+
         lv_obj_t * icon_slot = lv_obj_create(lv_obj_0);
         lv_obj_set_name(icon_slot, "icon_slot");
         lv_obj_set_width(icon_slot, 40);

@@ -780,19 +780,11 @@ void App::apply_settings() {
 // Rows of the on-device settings screen, top to bottom. Brightness and Dim only exist when the display module has a
 // backlight pin (cfg::kLcdHasBacklightPin): without one they would do nothing.
 App::SettingsItem App::settings_item(uint8_t row) const {
-    static constexpr SettingsItem kAllItems[] = {SettingsItem::Os,
-                                                 SettingsItem::Layout,
-                                                 SettingsItem::Brightness,
-                                                 SettingsItem::Dim,
-                                                 SettingsItem::Off,
-                                                 SettingsItem::Rotation,
-                                                 SettingsItem::Home,
-                                                 SettingsItem::HomeTimeout,
-                                                 SettingsItem::ReleaseTrigger,
-                                                 SettingsItem::Stats,
-                                                 SettingsItem::UpdateFirmware,
-                                                 SettingsItem::Info};
-    uint8_t                       shown       = 0;
+    static constexpr SettingsItem kAllItems[] = {
+        SettingsItem::Os,    SettingsItem::Layout,         SettingsItem::Brightness,  SettingsItem::Dim,
+        SettingsItem::Off,   SettingsItem::Rotation,       SettingsItem::HomeTimeout, SettingsItem::ReleaseTrigger,
+        SettingsItem::Stats, SettingsItem::UpdateFirmware, SettingsItem::Info};
+    uint8_t shown = 0;
     for (const SettingsItem item : kAllItems) {
         if (!cfg::kLcdHasBacklightPin && (item == SettingsItem::Brightness || item == SettingsItem::Dim)) continue;
         if (shown++ == row) return item;
@@ -1102,8 +1094,10 @@ void App::refresh_snapshot() {
     snap_.connected   = connected_;
     snap_.remote_test = remote_test_;
     copy_str(snap_.name, sizeof(snap_.name), active_.name);
-    snap_.icon  = active_.icon;
-    snap_.color = active_.color;
+    snap_.profile_count = store_.count();
+    snap_.profile_index = static_cast<uint8_t>(active_index_);
+    snap_.icon          = active_.icon;
+    snap_.color         = active_.color;
     copy_str(snap_.icon_id, sizeof(snap_.icon_id), active_.icon_id);
     snap_.icon_gen = icons_ ? icons_->generation() : 0;
     // The screensaver icon: its own, or (when none is chosen) the active profile's.

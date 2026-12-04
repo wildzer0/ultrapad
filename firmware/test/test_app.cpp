@@ -576,6 +576,9 @@ static void press_and_turn_selects_a_profile_or_the_menu() {
 // The selector reached from Menu -> Profiles lists the profiles only: no way to loop back into the menu.
 static void the_menu_entry_is_only_in_the_press_and_turn_selector() {
     Sim sim;
+    // Home knows which profile is active and how many there are (the page dots).
+    CHECK(sim.snap().profile_count >= 5);
+    CHECK_EQ(sim.snap().profile_index, sim.app.active_index());
     sim.open_menu();
     sim.click();  // Profiles
     CHECK(sim.snap().screen == Screen::Selector);

@@ -38,6 +38,8 @@ struct UiSnapshot {
     uint8_t  home_style  = 0;
 
     // Active profile
+    uint8_t  profile_count                    = 0;  ///< how many profiles there are (page dots on Home)
+    uint8_t  profile_index                    = 0;  ///< which one is active
     char     name[limits::kNameMax + 1]       = {};
     uint8_t  icon                             = 0;
     char     icon_id[kIconIdMax + 1]          = {};  ///< the user icon when icon == kIconCustom

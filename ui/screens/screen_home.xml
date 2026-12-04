@@ -2,12 +2,16 @@
        home_ring   border colour = profile colour (dark grey while a timer runs)
        icon_slot   the profile icon, drawn by the firmware at the size of this box
        home_name   profile name: biggest of 28/20/14/12 that fits width x height, wraps if needed
-       home_enc_label  what the knob does (hidden when empty)
+       home_enc_label  what the knob does (hidden when empty or while the toast is shown)
+       home_dots       page dots: which profile of how many
      home_overlay = dot, TEST, timer, toast (keep it last). -->
 <screen>
     <view style_bg_color="0x000000" style_bg_opa="255" scrollable="false" style_pad_all="0">
         <lv_obj name="home_ring" width="240" height="240" align="center" scrollable="false" style_bg_opa="0"
                 style_radius="32767" style_pad_all="0" style_border_width="7" style_border_color="0x4C8DFF"/>
+        <!-- home_dots: one dot per profile (the firmware draws them, the active one bigger and in the profile colour) -->
+        <lv_obj name="home_dots" width="140" height="12" align="center" y="-82" scrollable="false"
+                style_bg_opa="0" style_border_width="0" style_pad_all="0"/>
         <lv_obj name="icon_slot" width="40" height="40" align="center" y="-28" scrollable="false"
                 style_bg_opa="0" style_border_width="0" style_pad_all="0"/>
         <lv_label name="home_name" text="Debug" align="center" y="24" width="170" height="50" long_mode="clip"

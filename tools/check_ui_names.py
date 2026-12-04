@@ -27,10 +27,10 @@ REQUIRED = {
     "screen_stats": ["stats_ring", "stats_title", "row_label", "row_value"] + INDEXED("stats_row_", 5) + INDEXED("stats_dot_", 3),
     "screen_stats_keys": ["stats_ring", "stats_title", "heat_label"] + INDEXED("heat_cell_", 9) + INDEXED("stats_dot_", 3),
     "screen_timer": ["timer_caption", "timer_time", "timer_hint1", "timer_hint2", "timer_arc_indicator"],
-    "screen_home": HOME_NAMES + ["icon_slot", "home_name", "home_enc_label"],
-    "screen_home_name": HOME_NAMES + ["home_name"],
-    "screen_home_icon": HOME_NAMES + ["icon_slot"],
-    "screen_home_map": HOME_NAMES + ["map_knob_label"] + INDEXED("map_key_", 9) + CELL_NAMES,
+    "screen_home": HOME_NAMES + ["icon_slot", "home_name", "home_enc_label", "home_dots"],
+    # The peek (the map shown over Home while the knob is held). screen_home_name / screen_home_icon are no longer
+    # used by the firmware (one Home only): delete them in the editor.
+    "screen_home_map": HOME_NAMES + ["peek_title", "map_knob_label"] + INDEXED("map_key_", 9) + CELL_NAMES,
     "screen_release_preview": ["preview_ring", "preview_title", "preview_action"],
     "screen_release_cancelled": ["preview_title"],
     "screen_test": ["test_line1", "test_line2"],

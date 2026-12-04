@@ -7,18 +7,17 @@
  */
 #include "ui/screens.h"
 
+#include <algorithm>
 #include <cstdio>
 #include <cstring>
 
 #include "lvgl.h"
 #include "macropad_ui.h"
 #include "screens/screen_home_gen.h"
-#include "screens/screen_home_icon_gen.h"
 #include "screens/screen_home_map_gen.h"
 #include "screens/screen_map_fn_gen.h"
 #include "screens/screen_map_gen.h"
 #include "screens/screen_menu_gen.h"
-#include "screens/screen_home_name_gen.h"
 #include "screens/screen_release_cancelled_gen.h"
 #include "screens/screen_release_preview_gen.h"
 #include "screens/screen_selector_gen.h"
@@ -44,7 +43,7 @@ constexpr uint32_t kColorCell = 0x1C1C1C;
 constexpr uint32_t kColorOk   = 0x2EB67D;
 constexpr uint32_t kColorWarn = 0xF2A93B;
 constexpr uint32_t kColorBad  = 0xE5484D;
-constexpr uint32_t kToastMs   = 700;
+constexpr uint32_t kToastMs   = 1000;
 
 const lv_font_t* font_medium() {
     return &lv_font_montserrat_20;
@@ -362,19 +361,38 @@ void fill_map_knob_label(lv_obj_t* screen, const UiSnapshot& snapshot, bool allo
     lv_obj_set_hidden(label, text[0] == '\0');
 }
 
-// Home: the profile (ring, icon, name, knob label) and, over it, what is going on: connection, test mode, timer, toast.
+// One dot per profile in the `home_dots` box: the active one bigger and in the profile colour. Tells at a glance
+// which profile is active and how many there are, even when two profiles share a colour.
+void fill_profile_dots(lv_obj_t* screen, const UiSnapshot& snapshot) {
+    lv_obj_t* box = named(screen, "home_dots");
+    if (!box || snapshot.profile_count < 2) return;  // a single profile needs no pager
+    lv_obj_update_layout(box);
+    const int count   = snapshot.profile_count;
+    const int spacing = count > 1 ? std::min(14, (lv_obj_get_width(box) - 12) / (count - 1)) : 0;
+    for (int dot_index = 0; dot_index < count; ++dot_index) {
+        const bool active = dot_index == snapshot.profile_index;
+        const int  size   = active ? 10 : 6;
+        lv_obj_t*  dot    = lv_obj_create(box);
+        lv_obj_remove_style_all(dot);
+        lv_obj_set_size(dot, size, size);
+        lv_obj_set_style_radius(dot, LV_RADIUS_CIRCLE, 0);
+        lv_obj_set_style_bg_opa(dot, LV_OPA_COVER, 0);
+        lv_obj_set_style_bg_color(dot, C(active ? snapshot.color : 0x4A4A4A), 0);
+        lv_obj_align(dot, LV_ALIGN_CENTER, (dot_index * 2 - (count - 1)) * spacing / 2, 0);
+    }
+}
+
+// Home: the profile (ring, icon, name, knob label, page dots) and, over it, what is going on: connection, test mode,
+// timer, toast. While the knob is held the map of the keys (the peek) takes its place.
 lv_obj_t* create_home_screen(const UiSnapshot& snapshot, bool toast) {
-    // The map is also the peek on every style: it replaces Home while the knob is held (see App::map_home()).
-    const bool map_style = snapshot.home_style == 3 || snapshot.map_fn_layer;
-    // The map shows a held key (what it will do, or "not sent") on itself; the other styles cover the screen with it.
+    const bool map_style = snapshot.map_fn_layer;  // the peek (see App::map_home())
+    // A held key (trigger at release) covers the screen with what it will do.
     if (snapshot.preview && !map_style) return create_preview_screen(snapshot);
-    lv_obj_t*      screen   = snapshot.home_style == 1   ? screen_home_name_create()
-                              : snapshot.home_style == 2 ? screen_home_icon_create()
-                              : map_style                ? screen_home_map_create()
-                                                         : screen_home_create();
-    const bool     timer    = snapshot.timer_state != 0;
-    const uint32_t ring_rgb = map_style && snapshot.map_fn_layer ? kColorWarn : timer ? kColorCell : snapshot.color;
-    set_border(screen, "home_ring", ring_rgb);  // the timer arc draws over it
+    lv_obj_t*      screen = map_style ? screen_home_map_create() : screen_home_create();
+    const bool     timer  = snapshot.timer_state != 0;
+    const uint32_t ring_rgb =
+        map_style ? kColorWarn : snapshot.color;  // always the profile: the timer arc goes over it
+    set_border(screen, "home_ring", ring_rgb);
     set_hidden(screen, "home_dot", !snapshot.connected);
     set_hidden(screen, "home_test", !snapshot.remote_test);
 
@@ -390,18 +408,21 @@ lv_obj_t* create_home_screen(const UiSnapshot& snapshot, bool toast) {
     const lv_font_t* const name_fonts[] = {font_28, font_20, font_14, font_12};
     fit_named(screen, "home_name", snapshot.name, name_fonts, 4);
     if (lv_obj_t* slot = named(screen, "icon_slot")) fill_slot(slot, snapshot.icon, snapshot.icon_id, snapshot.color);
+    const bool show_toast = toast && snapshot.toast[0];
     if (lv_obj_t* label = named(screen, "home_enc_label")) {
         lv_label_set_text(label, snapshot.enc_label);
-        lv_obj_set_hidden(label, snapshot.enc_label[0] == '\0');
+        lv_obj_set_hidden(label, snapshot.enc_label[0] == '\0' || show_toast);  // the toast takes its place
     }
+    fill_profile_dots(screen, snapshot);
 
     if (map_style) {
+        const lv_font_t* const title_fonts[] = {font_14, font_12};
+        fit_named(screen, "peek_title", snapshot.name, title_fonts, 2, false);
         fill_map_cells(screen, snapshot);
         fill_map_knob_label(screen, snapshot, true);
         if (timer) set_hidden(screen, "map_knob_label", true);  // the time takes its place
     }
 
-    const bool show_toast = toast && snapshot.toast[0];
     set_hidden(screen, "home_toast", !show_toast);
     if (show_toast) {
         set_bg(screen, "home_toast", snapshot.color);
