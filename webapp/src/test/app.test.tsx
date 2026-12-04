@@ -15,7 +15,7 @@ vi.mock('@number-flow/react', () => ({ default: ({ value }: { value: number }) =
 import { App } from '@/App';
 import { buildBundle } from '@/model/exchange';
 import { newProfile } from '@/model/profile';
-import { disconnect, getState, importFile, setDialog } from '@/store';
+import { disconnect, getState, importFile, openExternal, setDialog } from '@/store';
 
 beforeAll(() => {
   window.matchMedia = ((q: string) => ({
@@ -184,6 +184,19 @@ describe('web app', () => {
     await user.click(screen.getByRole('button', { name: /^copia$/i }));
     await user.type(screen.getByLabelText(/nome di questa azione/i), 'Duplica');
     expect(getState().draft?.keys[0].hold_label).toBe('Duplica');
+  });
+
+  it('opening a profile whose id is already on the pad updates it instead of making a copy', async () => {
+    await openDemo();
+    const idsBefore = getState().metas.map((m) => m.id);
+    const existing = newProfile(idsBefore[0], 'Aggiornato');
+    openExternal(existing);
+    expect(getState().draft?.id).toBe(idsBefore[0]); // same id: saving replaces it
+    expect(getState().draftOnPad).toBe(true);
+    const fresh = newProfile('mai-visto', 'Nuovo');
+    openExternal(fresh);
+    expect(getState().draft?.id).toBe('mai-visto');
+    expect(getState().draftOnPad).toBe(false);
   });
 
   it('adds a combo of two keys, opens it and removes it', async () => {

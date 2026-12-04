@@ -391,14 +391,19 @@ export function duplicateDraft(): void {
   setDraft(p, false, false);
 }
 
-/** Open a profile that is not on the pad (file or library); it is saved with saveDraft(). */
+/**
+ * Open a profile that is not (yet) on the pad (file or library); it is saved with saveDraft().
+ * When the pad already has a profile with the same id, this is an UPDATE of it: the new version opens as unsaved
+ * changes of that profile, and "Salva sul pad" replaces it (no second copy to delete). To keep both, use "Duplica".
+ */
 export function openExternal(p: Profile): void {
   const copy = cloneProfile(p);
-  if (state.metas.some((m) => m.id === copy.id) && !state.draftOnPad) {
-    copy.id = uniqueId(copy.id, state.metas.map((m) => m.id));
-  }
-  setDraft(copy, false, false);
+  const exists = state.metas.some((m) => m.id === copy.id);
+  setDraft(copy, exists, false);
   set({ selection: { kind: 'key', index: 0 }, slot: 'tap' });
+  if (exists) {
+    toast('info', `“${copy.name}” è già sul pad: premi “Salva sul pad” per aggiornarlo, oppure “Duplica” per tenerne due`);
+  }
 }
 
 export async function saveDraft(): Promise<boolean> {
