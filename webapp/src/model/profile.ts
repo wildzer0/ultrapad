@@ -83,10 +83,22 @@ export function describeAction(a: Action | undefined): string {
   }
 }
 
+/**
+ * Whether an action really does something. "None", an emptied shortcut, an empty text or a sequence without steps
+ * count as no action: the editor shows them as empty and saving drops them (they would not be valid anyway).
+ */
+export function hasAction(a: Action | undefined): boolean {
+  if (!a || a.type === 'none') return false;
+  if (a.type === 'keys') return a.keys.trim() !== '';
+  if (a.type === 'text') return a.text !== '';
+  if (a.type === 'seq') return a.steps.length > 0;
+  return true;
+}
+
 /** Remove empty optional fields so the JSON sent to the pad is minimal and valid. */
 export function normalizeProfile(p: Profile): Profile {
   const out = cloneProfile(p);
-  const clean = (a: Action | undefined): Action | undefined => (a && a.type !== 'none' ? a : undefined);
+  const clean = (a: Action | undefined): Action | undefined => (hasAction(a) ? a : undefined);
   out.keys = out.keys.map((k) => {
     const nk: KeyBinding = { label: k.label };
     if (k.icon) nk.icon = k.icon;

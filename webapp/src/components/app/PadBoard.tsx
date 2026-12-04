@@ -7,6 +7,7 @@ import { DisplayPreview } from '@/components/app/DisplayPreview';
 import { Switch } from '@/components/ui/switch';
 import { summary, typeMeta } from '@/lib/actionMeta';
 import { cn } from '@/lib/utils';
+import { hasAction } from '@/model/profile';
 import type { KeyBinding } from '@/model/types';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -34,9 +35,9 @@ function KeyCap({ index, binding, selected, lit, onPick }: {
       <span className="tabular flex w-full items-center justify-between text-[10px] font-medium tracking-wide text-muted-foreground">
         K{index + 1}
         <span className="flex gap-1">
-          {(binding.tap2 || binding.tap3) && <span className="rounded bg-muted px-1 py-px" title={`Doppio o triplo tocco${binding.tap2_label ? ` — doppio: ${binding.tap2_label}` : ''}${binding.tap3_label ? ` — triplo: ${binding.tap3_label}` : ''}`}>{binding.tap3 ? '×3' : '×2'}</span>}
-          {binding.hold && <span className="rounded bg-muted px-1 py-px" title={`Pressione lunga${binding.hold_label ? `: ${binding.hold_label}` : ''}`}>LUNGA</span>}
-          {binding.fn && <span className="rounded bg-primary/12 px-1 py-px text-primary" title="Ha un’azione con la manopola premuta">FN</span>}
+          {(hasAction(binding.tap2) || hasAction(binding.tap3)) && <span className="rounded bg-muted px-1 py-px" title={`Doppio o triplo tocco${binding.tap2_label ? ` — doppio: ${binding.tap2_label}` : ''}${binding.tap3_label ? ` — triplo: ${binding.tap3_label}` : ''}`}>{binding.tap3 ? '×3' : '×2'}</span>}
+          {hasAction(binding.hold) && <span className="rounded bg-muted px-1 py-px" title={`Pressione lunga${binding.hold_label ? `: ${binding.hold_label}` : ''}`}>LUNGA</span>}
+          {hasAction(binding.fn) && <span className="rounded bg-primary/12 px-1 py-px text-primary" title="Ha un’azione con la manopola premuta">FN</span>}
         </span>
       </span>
       <span className="flex w-full min-w-0 flex-col gap-0.5">

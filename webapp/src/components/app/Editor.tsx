@@ -11,6 +11,7 @@ import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { summary } from '@/lib/actionMeta';
 import { QUICK_GROUPS } from '@/lib/quickPicks';
+import { hasAction } from '@/model/profile';
 import type { Action } from '@/model/types';
 import { currentAction, edit, removeCombo, select, setCurrentAction, setSlot, useStore, type Slot } from '@/store';
 import { Trash2 } from 'lucide-react';
@@ -43,7 +44,7 @@ export function Editor({ className }: { className?: string }) {
   const key = isKey ? d.keys[index] : null;
   // Double tap, triple tap and the Fn layer ("with knob") are advanced: they appear once set, or when asked for
   // (double and triple delay the single tap).
-  const isSet = (a?: Action) => !!a && a.type !== 'none';
+  const isSet = hasAction;
   const usesAdvanced = !!key && (isSet(key.tap2) || isSet(key.tap3) || isSet(key.fn));
   const advancedShown = showAdvanced || usesAdvanced || s.slot === 'tap2' || s.slot === 'tap3' || s.slot === 'fn';
   const ADVANCED = ['tap2', 'tap3', 'fn'];
@@ -85,7 +86,7 @@ export function Editor({ className }: { className?: string }) {
         <TabsList aria-label="Quando" className="h-auto flex-wrap gap-0.5">
           {slots.map((x) => {
             const a = isKey ? key?.[x.slot as 'tap' | 'tap2' | 'tap3' | 'hold' | 'fn'] : d.encoder?.[x.slot as 'cw' | 'ccw' | 'click'];
-            const set = a && a.type !== 'none';
+            const set = hasAction(a);
             return (
               <TabsTrigger key={x.slot} value={x.slot} className="h-8 min-w-fit">
                 {x.label}
@@ -102,9 +103,9 @@ export function Editor({ className }: { className?: string }) {
         </button>
       )}
 
-      {(!action || action.type === 'none') && <QuickPicks onPick={(a) => setCurrentAction(a)} />}
+      {!hasAction(action) && action?.type !== 'keys' && <QuickPicks onPick={(a) => setCurrentAction(a)} />}
 
-      {key && NAMED_SLOTS.includes(slot.slot) && action && action.type !== 'none' && (
+      {key && NAMED_SLOTS.includes(slot.slot) && hasAction(action) && (
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="slot-label">Nome di questa azione (max 10 caratteri, facoltativo)</Label>
           <Input
@@ -121,6 +122,11 @@ export function Editor({ className }: { className?: string }) {
         action={action}
         onChange={(a) => setCurrentAction(a as Action)}
       />
+      {hasAction(action) && (
+        <Button type="button" variant="ghost" size="sm" className="self-start text-destructive" onClick={() => setCurrentAction({ type: 'none' })}>
+          <Trash2 />Cancella questa azione
+        </Button>
+      )}
     </div>
   );
 }

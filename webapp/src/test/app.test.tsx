@@ -14,7 +14,7 @@ vi.mock('@number-flow/react', () => ({ default: ({ value }: { value: number }) =
 
 import { App } from '@/App';
 import { buildBundle } from '@/model/exchange';
-import { newProfile } from '@/model/profile';
+import { hasAction, newProfile, normalizeProfile } from '@/model/profile';
 import { disconnect, getState, importFile, openExternal, setDialog } from '@/store';
 
 beforeAll(() => {
@@ -202,6 +202,26 @@ describe('web app', () => {
     openExternal(fresh);
     expect(getState().draft?.id).toBe('mai-visto');
     expect(getState().draftOnPad).toBe(false);
+  });
+
+  it('an action can be cleared, and an emptied shortcut counts as no action (no ghost badge, saving works)', async () => {
+    const user = await openDemo();
+    await user.click(screen.getByRole('button', { name: /doppio e triplo tocco, con manopola/i }));
+    await user.click(screen.getByRole('tab', { name: /doppio/i }));
+    await user.click(screen.getByRole('button', { name: /^copia$/i }));
+    expect(getState().draft?.keys[0].tap2).toEqual({ type: 'keys', keys: 'PRIMARY+C' });
+    // emptying the shortcut text must not leave an action that blocks saving
+    await user.clear(screen.getByLabelText(/oppure scrivila/i));
+    expect(hasAction(getState().draft?.keys[0].tap2)).toBe(false);
+    expect(normalizeProfile(getState().draft!).keys[0].tap2).toBeUndefined();
+    // and the explicit way: a delete button
+    await user.type(screen.getByLabelText(/oppure scrivila/i), 'A');
+    await user.click(screen.getByRole('button', { name: /cancella questa azione/i }));
+    expect(getState().draft?.keys[0].tap2).toEqual({ type: 'none' });
+    expect(screen.queryByText('×2')).toBeNull(); // no ghost badge on the key
+    // and it can be assigned again
+    await user.click(screen.getByRole('button', { name: /^incolla$/i }));
+    expect(getState().draft?.keys[0].tap2).toEqual({ type: 'keys', keys: 'PRIMARY+V' });
   });
 
   it('adds a combo of two keys, opens it and removes it', async () => {

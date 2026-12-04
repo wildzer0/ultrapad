@@ -5,7 +5,7 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { iconDataUrl } from '@/lib/iconRender';
 import { ICON_BITMAPS } from '@/model/iconBitmaps';
 import { customIconId } from '@/model/padIcons';
-import { DEFAULT_COLOR, ICON_GLYPHS } from '@/model/profile';
+import { DEFAULT_COLOR, hasAction, ICON_GLYPHS } from '@/model/profile';
 import { loadIcon, useStore } from '@/store';
 
 type View = 'home' | 'map' | 'fn';
@@ -70,7 +70,7 @@ export function DisplayPreview() {
             {d.keys.map((k, i) => {
               const x = 120 + ((i % 3) - 1) * 58 - 27;
               const y = 112 + (Math.floor(i / 3) - 1) * 58 - 27 - 4;
-              const hasFn = !!k.fn && k.fn.type !== 'none';
+              const hasFn = hasAction(k.fn);
               const text = fnLayer ? (hasFn ? (k.fn!.type === 'profile' ? 'Next prof' : k.label) : '-') : k.label;
               return (
                 <g key={i}>

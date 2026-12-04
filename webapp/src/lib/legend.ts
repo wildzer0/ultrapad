@@ -1,6 +1,6 @@
 /** A printable legend of a profile: the 3x3 pad with each key's name and action, to cut out and slip under the keycaps. */
 import { summary } from '@/lib/actionMeta';
-import { DEFAULT_COLOR } from '@/model/profile';
+import { DEFAULT_COLOR, hasAction } from '@/model/profile';
 import type { Profile } from '@/model/types';
 
 const esc = (text: string) =>
@@ -12,7 +12,7 @@ export function legendHtml(profile: Profile): string {
   const cells = profile.keys
     .map((key, index) => {
       const action = esc(summary(key.tap) || '');
-      const hold = key.hold && key.hold.type !== 'none' ? `<small>lunga: ${esc(summary(key.hold))}</small>` : '';
+      const hold = hasAction(key.hold) ? `<small>lunga: ${esc(summary(key.hold))}</small>` : '';
       return `<div class="cell"><span class="n">${index + 1}</span><b>${esc(key.label || '')}</b><small>${action}</small>${hold}</div>`;
     })
     .join('');
