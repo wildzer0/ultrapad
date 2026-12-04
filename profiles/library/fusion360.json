@@ -5,126 +5,65 @@
   "color": "#00A6A6",
   "keys": [
     {
-      "label": "Sketch",
-      "tap": {
-        "type": "keys",
-        "keys": "S"
-      },
-      "hold": {
-        "type": "keys",
-        "keys": "P"
-      },
-      "tap2": {
-        "type": "keys",
-        "keys": "O"
-      }
+      "label": "Pan",
+      "tap": { "type": "mouse", "click": "middle" }
     },
     {
-      "label": "Line",
-      "tap": {
-        "type": "keys",
-        "keys": "L"
-      },
-      "hold": {
-        "type": "keys",
-        "keys": "T"
-      }
-    },
-    {
-      "label": "Rect",
-      "tap": {
-        "type": "keys",
-        "keys": "R"
-      },
-      "hold": {
-        "type": "keys",
-        "keys": "C"
-      }
-    },
-    {
-      "label": "Dim",
-      "tap": {
-        "type": "keys",
-        "keys": "D"
-      },
-      "hold": {
-        "type": "keys",
-        "keys": "I"
-      }
-    },
-    {
-      "label": "Extrude",
-      "tap": {
-        "type": "keys",
-        "keys": "E"
-      },
-      "hold": {
-        "type": "keys",
-        "keys": "Q"
-      },
-      "tap2": {
-        "type": "keys",
-        "keys": "H"
-      }
-    },
-    {
-      "label": "Move",
-      "tap": {
-        "type": "keys",
-        "keys": "M"
-      },
-      "hold": {
-        "type": "keys",
-        "keys": "J"
-      }
-    },
-    {
-      "label": "Undo",
-      "tap": {
-        "type": "keys",
-        "keys": "PRIMARY+Z"
-      },
-      "hold": {
-        "type": "keys",
-        "keys": "PRIMARY+SHIFT+Z"
-      }
-    },
-    {
-      "label": "Save",
-      "tap": {
-        "type": "keys",
-        "keys": "PRIMARY+S"
-      }
+      "label": "+Shift",
+      "tap": { "type": "keys", "keys": "SHIFT+F24" }
     },
     {
       "label": "Fit",
       "tap": {
-        "type": "keys",
-        "keys": "F6"
+        "type": "seq",
+        "steps": [
+          { "type": "mouse", "click": "middle" },
+          { "type": "delay", "ms": 60 },
+          { "type": "mouse", "click": "middle" }
+        ]
       },
-      "tap2": {
-        "type": "keys",
-        "keys": "HOME"
-      },
-      "tap3": {
-        "type": "keys",
-        "keys": "ESC"
-      }
+      "hold": { "type": "keys", "keys": "HOME" }
+    },
+    {
+      "label": "Line",
+      "tap": { "type": "keys", "keys": "L" },
+      "hold": { "type": "keys", "keys": "R" },
+      "tap2": { "type": "keys", "keys": "C" }
+    },
+    {
+      "label": "Dim",
+      "tap": { "type": "keys", "keys": "D" },
+      "hold": { "type": "keys", "keys": "T" },
+      "tap2": { "type": "keys", "keys": "O" },
+      "tap3": { "type": "keys", "keys": "P" }
+    },
+    {
+      "label": "Extrude",
+      "tap": { "type": "keys", "keys": "E" },
+      "hold": { "type": "keys", "keys": "Q" },
+      "tap2": { "type": "keys", "keys": "H" }
+    },
+    {
+      "label": "Fillet",
+      "tap": { "type": "keys", "keys": "F" },
+      "hold": { "type": "keys", "keys": "M" },
+      "tap2": { "type": "keys", "keys": "J" }
+    },
+    {
+      "label": "Undo",
+      "tap": { "type": "keys", "keys": "PRIMARY+Z" },
+      "hold": { "type": "keys", "keys": "PRIMARY+SHIFT+Z" }
+    },
+    {
+      "label": "Measure",
+      "tap": { "type": "keys", "keys": "I" },
+      "hold": { "type": "keys", "keys": "V" }
     }
   ],
   "encoder": {
     "label": "Zoom",
-    "cw": {
-      "type": "mouse",
-      "scroll": 1
-    },
-    "ccw": {
-      "type": "mouse",
-      "scroll": -1
-    },
-    "click": {
-      "type": "keys",
-      "keys": "F6"
-    }
+    "cw": { "type": "mouse", "scroll": 1 },
+    "ccw": { "type": "mouse", "scroll": -1 },
+    "click": { "type": "keys", "keys": "PRIMARY+S" }
   }
 }
