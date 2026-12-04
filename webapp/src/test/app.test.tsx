@@ -189,10 +189,15 @@ describe('web app', () => {
   it('opening a profile whose id is already on the pad updates it instead of making a copy', async () => {
     await openDemo();
     const idsBefore = getState().metas.map((m) => m.id);
-    const existing = newProfile(idsBefore[0], 'Aggiornato');
+    const mine = getState().metas[0];
+    const existing = { ...newProfile(idsBefore[0], 'Aggiornato'), icon: 'star', color: '#123456' };
     openExternal(existing);
     expect(getState().draft?.id).toBe(idsBefore[0]); // same id: saving replaces it
     expect(getState().draftOnPad).toBe(true);
+    // the look you gave the profile on the pad survives the update
+    expect(getState().draft?.name).toBe(mine.name);
+    expect(getState().draft?.icon).toBe(mine.icon);
+    expect(getState().draft?.color).toBe(mine.color);
     const fresh = newProfile('mai-visto', 'Nuovo');
     openExternal(fresh);
     expect(getState().draft?.id).toBe('mai-visto');

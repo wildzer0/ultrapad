@@ -398,11 +398,17 @@ export function duplicateDraft(): void {
  */
 export function openExternal(p: Profile): void {
   const copy = cloneProfile(p);
-  const exists = state.metas.some((m) => m.id === copy.id);
-  setDraft(copy, exists, false);
+  const current = state.metas.find((m) => m.id === copy.id);
+  if (current) {
+    // An update brings the new keys and knob; what you chose for the look of the profile stays as it is on the pad.
+    copy.icon = current.icon;
+    copy.color = current.color;
+    copy.name = current.name;
+  }
+  setDraft(copy, !!current, false);
   set({ selection: { kind: 'key', index: 0 }, slot: 'tap' });
-  if (exists) {
-    toast('info', `“${copy.name}” è già sul pad: premi “Salva sul pad” per aggiornarlo, oppure “Duplica” per tenerne due`);
+  if (current) {
+    toast('info', `“${copy.name}” è già sul pad: premi “Salva sul pad” per aggiornarlo (nome, icona e colore restano i tuoi), oppure “Duplica” per tenerne due`);
   }
 }
 
