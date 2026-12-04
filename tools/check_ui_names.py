@@ -29,6 +29,7 @@ REQUIRED = {
     # The peek (the map shown over Home while the knob is held). screen_home_name / screen_home_icon are no longer
     # used by the firmware (one Home only): delete them in the editor.
     "screen_home_map": HOME_NAMES + ["peek_title", "map_knob_label"] + INDEXED("map_key_", 9) + CELL_NAMES,
+    "screen_key_detail": ["detail_ring", "detail_title"] + INDEXED("detail_line_", 6),
     "screen_release_preview": ["preview_ring", "preview_title", "preview_action"],
     "screen_release_cancelled": ["preview_title"],
     "screen_test": ["test_line1", "test_line2"],

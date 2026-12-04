@@ -48,21 +48,6 @@ void copy_str(char* dst, size_t cap, const char* src) {
     std::snprintf(dst, cap, "%s", src);
 }
 
-/** Short label for the Fn layer of the map. */
-void fn_label(const Action& action, const Profile& profile, char* out, size_t cap) {
-    if (action.type == ActionType::None) {
-        copy_str(out, cap, "-");
-        return;
-    }
-    if (action.type == ActionType::Profile) {
-        copy_str(out, cap, action.sub == static_cast<uint8_t>(ProfileTarget::Prev) ? "Prev prof" : "Next prof");
-        return;
-    }
-    char description[48];
-    describe_action(action, profile, description, sizeof(description));
-    copy_str(out, cap, description);  // truncated by snprintf to the label size
-}
-
 }  // namespace
 
 static_assert(limits::kMaxCombos == GestureEngine::kMaxCombos, "profile and gesture engine must agree on combos");
@@ -149,8 +134,8 @@ void App::on_encoder_button(bool down, uint32_t now_ms) {
     if (down && timer_.acknowledge()) ack_click_ = true;
     if (down && exec_.looping()) exec_.stop_macro();  // panic button for a repeating macro: pressing the knob stops it
     update_gesture_mode();
-    enc_down_    = down;
-    fn_key_used_ = false;  // a new hold starts as the plain peek
+    enc_down_ = down;
+    peek_key_ = 0;  // a new hold starts as the plain peek
     if (down) enc_down_since_ms_ = now_ms;
     HostEvent host_event;
     host_event.kind = HostEvent::Kind::EncoderButton;
@@ -282,7 +267,10 @@ void App::step_profile(int dir) {
 void App::dispatch_home(const GestureEvent& gesture, uint32_t now_ms) {
     switch (gesture.type) {
         case GestureEvent::Type::KeyPress: {
-            if (gesture.slot == KeySlot::Fn) fn_key_used_ = true;  // the peek turns into the Fn layer
+            if (enc_down_ && reached(now_ms, enc_down_since_ms_ + cfg::kFnShowMs)) {  // the peek is on: show this key
+                peek_key_      = static_cast<uint8_t>(gesture.index + 1);
+                peek_until_ms_ = now_ms + cfg::kPeekDetailMs;
+            }
             const Action& action = key_action(gesture.index, gesture.slot);
             if (action.type == ActionType::None) break;
             if (settings_.release_trigger) {  // only arm it: finish_key() runs it at release
@@ -990,6 +978,40 @@ void App::make_note(KeySlot slot, bool combo, const Action& action, char* out, s
     std::snprintf(out, cap, "%s%s", prefix, description);
 }
 
+// The detail of the key pressed during the peek: its name and one line for every action it has.
+void App::fill_peek_detail() {
+    snap_.peek_key      = 0;
+    snap_.peek_title[0] = '\0';
+    for (uint8_t line = 0; line < kPeekLines; ++line)
+        snap_.peek_lines[line][0] = '\0';
+    if (!snap_.map_peek || peek_key_ == 0) return;
+    const uint8_t key_index = static_cast<uint8_t>(peek_key_ - 1);
+    if (!key_down_[key_index] && static_cast<int32_t>(peek_until_ms_ - now_ms_) <= 0) return;  // time is up
+    snap_.peek_key            = peek_key_;
+    const KeyBinding& binding = active_.keys[key_index];
+    std::snprintf(snap_.peek_title, sizeof(snap_.peek_title), "K%u %s", peek_key_, binding.label);
+    uint8_t line = 0;
+    auto    add  = [&](const char* name, const Action& action) {
+        if (action.type == ActionType::None || line >= kPeekLines) return;
+        char description[24];
+        describe_action(action, active_, description, sizeof(description));
+        std::snprintf(snap_.peek_lines[line++], sizeof(snap_.peek_lines[0]), "%s %s", name, description);
+    };
+    add("tap", binding.tap);
+    add("hold", binding.hold);
+    add("x2", binding.tap2);
+    add("x3", binding.tap3);
+    add("fn", binding.fn);
+    for (uint8_t combo_index = 0; combo_index < active_.ncombos; ++combo_index) {
+        const Combo& combo = active_.combos[combo_index];
+        if (combo.key_a != key_index && combo.key_b != key_index) continue;
+        char name[8];
+        std::snprintf(name, sizeof(name), "+K%u", (combo.key_a == key_index ? combo.key_b : combo.key_a) + 1);
+        add(name, combo.action);
+        break;  // one line: the first combo this key is in
+    }
+}
+
 void App::set_exec_note(KeySlot slot, bool combo, const Action& action, uint32_t now_ms) {
     make_note(slot, combo, action, exec_note_, sizeof(exec_note_));
     exec_note_until_ = now_ms + cfg::kMapNoteMs;
@@ -1046,11 +1068,9 @@ void App::refresh_snapshot() {
     }
     copy_str(snap_.enc_label, sizeof(snap_.enc_label), active_.encoder.label);
     const bool map_as_home = snap_.screen == Screen::Home;  // the peek: the map while the knob is held
-    // The peek shows the keys; it turns into the Fn layer once a key is pressed with the knob held.
+    // The peek shows the keys; pressing a key meanwhile shows everything that key does.
     snap_.map_peek = map_as_home && enc_down_ && reached(now_ms_, enc_down_since_ms_ + cfg::kFnShowMs);
     if (map_as_home) {
-        // The peek turns into the Fn layer once a key was pressed with the knob held.
-        snap_.map_fn_layer = snap_.map_peek && fn_key_used_;
         for (uint8_t key_index = 0; key_index < cfg::kKeyCount; ++key_index) {
             copy_str(snap_.map_labels[key_index], sizeof(snap_.map_labels[key_index]), active_.keys[key_index].label);
             snap_.map_icons[key_index] = active_.keys[key_index].icon;
@@ -1058,8 +1078,6 @@ void App::refresh_snapshot() {
                      active_.keys[key_index].icon_id);
             snap_.map_colors[key_index] =
                 active_.keys[key_index].has_color ? 0xFF000000u | active_.keys[key_index].color : 0u;
-            fn_label(active_.keys[key_index].fn, active_, snap_.map_fn_labels[key_index],
-                     sizeof(snap_.map_fn_labels[key_index]));
             uint8_t state = kKeyIdle;
             if (armed_[key_index].armed)
                 state = armed_[key_index].cancelled ? kKeyCancelled : kKeyArmed;
@@ -1079,6 +1097,7 @@ void App::refresh_snapshot() {
             snap_.map_extras[key_index] = extras;
         }
     }
+    fill_peek_detail();
     // The line under the map: what a held (armed) key will do, else what has just run; both with their gesture.
     snap_.map_note[0] = '\0';
     if (map_as_home) {

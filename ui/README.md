@@ -22,6 +22,7 @@ Il firmware crea la schermata con `screen_<nome>_create()` e riempie solo i widg
 | `screen_home` | Home (una sola) | `home_ring`, `icon_slot`, `home_name`, `home_enc_label`, `home_dots` (pallini dei profili) + `home_overlay` |
 | `screen_home_map` | Il peek: la mappa dei tasti sopra la Home, a manopola tenuta | `home_ring`, `peek_title`, `map_key_0..8`, `map_knob_label` + `home_overlay` |
 | `screen_release_preview`, `_release_cancelled` | Tasto tenuto ("trigger al rilascio") | `preview_ring`, `preview_title`, `preview_action` |
+| `screen_key_detail` | Dettaglio di un tasto premuto nel peek | `detail_ring`, `detail_title`, `detail_line_0..5` |
 | `screen_selector` | Selettore: profili su un anello e, ultima posizione, l'ingranaggio (menu) | `selector_ring`, `selector_orbit`, `icon_slot`, `selector_name` |
 | `screen_menu` | Menu principale | `menu_ring`, `menu_item_0..3` (Test, Timer, Settings, Exit) |
 | `screen_settings` | Impostazioni | `settings_ring`, `settings_row_0..4` |

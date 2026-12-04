@@ -15,6 +15,7 @@
 #include "macropad_ui.h"
 #include "screens/screen_home_gen.h"
 #include "screens/screen_home_map_gen.h"
+#include "screens/screen_key_detail_gen.h"
 #include "screens/screen_menu_gen.h"
 #include "screens/screen_release_cancelled_gen.h"
 #include "screens/screen_release_preview_gen.h"
@@ -271,20 +272,19 @@ lv_obj_t* create_preview_screen(const UiSnapshot& snapshot) {
 // components/key_cell.xml). Fn layer = orange. On the Home style "map" a key that is held lights up (profile colour),
 // an armed one (trigger at release) gets a border, a cancelled one turns red.
 void fill_map_cells(lv_obj_t* screen, const UiSnapshot& snapshot) {
-    const bool fn_layer = snapshot.map_fn_layer;
     for (int key_index = 0; key_index < cfg::kKeyCount; ++key_index) {
         lv_obj_t* cell = named_indexed(screen, "map_key_%d", key_index);
         if (!cell) continue;
-        // A key with its own colour tints its cell (the Fn layer keeps its orange).
-        const bool has_color  = !fn_layer && snapshot.map_colors[key_index] != 0;
-        uint32_t   cell_color = fn_layer ? kColorWarn : kColorCell;
+        // A key with its own colour tints its cell.
+        const bool has_color  = snapshot.map_colors[key_index] != 0;
+        uint32_t   cell_color = kColorCell;
         if (has_color) {
             const lv_color_t tint = lv_color_mix(C(snapshot.map_colors[key_index] & 0xFFFFFF), C(kColorCell), 120);
             cell_color            = lv_color_to_u32(tint) & 0xFFFFFF;
         }
         const uint8_t state = snapshot.map_state[key_index];
         const bool    lit   = state == kKeyLit || state == kKeyCancelled;
-        if (state == kKeyLit) cell_color = fn_layer ? kColorText : snapshot.color;
+        if (state == kKeyLit) cell_color = snapshot.color;
         if (state == kKeyCancelled) cell_color = kColorBad;
         if (state == kKeyArmed) {
             cell_color = lv_color_to_u32(lv_color_mix(C(snapshot.color), C(cell_color), 90)) & 0xFFFFFF;
@@ -292,26 +292,24 @@ void fill_map_cells(lv_obj_t* screen, const UiSnapshot& snapshot) {
             lv_obj_set_style_border_color(cell, C(snapshot.color), 0);
         }
         lv_obj_set_style_bg_color(cell, C(cell_color), 0);
-        const uint32_t mark_rgb = lit ? 0x303030 : fn_layer ? 0x6B4A10 : has_color ? 0xC8C8C8 : 0x5A5A5A;
+        const uint32_t mark_rgb = lit ? 0x303030 : has_color ? 0xC8C8C8 : 0x8A8A8A;
         set_text_color(cell, "cell_number", mark_rgb);
-        // Small marks for the key's other actions: H hold, 2 double tap, 3 triple tap, + combo (not on the Fn layer)
+        // Small marks for the key's other actions: H hold, 2 double tap, 3 triple tap, + combo
         char          marks[6]     = {};
         const uint8_t extras       = snapshot.map_extras[key_index];
         size_t        marks_length = 0;
-        if (!fn_layer) {
-            if (extras & kExtraHold) marks[marks_length++] = 'H';
-            if (extras & kExtraTap2) marks[marks_length++] = '2';
-            if (extras & kExtraTap3) marks[marks_length++] = '3';
-            if (extras & kExtraCombo) marks[marks_length++] = '+';
-        }
+        if (extras & kExtraHold) marks[marks_length++] = 'H';
+        if (extras & kExtraTap2) marks[marks_length++] = '2';
+        if (extras & kExtraTap3) marks[marks_length++] = '3';
+        if (extras & kExtraCombo) marks[marks_length++] = '+';
         set_text(cell, "cell_extras", marks);
         set_text_color(cell, "cell_extras", mark_rgb);
         set_hidden(cell, "cell_extras", marks_length == 0);
 
-        const char*    label    = fn_layer ? snapshot.map_fn_labels[key_index] : snapshot.map_labels[key_index];
+        const char*    label    = snapshot.map_labels[key_index];
         const bool     empty    = label[0] == '\0' || std::strcmp(label, "-") == 0;
-        const bool     has_icon = !fn_layer && snapshot.map_icons[key_index] != kIconNone;
-        const uint32_t text_rgb = fn_layer || lit ? kColorBg : (empty ? kColorDim : kColorText);
+        const bool     has_icon = snapshot.map_icons[key_index] != kIconNone;
+        const uint32_t text_rgb = lit ? kColorBg : (empty ? kColorDim : kColorText);
         set_hidden(cell, "cell_label", has_icon);
         set_hidden(cell, "cell_icon_slot", !has_icon);
         set_hidden(cell, "cell_label_small", !has_icon || empty);
@@ -350,11 +348,8 @@ void fill_map_knob_label(lv_obj_t* screen, const UiSnapshot& snapshot, bool allo
     } else if (allow_preview && snapshot.preview == 1) {
         std::snprintf(text, sizeof(text), "%s", snapshot.preview_line2);
         color = snapshot.color;
-    } else if (allow_preview && snapshot.map_peek && snapshot.map_fn_layer) {
-        std::snprintf(text, sizeof(text), "Fn layer");
-        color = kColorWarn;
     } else if (allow_preview && snapshot.map_peek) {
-        std::snprintf(text, sizeof(text), "+ key = Fn");
+        std::snprintf(text, sizeof(text), "press a key: details");
     } else if (snapshot.enc_label[0]) {
         std::snprintf(text, sizeof(text), "knob: %s", snapshot.enc_label);
     }
@@ -385,17 +380,34 @@ void fill_profile_dots(lv_obj_t* screen, const UiSnapshot& snapshot) {
     }
 }
 
+// The peek, key detail: the key pressed with the knob held and every action it has, one per line.
+lv_obj_t* create_key_detail_screen(const UiSnapshot& snapshot) {
+    lv_obj_t* screen = screen_key_detail_create();
+    set_border(screen, "detail_ring", snapshot.color);
+    const lv_font_t* const title_fonts[] = {font_20, font_14, font_12};
+    fit_named(screen, "detail_title", snapshot.peek_title, title_fonts, 3, false);
+    set_text_color(screen, "detail_title", snapshot.color);
+    const lv_font_t* const line_fonts[] = {font_14, font_12, font_10};
+    for (int line = 0; line < kPeekLines; ++line) {
+        lv_obj_t* label = named_indexed(screen, "detail_line_%d", line);
+        if (!label) continue;
+        const char* text = snapshot.peek_lines[line];
+        fit_label(label, text, line_fonts, 3, false);
+        lv_obj_set_hidden(label, text[0] == '\0');
+    }
+    return screen;
+}
+
 // Home: the profile (ring, icon, name, knob label, page dots) and, over it, what is going on: connection, test mode,
 // timer, toast. While the knob is held the map of the keys (the peek) takes its place.
 lv_obj_t* create_home_screen(const UiSnapshot& snapshot, bool toast) {
     const bool map_style = snapshot.map_peek;  // the peek (see App::map_home())
     // A held key (trigger at release) covers the screen with what it will do.
     if (snapshot.preview && !map_style) return create_preview_screen(snapshot);
-    lv_obj_t*      screen = map_style ? screen_home_map_create() : screen_home_create();
-    const bool     timer  = snapshot.timer_state != 0;
-    const uint32_t ring_rgb =
-        map_style && snapshot.map_fn_layer ? kColorWarn : snapshot.color;  // timer arc goes over it
-    set_border(screen, "home_ring", ring_rgb);
+    if (map_style && snapshot.peek_key) return create_key_detail_screen(snapshot);
+    lv_obj_t*  screen = map_style ? screen_home_map_create() : screen_home_create();
+    const bool timer  = snapshot.timer_state != 0;
+    set_border(screen, "home_ring", snapshot.color);  // the timer arc goes over it
     set_hidden(screen, "home_dot", !snapshot.connected);
     set_hidden(screen, "home_test", !snapshot.remote_test);
 

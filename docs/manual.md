@@ -43,7 +43,7 @@ Every key has up to five behaviours, all set in the web app (see [Key behaviours
 |---|---|
 | **Turn** | The profile's *clockwise* or *counter-clockwise* action, one step at a time (volume, scroll, zoom, undo...). |
 | **Click** (quick press and release) | The profile's *Click* action, if you set one. |
-| **Hold** (about 0.5 s, without turning) | Shows the **map of the keys** (the *peek*) with the profile name, for as long as you hold. The map shows what each key does normally; **press a key meanwhile** to run its **Fn** action (the map turns orange, the Fn layer). Letting go does nothing. |
+| **Hold** (about 0.5 s, without turning) | Shows the **map of the keys** (the *peek*) with the profile name, for as long as you hold. The map shows what each key does normally; **press a key meanwhile** and the display lists **everything that key does** (tap, hold, double, triple, Fn, combo) for a few seconds; if the key has an **Fn** action it runs as usual. Letting go does nothing. |
 | **Press and turn** | Opens the **selector**: keep the knob down and turn through the profiles and, last, the **gear (Menu)**. Release to activate the profile or to open the menu. |
 | **Hold the knob and press a key** | That key's **Fn** action (second layer). |
 
@@ -143,7 +143,7 @@ With **Run on release (Esegui al rilascio)** (Settings) every key shows what it 
 **Hold the knob** (without turning it) and the Home gives way to the nine keys as drawn on the pad, with the **profile name** above them. It is there only while you hold, so Home stays clean and you still see what each key does when you need it. The map also shows what you are doing:
 
 - A key **lights up** (profile colour) while it is held, and for a moment after you let go, so even a quick tap is seen.
-- With the knob held, **press a key to run its Fn action**; the map turns **orange** to show the Fn layer.
+- With the knob held, **press a key** to see its **detail**: its name and one line per action (*tap F10*, *hold Pause*, *x2 …*, *x3 …*, *fn …*, *+K3 …* for a combo). It stays for 2.5 s after you let go; a key with an Fn action also runs it.
 - With **Run on release** a held key shows a **border** (it is armed) and the line under the map says what it will do (*F10*, cut with "..." if it is too long). Turn the knob to **cancel**: the key turns **red** and the line says *not sent*.
 - Small marks in the corner of a key tell you it has **other actions**: **H** a Hold action, **2** a double tap, **3** a triple tap, **+** a combo with another key (on the held-knob map).
 - The line under the map names the **gesture** and what it runs (*x2 F10*, *hold Pause*, *combo …*) and, when nothing is happening, what the knob does (*knob: Volume*).

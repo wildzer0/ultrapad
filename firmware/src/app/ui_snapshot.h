@@ -25,6 +25,7 @@ enum KeyExtra : uint8_t { kExtraHold = 1, kExtraTap2 = 2, kExtraTap3 = 4, kExtra
 
 constexpr uint8_t kMenuItems    = 4;  ///< Test, Timer, Settings, Exit
 constexpr uint8_t kSettingsRows = 9;  ///< rows of the settings screen, see App::SettingsItem
+constexpr uint8_t kPeekLines    = 6;  ///< lines of the key detail: tap, hold, x2, x3, fn, combo
 constexpr uint8_t kStatsPages   = 3;  ///< Time, Usage, Keys (heat map)
 constexpr uint8_t kStatsRows    = 5;  ///< label/value rows of a text page
 
@@ -66,10 +67,12 @@ struct UiSnapshot {
     char    settings_text[kSettingsRows][28] = {};
 
     // Map
-    char map_labels[cfg::kKeyCount][limits::kLabelMax + 1]    = {};
-    char map_fn_labels[cfg::kKeyCount][limits::kLabelMax + 1] = {};
-    bool map_peek                                             = false;  ///< Home with the knob held: the map is shown
-    bool map_fn_layer                                         = false;
+    char map_labels[cfg::kKeyCount][limits::kLabelMax + 1] = {};
+    bool map_peek                                          = false;  ///< Home with the knob held: the map is shown
+    // Peek detail: with the knob held, the key just pressed and everything it does (0 = none, else key number)
+    uint8_t peek_key                   = 0;
+    char    peek_title[24]             = {};
+    char    peek_lines[kPeekLines][28] = {};
     // Per-key icon (a built-in index, kIconCustom with map_icon_ids, or kIconNone) and colour (0xFF000000 | rgb, 0 = none)
     uint8_t  map_icons[cfg::kKeyCount]                    = {kIconNone, kIconNone, kIconNone, kIconNone, kIconNone,
                                                              kIconNone, kIconNone, kIconNone, kIconNone};

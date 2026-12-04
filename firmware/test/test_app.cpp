@@ -454,17 +454,17 @@ static void map_as_home_long_hold_keeps_the_fn_layer() {
     g_s = sim.snap();
     CHECK(g_s.screen == Screen::Home);  // no menu
     CHECK(g_s.map_peek);                // the plain map first...
-    CHECK(!g_s.map_fn_layer);
-    sim.app.on_key(8, true, sim.now_ms);  // K9: its Fn action
+    CHECK_EQ(g_s.peek_key, 0);
+    sim.app.on_key(8, true, sim.now_ms);  // K9
     sim.adv(60);
-    CHECK(sim.snap().map_fn_layer);  // ...and the Fn layer once a key is pressed
+    CHECK_EQ(sim.snap().peek_key, 9);  // ...and the detail of the key once it is pressed
     sim.app.on_key(8, false, sim.now_ms);
     sim.adv(60);
     sim.app.on_encoder_button(false, sim.now_ms);
     sim.adv(60);
     CHECK(sim.snap().screen == Screen::Home);
     CHECK(!sim.snap().map_peek);
-    CHECK(!sim.snap().map_fn_layer);
+    CHECK_EQ(sim.snap().peek_key, 0);
 
     Sim quick("vscode-debug", "");  // a quick click is still a click (no menu, no Fn layer)
     quick.click();
@@ -527,7 +527,7 @@ static void map_as_home_shows_the_fn_layer_while_the_knob_is_held() {
     sim.adv(450);
     g_s = sim.snap();
     CHECK(g_s.map_peek);
-    CHECK(!g_s.map_fn_layer);  // just the map
+    CHECK_EQ(g_s.peek_key, 0);  // just the map
     sim.app.on_encoder_button(false, sim.now_ms);
     sim.adv(10);
     CHECK(!sim.snap().map_peek);
@@ -858,6 +858,34 @@ static void a_plain_key_is_not_delayed_by_multi_tap_keys() {
     sim.app.on_key(4, true, sim.now_ms);
     CHECK_EQ(sim.sink.presses(), 1u);  // at once
     CHECK_EQ(sim.sink.kb[0].first_key, 0x0C);
+}
+
+// With the knob held, pressing a key shows everything it does (tap, hold, double tap...), and still runs its Fn action.
+static void the_peek_shows_the_actions_of_a_pressed_key() {
+    Sim sim("gest", "", kGestureProfile);
+    sim.app.on_encoder_button(true, sim.now_ms);
+    sim.adv(700);                         // the peek is on
+    sim.app.on_key(3, true, sim.now_ms);  // K4: tap F, hold G, double tap H
+    sim.adv(30);
+    g_s = sim.snap();
+    CHECK_EQ(g_s.peek_key, 4);
+    CHECK(std::strstr(g_s.peek_title, "K4") != nullptr);
+    CHECK(std::strstr(g_s.peek_lines[0], "tap") != nullptr);
+    CHECK(std::strstr(g_s.peek_lines[1], "hold") != nullptr);
+    CHECK(std::strstr(g_s.peek_lines[2], "x2") != nullptr);
+    CHECK_EQ(g_s.peek_lines[3][0], '\0');  // no triple tap
+    sim.app.on_key(3, false, sim.now_ms);
+    sim.adv(3000);  // the detail goes away on its own
+    CHECK_EQ(sim.snap().peek_key, 0);
+    sim.app.on_encoder_button(false, sim.now_ms);
+    sim.adv(60);
+    // a key pressed before the peek is on shows nothing
+    Sim early("gest", "", kGestureProfile);
+    early.app.on_encoder_button(true, early.now_ms);
+    early.adv(100);
+    early.app.on_key(3, true, early.now_ms);
+    early.adv(900);
+    CHECK_EQ(early.snap().peek_key, 0);
 }
 
 static void hold_and_double_tap_on_one_key() {
@@ -1222,6 +1250,7 @@ int main() {
     single_double_triple_tap_run_their_own_action();
     a_plain_key_is_not_delayed_by_multi_tap_keys();
     hold_and_double_tap_on_one_key();
+    the_peek_shows_the_actions_of_a_pressed_key();
     combo_runs_its_action_and_not_the_keys();
     combo_keys_alone_still_work();
     combo_window_is_a_setting();

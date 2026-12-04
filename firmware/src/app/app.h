@@ -159,8 +159,10 @@ private:
     void          refresh_snapshot();
     void          light_key(uint8_t key, uint32_t now_ms);
     bool          map_home() const;
-    bool          fn_key_used_ = false;  ///< a key was pressed with the knob held (the peek shows the Fn layer)
+    uint8_t       peek_key_      = 0;  ///< key number (1..9) pressed while the peek was shown, 0 = none
+    uint32_t      peek_until_ms_ = 0;  ///< its detail stays on screen until then (or while the key is down)
     void          update_gesture_mode();
+    void          fill_peek_detail();
     void          make_note(KeySlot slot, bool combo, const Action& action, char* out, size_t cap) const;
     void          set_exec_note(KeySlot slot, bool combo, const Action& action, uint32_t now_ms);
     void          publish();

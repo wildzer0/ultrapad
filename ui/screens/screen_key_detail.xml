@@ -1,0 +1,26 @@
+<!-- Key detail: shown over Home while the knob is held (the peek) and a key is pressed: everything that key does.
+     Named widgets, filled by the firmware:
+       detail_ring      border colour = profile colour
+       detail_title     "K5 Label" (20/14/12)
+       detail_line_0..5 one line per action the key has: "tap F10", "hold Pause", "x2 ...", "x3 ...", "fn ...",
+                        "+K3 ..." (combo); unused lines stay empty -->
+<screen>
+    <view style_bg_color="0x000000" style_bg_opa="255" scrollable="false" style_pad_all="0">
+        <lv_obj name="detail_ring" width="240" height="240" align="center" scrollable="false" style_bg_opa="0"
+                style_radius="32767" style_pad_all="0" style_border_width="7" style_border_color="0x4C8DFF"/>
+        <lv_label name="detail_title" text="K5 Over" align="center" y="-80" width="150" long_mode="clip"
+                  style_text_font="font_20" style_text_color="0xFFFFFF" style_text_align="center"/>
+        <lv_label name="detail_line_0" text="tap F10" align="center" y="-46" width="150" long_mode="clip"
+                  style_text_font="font_14" style_text_color="0xFFFFFF" style_text_align="center"/>
+        <lv_label name="detail_line_1" text="hold Pause" align="center" y="-22" width="150" long_mode="clip"
+                  style_text_font="font_14" style_text_color="0xFFFFFF" style_text_align="center"/>
+        <lv_label name="detail_line_2" text="x2 Step" align="center" y="2" width="150" long_mode="clip"
+                  style_text_font="font_14" style_text_color="0xFFFFFF" style_text_align="center"/>
+        <lv_label name="detail_line_3" text="x3 Stop" align="center" y="26" width="150" long_mode="clip"
+                  style_text_font="font_14" style_text_color="0xFFFFFF" style_text_align="center"/>
+        <lv_label name="detail_line_4" text="fn Next" align="center" y="50" width="140" long_mode="clip"
+                  style_text_font="font_14" style_text_color="0xFFFFFF" style_text_align="center"/>
+        <lv_label name="detail_line_5" text="+K3 Mute" align="center" y="74" width="120" long_mode="clip"
+                  style_text_font="font_14" style_text_color="0xFFFFFF" style_text_align="center"/>
+    </view>
+</screen>
