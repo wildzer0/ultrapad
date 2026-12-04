@@ -16,7 +16,6 @@ export function DisplayPreview() {
   const d = s.draft;
   if (!d) return null;
   const color = d.color ?? DEFAULT_COLOR;
-  const style = s.settings?.home ?? 'icon';
   const fnLayer = view === 'fn';
   const iconName = d.icon ?? 'keyboard';
   const customId = customIconId(iconName);
@@ -27,17 +26,19 @@ export function DisplayPreview() {
   // A custom mask is drawn like the built-in bitmaps (in the profile colour); a colour icon as it is.
   const bitmap = customIcon ? (customIcon.format === 'mask' ? iconDataUrl(customIcon) : undefined) : ICON_BITMAPS[iconName];
   const colorIcon = customIcon?.format === 'color' ? iconDataUrl(customIcon) : '';
-  const iconSize = style === 'icon-large' ? 62 : 40; // same sizes as the pad (px on its 240 px screen)
-  const iconCenterY = style === 'icon-large' ? 120 : 92;
+  const iconSize = 40; // same size as the pad (px on its 240 px screen)
+  const iconCenterY = 92;
+  const profileCount = s.metas.length;
+  const profileIndex = Math.max(0, s.metas.findIndex((m) => m.id === d.id));
 
   return (
     <div className="mx-auto flex w-full max-w-[560px] items-center gap-5 rounded-xl border bg-card p-4">
       <svg viewBox="0 0 240 240" className="size-36 shrink-0 sm:size-44" role="img" aria-label="Anteprima del display">
         <circle cx="120" cy="120" r="120" fill="#000" />
         <circle cx="120" cy="120" r="116" fill="none" stroke={fnLayer ? '#F2A93B' : color} strokeWidth="7" />
-        {view === 'home' && style !== 'map' ? (
+        {view === 'home' ? (
           <g textAnchor="middle" fill="#fff" fontFamily="system-ui, sans-serif">
-            {style !== 'name' && bitmap && (
+            {bitmap && (
               <>
                 <defs>
                   <mask id="icon-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="240" height="240">
@@ -47,23 +48,25 @@ export function DisplayPreview() {
                 <rect x="0" y="0" width="240" height="240" fill={color} mask="url(#icon-mask)" />
               </>
             )}
-            {style !== 'name' && colorIcon && (
+            {colorIcon && (
               <image href={colorIcon} x={120 - iconSize / 2} y={iconCenterY - iconSize / 2} width={iconSize} height={iconSize} />
             )}
-            {style !== 'name' && !bitmap && !colorIcon && (
-              <text x="120" y={style === 'icon-large' ? 138 : 108} fontSize={style === 'icon-large' ? 74 : 46} fill={color}>
+            {!bitmap && !colorIcon && (
+              <text x="120" y="108" fontSize="46" fill={color}>
                 {ICON_GLYPHS[iconName] ?? '⌨'}
               </text>
             )}
-            {style !== 'icon-large' && (
-              <text x="120" y={style === 'name' ? 132 : 150} fontSize={d.name.length > 10 ? 22 : 30}>{d.name}</text>
-            )}
-            {style === 'icon' && d.encoder?.label && (
+            <text x="120" y="150" fontSize={d.name.length > 10 ? 22 : 30}>{d.name}</text>
+            {profileCount > 1 && Array.from({ length: profileCount }, (_, i) => (
+              <circle key={i} cx={120 + (i - (profileCount - 1) / 2) * 14} cy="38" r={i === profileIndex ? 5 : 3} fill={i === profileIndex ? color : '#4a4a4a'} />
+            ))}
+            {d.encoder?.label && (
               <text x="120" y="188" fontSize="13" fill="#7a7a7a">{d.encoder.label}</text>
             )}
           </g>
         ) : (
           <g fontFamily="system-ui, sans-serif" textAnchor="middle">
+            <text x="120" y="44" fontSize="15" fill="#fff">{d.name}</text>
             {d.keys.map((k, i) => {
               const x = 120 + ((i % 3) - 1) * 58 - 27;
               const y = 112 + (Math.floor(i / 3) - 1) * 58 - 27 - 4;
@@ -86,8 +89,8 @@ export function DisplayPreview() {
         <Tabs value={view} onValueChange={(v) => setView(v as View)}>
           <TabsList aria-label="Schermata">
             <TabsTrigger value="home">Home</TabsTrigger>
-            <TabsTrigger value="map">Mappa</TabsTrigger>
-            <TabsTrigger value="fn">Mappa Fn</TabsTrigger>
+            <TabsTrigger value="map">Manopola tenuta</TabsTrigger>
+            <TabsTrigger value="fn">+ tasto (Fn)</TabsTrigger>
           </TabsList>
         </Tabs>
         <p className="text-xs text-muted-foreground">Approssimata: sul pad le icone sono simboli LVGL.</p>

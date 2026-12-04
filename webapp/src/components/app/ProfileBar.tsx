@@ -8,6 +8,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSepara
 import { Kbd } from '@/components/ui/kbd';
 import { IconPicker } from '@/components/app/IconPicker';
 import { ProfileIcon } from '@/components/app/ProfileIcon';
+import { clashingProfiles, freeColor } from '@/lib/colorClash';
 import { DEFAULT_COLOR } from '@/model/profile';
 import {
   activateProfile, askConfirm, discardChanges, duplicateDraft, edit, exportDraft, isDirty, saveDraft, useStore,
@@ -19,8 +20,10 @@ export function ProfileBar() {
   const d = s.draft;
   if (!d) return null;
   const active = s.draftOnPad && s.active === d.id;
+  const clashes = clashingProfiles(d.color ?? DEFAULT_COLOR, d.id, s.metas);
 
   return (
+    <div className="flex flex-col gap-2">
     <div className="flex items-center gap-2">
       <input
         value={d.name}
@@ -63,6 +66,13 @@ export function ProfileBar() {
           )}
         </DropdownMenuContent>
       </DropdownMenu>
+    </div>
+    {clashes.length > 0 && (
+      <p className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+        Colore quasi uguale a {clashes.map((m) => m.name).join(', ')}: sul pad l’anello sembrerebbe lo stesso.
+        <Button variant="outline" size="sm" onClick={() => edit((p) => (p.color = freeColor(d.id, s.metas)))}>Usa un colore libero</Button>
+      </p>
+    )}
     </div>
   );
 }

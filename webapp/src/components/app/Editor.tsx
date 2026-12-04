@@ -19,32 +19,36 @@ const KEY_SLOTS: { slot: Slot; label: string; hint: string }[] = [
   { slot: 'tap2', label: 'Doppio', hint: 'Due tocchi veloci. Se lo imposti, il tocco singolo parte con un piccolo ritardo (il tempo si regola nelle Impostazioni).' },
   { slot: 'tap3', label: 'Triplo', hint: 'Tre tocchi veloci. Con il triplo (o il doppio) impostato, il tocco singolo parte con un piccolo ritardo e non resta premuto.' },
   { slot: 'hold', label: 'Lunga', hint: 'Se la imposti, il tocco parte al rilascio e questa dopo 0,4 s di pressione.' },
-  { slot: 'fn', label: 'Con manopola', hint: 'Tieni premuta la manopola e premi il tasto.' },
+  { slot: 'fn', label: 'Con manopola', hint: 'Tieni premuta la manopola e premi il tasto: sul display compare la mappa e questa è l’azione del tasto.' },
 ];
 const ENC_SLOTS: { slot: Slot; label: string; hint: string }[] = [
   { slot: 'cw', label: 'Orario', hint: 'Cosa succede ruotando la manopola in senso orario, a ogni scatto.' },
   { slot: 'ccw', label: 'Antiorario', hint: 'Cosa succede ruotando la manopola in senso antiorario, a ogni scatto.' },
-  { slot: 'click', label: 'Click', hint: 'Cosa succede premendo e rilasciando la manopola (meno di 0,6 s, senza ruotare).' },
+  { slot: 'click', label: 'Click', hint: 'Cosa succede premendo e rilasciando la manopola (senza tenerla premuta e senza ruotare).' },
 ];
 
 export function Editor({ className }: { className?: string }) {
   const s = useStore();
+  const [showMulti, setShowMulti] = useState(false);
   const d = s.draft;
   if (!d) return null;
 
   if (s.selection.kind === 'combo') return <ComboEditor index={s.selection.index} className={className} />;
   const isKey = s.selection.kind === 'key';
-  const slots = isKey ? KEY_SLOTS : ENC_SLOTS;
-  const slot = slots.find((x) => x.slot === s.slot) ?? slots[0];
   const index = s.selection.kind === 'key' ? s.selection.index : -1;
   const key = isKey ? d.keys[index] : null;
+  // Double and triple tap are advanced: they appear once set, or when asked for (they delay the single tap).
+  const usesMulti = !!key && ((key.tap2 && key.tap2.type !== 'none') || (key.tap3 && key.tap3.type !== 'none'));
+  const multiShown = showMulti || usesMulti || s.slot === 'tap2' || s.slot === 'tap3';
+  const slots = isKey ? KEY_SLOTS.filter((x) => multiShown || (x.slot !== 'tap2' && x.slot !== 'tap3')) : ENC_SLOTS;
+  const slot = slots.find((x) => x.slot === s.slot) ?? slots[0];
   const action = currentAction({ ...s, slot: slot.slot });
 
   return (
     <div className={cn('flex flex-col gap-5', className)}>
       <div>
         <h2 className="text-base font-semibold">{isKey ? `Tasto ${index + 1}` : 'Manopola'}</h2>
-        <p className="text-xs text-muted-foreground">{isKey ? 'Scegli cosa fa questo tasto.' : 'Rotazione e click sono configurabili. Premi e ruota per cambiare profilo.'}</p>
+        <p className="text-xs text-muted-foreground">{isKey ? 'Scegli cosa fa questo tasto.' : 'Ruota e premi per le azioni del profilo. Tienila premuta per vedere la mappa dei tasti; premi e ruota per cambiare profilo o aprire il menu.'}</p>
       </div>
 
       {key && (
@@ -58,6 +62,17 @@ export function Editor({ className }: { className?: string }) {
       )}
 
       {key && <KeyLook index={index} />}
+
+      {!isKey && (
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="enc-label">Cosa fa la manopola (max 10 caratteri)</Label>
+          <Input
+            id="enc-label" maxLength={10} value={d.encoder?.label ?? ''} placeholder="es. Volume"
+            onChange={(e) => edit((p) => { p.encoder = { ...(p.encoder ?? {}), label: e.target.value }; })}
+          />
+          <p className="text-xs text-muted-foreground">Compare sul display, sotto il nome del profilo.</p>
+        </div>
+      )}
 
       <Tabs value={slot.slot} onValueChange={(v) => setSlot(v as Slot)}>
         <TabsList aria-label="Quando">
@@ -74,6 +89,11 @@ export function Editor({ className }: { className?: string }) {
         </TabsList>
       </Tabs>
       <p className="-mt-2 text-xs text-muted-foreground">{slot.hint}</p>
+      {isKey && !multiShown && (
+        <button type="button" className="-mt-3 self-start text-xs text-muted-foreground underline underline-offset-2" onClick={() => setShowMulti(true)}>
+          Doppio e triplo tocco…
+        </button>
+      )}
 
       <ActionForm
         key={`${s.selection.kind}-${index}-${slot.slot}`}

@@ -158,6 +158,9 @@ describe('web app', () => {
 
   it('offers double and triple tap slots on a key', async () => {
     const user = await openDemo();
+    // They are advanced: hidden until asked for.
+    expect(screen.getAllByRole('tab').map((t) => t.textContent).join(' ')).not.toMatch(/Doppio/);
+    await user.click(screen.getByRole('button', { name: /doppio e triplo tocco/i }));
     const tabs = screen.getAllByRole('tab').map((t) => t.textContent);
     expect(tabs.join(' ')).toMatch(/Doppio/);
     expect(tabs.join(' ')).toMatch(/Triplo/);

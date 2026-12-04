@@ -15,7 +15,7 @@ import { UsbFlasher } from '@/components/app/UsbFlasher';
 import { Switch } from '@/components/ui/switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useTheme } from '@/lib/theme';
-import { PROTO, type HostLayout, type HostOs, type Settings } from '@/model/types';
+import { PROTO, type HostLayout, type HostOs } from '@/model/types';
 import {
   askConfirm, createProfile, deleteProfile, dismissOutdated, updateOutdatedPad, exportBackup, exportDraft, factoryReset, guard, importFile, isDirty,
   rebootToBootloader, resolveNav, saveDraft, selectProfile, setDialog, updateSettings, useStore,
@@ -73,18 +73,6 @@ export function SettingsDialog() {
               <p className="text-xs text-muted-foreground">Serve alle azioni “Testo”: lo stesso carattere si scrive con tasti diversi.</p>
             </div>
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="home">Schermata Home del display</Label>
-              <Select value={s.settings.home} onValueChange={(v) => void updateSettings({ home: v as Settings['home'] })}>
-                <SelectTrigger id="home"><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="icon">Icona e nome</SelectItem>
-                  <SelectItem value="name">Solo nome</SelectItem>
-                  <SelectItem value="icon-large">Icona grande</SelectItem>
-                  <SelectItem value="map">Mappa dei tasti (si usa direttamente)</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="flex flex-col gap-1.5">
               <Label htmlFor="rotation">Rotazione del display</Label>
               <Select value={String(s.settings.rotation)} onValueChange={(v) => void updateSettings({ rotation: Number(v) as 0 | 180 })}>
                 <SelectTrigger id="rotation"><SelectValue /></SelectTrigger>
@@ -107,7 +95,27 @@ export function SettingsDialog() {
               </p>
             </div>
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="long-press">Pressione lunga della manopola (menu)</Label>
+              <Label htmlFor="home-timeout">Ritorno alla Home dopo</Label>
+              <Select value={String(s.settings.home_timeout_s)} onValueChange={(v) => void updateSettings({ home_timeout_s: Number(v) })}>
+                <SelectTrigger id="home-timeout"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {withCurrent(HOME_TIMEOUT_STEPS, s.settings.home_timeout_s).map((v) => <SelectItem key={v} value={String(v)}>{secs(v)}</SelectItem>)}
+                </SelectContent>
+              </Select>
+              <p className="text-xs text-muted-foreground">Se lasci Mappa, Test o Impostazioni aperti, il display torna da solo alla Home.</p>
+            </div>
+            <div className="flex items-center justify-between gap-3 rounded-xl border bg-card px-4 py-3">
+              <div className="min-w-0">
+                <Label htmlFor="enc-invert">Inverti il verso della manopola</Label>
+                <p className="text-xs text-muted-foreground">Se girando in senso orario succede l’azione “antiorario”.</p>
+              </div>
+              <Switch id="enc-invert" checked={s.settings.enc_invert} onCheckedChange={(on) => void updateSettings({ enc_invert: on })} />
+            </div>
+            <details className="rounded-xl border bg-card px-4 py-3">
+              <summary className="cursor-pointer text-sm font-medium">Avanzate: tempi dei gesti, schermo e timer</summary>
+              <div className="mt-4 flex flex-col gap-5">
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="long-press">Tenuta della manopola (mostra la mappa)</Label>
               <Select value={String(s.settings.long_press_ms)} onValueChange={(v) => void updateSettings({ long_press_ms: Number(v) })}>
                 <SelectTrigger id="long-press"><SelectValue /></SelectTrigger>
                 <SelectContent>
@@ -145,16 +153,6 @@ export function SettingsDialog() {
               </Select>
               <p className="text-xs text-muted-foreground">Vale per i tasti con un’azione “Doppio” o “Triplo”: il tocco singolo parte dopo questo tempo.</p>
             </div>
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="home-timeout">Ritorno alla Home dopo</Label>
-              <Select value={String(s.settings.home_timeout_s)} onValueChange={(v) => void updateSettings({ home_timeout_s: Number(v) })}>
-                <SelectTrigger id="home-timeout"><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  {withCurrent(HOME_TIMEOUT_STEPS, s.settings.home_timeout_s).map((v) => <SelectItem key={v} value={String(v)}>{secs(v)}</SelectItem>)}
-                </SelectContent>
-              </Select>
-              <p className="text-xs text-muted-foreground">Se lasci Mappa, Test o Impostazioni aperti, il display torna da solo alla Home.</p>
-            </div>
             <div className="flex items-center justify-between gap-3 rounded-xl border bg-card px-4 py-3">
               <div className="min-w-0">
                 <Label htmlFor="release-trigger">Esegui al rilascio</Label>
@@ -162,14 +160,9 @@ export function SettingsDialog() {
               </div>
               <Switch id="release-trigger" checked={s.settings.release_trigger} onCheckedChange={(on) => void updateSettings({ release_trigger: on })} />
             </div>
-            <div className="flex items-center justify-between gap-3 rounded-xl border bg-card px-4 py-3">
-              <div className="min-w-0">
-                <Label htmlFor="enc-invert">Inverti il verso della manopola</Label>
-                <p className="text-xs text-muted-foreground">Se girando in senso orario succede l’azione “antiorario”.</p>
+                <DisplaySettings settings={s.settings} />
               </div>
-              <Switch id="enc-invert" checked={s.settings.enc_invert} onCheckedChange={(on) => void updateSettings({ enc_invert: on })} />
-            </div>
-            <DisplaySettings settings={s.settings} />
+            </details>
           </div>
         )}
       </DialogContent>

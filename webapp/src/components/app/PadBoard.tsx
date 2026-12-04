@@ -114,7 +114,7 @@ export function PadBoard() {
 
       <p className="mx-auto flex max-w-[560px] items-center gap-2 text-xs text-muted-foreground">
         <Layers3 className="size-3.5 shrink-0" />
-        Tieni premuta la manopola e ruotala per scegliere il profilo; rilasciando lo attivi. Una pressione lunga senza ruotare apre il menu del display.
+        Tieni premuta la manopola per vedere la mappa dei tasti (con un tasto in più premuto: azione “Con manopola”). Premi e ruota per scegliere il profilo: l’ultima posizione, l’ingranaggio, apre il menu.
       </p>
 
       <DisplayPreview />
