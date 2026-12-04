@@ -954,6 +954,22 @@ static void the_message_duration_setting_applies_to_the_peek_detail() {
     CHECK(found);
 }
 
+// The message on Home names the gesture that ran: a double tap must not look like a single tap.
+static void the_home_message_names_the_gesture() {
+    Sim sim("named", "", kLabelledProfile);
+    tap_hid(sim, 0, 1);
+    sim.adv(300);
+    CHECK(std::strcmp(sim.snap().toast, "Line") == 0);  // a single tap: the key's name
+    tap_hid(sim, 0, 2);
+    sim.adv(400);
+    CHECK(std::strcmp(sim.snap().toast, "x2 Circle") == 0);  // the double tap: its own name
+    sim.app.on_key(0, true, sim.now_ms);
+    sim.adv(500);
+    CHECK(std::strcmp(sim.snap().toast, "hold Rect") == 0);
+    sim.app.on_key(0, false, sim.now_ms);
+    sim.adv(60);
+}
+
 static void hold_and_double_tap_on_one_key() {
     Sim sim("gest", "", kGestureProfile);
     sim.app.on_key(3, true, sim.now_ms);
@@ -1318,6 +1334,7 @@ int main() {
     hold_and_double_tap_on_one_key();
     the_peek_shows_the_actions_of_a_pressed_key();
     action_names_replace_the_automatic_description();
+    the_home_message_names_the_gesture();
     the_message_duration_setting_applies_to_the_peek_detail();
     combo_runs_its_action_and_not_the_keys();
     combo_keys_alone_still_work();

@@ -281,7 +281,7 @@ void App::dispatch_home(const GestureEvent& gesture, uint32_t now_ms) {
             light_key(gesture.index, now_ms);
             set_exec_note(gesture.slot, false, action, slot_label(gesture.index, gesture.slot), now_ms);
             count_key(gesture.index);
-            if (active_.keys[gesture.index].label[0]) show_toast(active_.keys[gesture.index].label);
+            show_key_toast(gesture.index, gesture.slot, action);
             if (remote_test_) break;
             // Double / triple taps are short pulses: a "while held" loop on them would end at once, so it runs once.
             if (gesture.slot == KeySlot::Tap2 || gesture.slot == KeySlot::Tap3)
@@ -914,7 +914,7 @@ void App::finish_key(uint8_t key, uint32_t now_ms) {
         if (was_combo) key_lit_until_[partner] = now_ms + cfg::kKeyLitMs;
         count_key(key);
         if (was_combo) count_key(partner);
-        if (!was_combo && active_.keys[key].label[0]) show_toast(active_.keys[key].label);
+        if (!was_combo) show_key_toast(key, slot, action);
         if (!remote_test_) exec_.pulse(key, action, now_ms);
     }
     refresh_preview();
@@ -1033,6 +1033,19 @@ void App::fill_peek_detail() {
         add(name, combo.action);
         break;  // one line: the first combo this key is in
     }
+}
+
+// The message on Home when a key acts: the key's name for a plain tap; for the other gestures the gesture and what
+// it runs ("x2 Circle", "hold Rect", "fn Next"), so a double tap does not look like a single one.
+void App::show_key_toast(uint8_t key_index, KeySlot slot, const Action& action) {
+    if (key_index >= cfg::kKeyCount) return;
+    if (slot == KeySlot::Tap) {
+        if (active_.keys[key_index].label[0]) show_toast(active_.keys[key_index].label);
+        return;
+    }
+    char note[24];
+    make_note(slot, false, action, slot_label(key_index, slot), note, sizeof(note));
+    show_toast(note);
 }
 
 void App::set_exec_note(KeySlot slot, bool combo, const Action& action, const char* label, uint32_t now_ms) {

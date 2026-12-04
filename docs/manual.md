@@ -51,7 +51,7 @@ Turning the knob while a menu is open moves through the menu instead; see [Using
 
 ## Using the display
 
-The display normally shows the **Home** screen: the active profile's icon and name, what the knob does, a ring in the profile colour, and **one dot per profile** (the active one is bigger and in the profile colour, so you always know which one you are on, even when two profiles share a colour). A green dot at the top means the web app is connected. When you press a key, its label appears for a second.
+The display normally shows the **Home** screen: the active profile's icon and name, what the knob does, a ring in the profile colour, and **one dot per profile** (the active one is bigger and in the profile colour, so you always know which one you are on, even when two profiles share a colour). A green dot at the top means the web app is connected. When you press a key, a message appears: the key's name for a plain tap, or the gesture and its action for the others (*x2 Circle*, *hold Rect*).
 
 **Hold the knob** and the Home turns into the **map of the keys** (see [The map of the keys](#the-map-of-the-keys-peek)); let go and you are back.
 

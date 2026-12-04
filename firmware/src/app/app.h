@@ -154,6 +154,7 @@ private:
     void          update_gesture_mode();
     void          fill_peek_detail();
     const char*   slot_label(uint8_t key_index, KeySlot slot) const;
+    void          show_key_toast(uint8_t key_index, KeySlot slot, const Action& action);
     void make_note(KeySlot slot, bool combo, const Action& action, const char* label, char* out, size_t cap) const;
     void set_exec_note(KeySlot slot, bool combo, const Action& action, const char* label, uint32_t now_ms);
     void publish();
