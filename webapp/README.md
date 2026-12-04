@@ -22,7 +22,7 @@ WebSerial richiede una pagina servita da `https://` o da `localhost`. Per pubbli
 6. `⌘K` / `Ctrl+K` apre la **ricerca comandi**: cambia profilo, crea, salva, esporta, impostazioni, tema.
 7. **Test dal vivo**: il pad non scrive nulla sul PC e i tasti premuti si illuminano nella pagina.
 
-Il **pulsante della manopola** ha i gesti completi (SPEC.md §3.1): click configurabile, premi e ruota per scegliere il profilo, pressione lunga per il menu del display. Dal menu "Collegato": Impostazioni (sistema operativo, layout, Home, rotazione e spegnimento del display, tempi della pressione lunga, verso della manopola), Backup e ripristino, Firmware (con scrittura diretta del `.uf2` via WebUSB, `src/firmware/`). La luminosità non compare: il modulo non ha il pin BL.
+Il **pulsante della manopola** ha i gesti completi (SPEC.md §3.1): click configurabile, tenuta per vedere la mappa dei tasti, premi e ruota per scegliere il profilo o aprire il menu (l'ingranaggio). Dal menu "Collegato": Impostazioni (sistema operativo, layout, rotazione e spegnimento del display, ritorno alla Home, verso della manopola; in "Avanzate" i tempi dei gesti), Backup e ripristino, Firmware (con scrittura diretta del `.uf2` via WebUSB, `src/firmware/`). La luminosità non compare: il modulo non ha il pin BL.
 
 ## Scelte di interfaccia
 

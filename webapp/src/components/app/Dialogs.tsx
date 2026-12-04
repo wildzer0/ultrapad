@@ -115,7 +115,7 @@ export function SettingsDialog() {
               <summary className="cursor-pointer text-sm font-medium">Avanzate: tempi dei gesti, schermo e timer</summary>
               <div className="mt-4 flex flex-col gap-5">
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="long-press">Tenuta della manopola (mostra la mappa)</Label>
+              <Label htmlFor="long-press">Pressione lunga della manopola (indietro nei menu)</Label>
               <Select value={String(s.settings.long_press_ms)} onValueChange={(v) => void updateSettings({ long_press_ms: Number(v) })}>
                 <SelectTrigger id="long-press"><SelectValue /></SelectTrigger>
                 <SelectContent>

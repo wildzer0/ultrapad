@@ -19,10 +19,11 @@ Il firmware crea la schermata con `screen_<nome>_create()` e riempie solo i widg
 
 | Schermata (XML) | Quando | Widget con nome |
 |---|---|---|
-| `screen_home`, `_home_name`, `_home_icon` | Home, stile icona + nome / solo nome / solo icona | `home_ring`, `icon_slot`, `home_name`, `home_enc_label` + `home_overlay` |
+| `screen_home` | Home (una sola) | `home_ring`, `icon_slot`, `home_name`, `home_enc_label`, `home_dots` (pallini dei profili) + `home_overlay` |
+| `screen_home_map` | Il peek: la mappa dei tasti sopra la Home, a manopola tenuta | `home_ring`, `peek_title`, `map_key_0..8`, `map_knob_label` + `home_overlay` |
 | `screen_release_preview`, `_release_cancelled` | Tasto tenuto ("trigger al rilascio") | `preview_ring`, `preview_title`, `preview_action` |
-| `screen_selector` | Elenco profili | `selector_ring`, `selector_orbit`, `icon_slot`, `selector_name`, `selector_hint` |
-| `screen_menu` | Menu principale | `menu_ring`, `menu_item_0..5` |
+| `screen_selector` | Selettore: profili su un anello e, ultima posizione, l'ingranaggio (menu) | `selector_ring`, `selector_orbit`, `icon_slot`, `selector_name`, `selector_hint` (oggi sempre nascosto) |
+| `screen_menu` | Menu principale | `menu_ring`, `menu_item_0..4` (Map, Test, Timer, Settings, Exit) |
 | `screen_settings` | Impostazioni | `settings_ring`, `settings_row_0..4` |
 | `screen_map`, `_map_fn` | Mappa e livello Fn | `map_ring`, `map_key_0..8` (componente `key_cell`, con `cell_number`, `cell_extras`, `cell_label`, `cell_icon_slot`, `cell_label_small`), `map_knob_label` |
 | `screen_stats`, `_stats_keys` | Statistiche: pagine di testo / mappa di calore | `stats_ring`, `stats_title`, `stats_row_0..4`, `heat_cell_0..8`, `stats_dot_0..2` |
@@ -44,8 +45,8 @@ Esempio: una schermata "Info". Servono quattro cose: il disegno (editor), l'elen
 1. **Disegno** (editor): crea `screens/screen_info.xml` (il nome del file è il nome della schermata: niente nomi riservati come `preview`). Dai un `name` ai widget che il firmware deve riempire, es. `info_title`. Rigenera.
 2. **Schermata** (`firmware/src/app/ui_snapshot.h`): aggiungi `Info` all'enum `Screen`. Se mostra dati, aggiungi i campi a `UiSnapshot` e riempili in `App::refresh_snapshot()` (`app.cpp`).
 3. **Voce di menu**:
-   - In `components`/`screens/screen_menu.xml` aggiungi `menu_item_6` (testo, posizione) e, se serve, riposiziona le altre: oggi 6 righe da 32 px riempiono il cerchio, con 7 devi stringerle o ridurre il font.
-   - In `ui_snapshot.h` porta `kMenuItems` da 6 a 7.
+   - In `components`/`screens/screen_menu.xml` aggiungi `menu_item_6` (testo, posizione) e, se serve, riposiziona le altre: oggi 5 righe da 32 px: con 6 o 7 devi stringerle o ridurre il font.
+   - In `ui_snapshot.h` porta `kMenuItems` (oggi 5) a 6.
    - In `App::dispatch_menu()` (`app.cpp`) l'ordine delle voci è l'ordine dei `case`: l'ultima, **Exit**, è il `default`. Inserisci la voce prima di Exit: `case 5: go(Screen::Info); break;` e Exit resta nel `default`. L'ordine nell'XML deve essere lo stesso.
 4. **Gestione dei gesti** (`app.cpp` e `app.h`): aggiungi `dispatch_info(const GestureEvent&)` e il `case Screen::Info:` nello `switch` di `App::dispatch`. Di norma la pressione lunga (`MenuOpen`) torna al menu con `go(Screen::Menu)`: copia `dispatch_stats`.
 5. **Disegno con i dati** (`firmware/src/ui/screens.cpp`): includi `screens/screen_info_gen.h`, scrivi `create_info_screen(snapshot)` come le altre (`screen_info_create()` + `fit_named`/`set_text` per i widget con nome) e aggiungi `case Screen::Info:` in `create_designed_screen()`. Il compilatore avvisa se dimentichi il `case`.
