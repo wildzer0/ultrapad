@@ -158,6 +158,7 @@ void macropad_ui_init_gen(const char * asset_path);
 #include "components/timer_arc_gen.h"
 #include "screens/screen_home_gen.h"
 #include "screens/screen_home_map_gen.h"
+#include "screens/screen_key_detail_gen.h"
 #include "screens/screen_menu_gen.h"
 #include "screens/screen_release_cancelled_gen.h"
 #include "screens/screen_release_preview_gen.h"

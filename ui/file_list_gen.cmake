@@ -18,6 +18,7 @@ list(
   ${CMAKE_CURRENT_LIST_DIR}/macropad_ui.c
   ${CMAKE_CURRENT_LIST_DIR}/screens/screen_home_gen.c
   ${CMAKE_CURRENT_LIST_DIR}/screens/screen_home_map_gen.c
+  ${CMAKE_CURRENT_LIST_DIR}/screens/screen_key_detail_gen.c
   ${CMAKE_CURRENT_LIST_DIR}/screens/screen_menu_gen.c
   ${CMAKE_CURRENT_LIST_DIR}/screens/screen_release_cancelled_gen.c
   ${CMAKE_CURRENT_LIST_DIR}/screens/screen_release_preview_gen.c
