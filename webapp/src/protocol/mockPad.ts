@@ -19,7 +19,7 @@ export const DEFAULT_PROFILES: Profile[] = Object.values(defaultFiles).sort((a, 
 
 const DEFAULT_SETTINGS: Settings = {
   os: 'win', layout: 'us', off_s: 120, rotation: 0,
-  long_press_ms: 600, hold_ms: 400, enc_invert: true, home_timeout_s: 30, release_trigger: false, combo_ms: 50, tap_ms: 200,
+  long_press_ms: 600, hold_ms: 400, enc_invert: true, message_ms: 2000, home_timeout_s: 30, release_trigger: false, combo_ms: 50, tap_ms: 200,
   standby: 'logo', standby_text: 'ULTRAPAD', standby_icon: '', standby_color: '#FFFFFF', standby_level: 15,
   timer_work: '', timer_rest: '#2EB67D', timer_done: '#E5484D', timer_presets: [],
 };
@@ -221,6 +221,7 @@ export class MockPad implements Transport {
     if (s.long_press_ms !== undefined && !inRange(s.long_press_ms, 300, 2000)) return 'long_press_ms: 300..2000';
     if (s.hold_ms !== undefined && !inRange(s.hold_ms, 150, 1500)) return 'hold_ms: 150..1500';
     if (s.enc_invert !== undefined && typeof s.enc_invert !== 'boolean') return 'enc_invert: true or false';
+    if (s.message_ms !== undefined && !inRange(s.message_ms, 300, 10000)) return 'message_ms: 300..10000';
     if (s.home_timeout_s !== undefined && !inRange(s.home_timeout_s, 0, 3600)) return 'home_timeout_s: 0..3600';
     if (s.release_trigger !== undefined && typeof s.release_trigger !== 'boolean') return 'release_trigger: true or false';
     if (s.standby !== undefined && !['logo', 'icon', 'text', 'blank'].includes(s.standby)) return 'standby: logo, icon, text or blank';

@@ -918,6 +918,30 @@ static void action_names_replace_the_automatic_description() {
     CHECK(std::strcmp(test_sim.snap().test_line2, "Rect") == 0);
 }
 
+// The message duration setting governs the key detail of the peek (and the other messages): 0.5 s here.
+static void the_message_duration_setting_applies_to_the_peek_detail() {
+    Sim sim("gest", R"(,"message_ms":500)", kGestureProfile);
+    sim.app.on_encoder_button(true, sim.now_ms);
+    sim.adv(700);
+    sim.app.on_key(3, true, sim.now_ms);
+    sim.adv(30);
+    sim.app.on_key(3, false, sim.now_ms);
+    sim.adv(100);
+    CHECK_EQ(sim.snap().peek_key, 4);  // still there shortly after the release
+    sim.adv(700);
+    CHECK_EQ(sim.snap().peek_key, 0);  // gone after 0.5 s (the default 2 s would still show it)
+    // and it is a row of the settings screen
+    Sim row_sim;
+    row_sim.open_menu();
+    row_sim.rotate(+1);
+    row_sim.rotate(+1);
+    row_sim.click();  // Settings
+    bool found = false;
+    for (int row = 0; row < row_sim.snap().settings_count; ++row)
+        found = found || std::strncmp(row_sim.snap().settings_text[row], "Messages", 8) == 0;
+    CHECK(found);
+}
+
 static void hold_and_double_tap_on_one_key() {
     Sim sim("gest", "", kGestureProfile);
     sim.app.on_key(3, true, sim.now_ms);
@@ -1282,6 +1306,7 @@ int main() {
     hold_and_double_tap_on_one_key();
     the_peek_shows_the_actions_of_a_pressed_key();
     action_names_replace_the_automatic_description();
+    the_message_duration_setting_applies_to_the_peek_detail();
     combo_runs_its_action_and_not_the_keys();
     combo_keys_alone_still_work();
     combo_window_is_a_setting();

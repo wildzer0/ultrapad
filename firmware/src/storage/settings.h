@@ -33,6 +33,7 @@ struct Settings {
     uint16_t        combo_ms       = cfg::kComboMs;             ///< two keys within this time = a combo, 20..200
     uint16_t        tap_ms         = cfg::kTapMs;          ///< next tap of a double/triple tap within this, 100..600
     bool            encoder_invert = cfg::kEncoderInvert;  ///< swap the rotation direction
+    uint16_t        message_ms = 2000;  ///< how long messages stay on the display (key name, detail, note), 300..10000
     uint16_t        home_timeout_s = 30;  ///< seconds of inactivity before any other screen returns to Home (0 = never)
     // Screensaver (what the display shows after `off_s`; the panel has no backlight pin, so it is drawn dark)
     uint8_t  standby_style                     = 0;           ///< 0 = logo, 1 = icon, 2 = text, 3 = blank

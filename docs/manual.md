@@ -283,6 +283,7 @@ Open **Settings (Impostazioni)** from the pad menu in the top right.
 | **Key long press** | How long a key is held before its *Hold* action (default 400 ms). |
 | **Combo time** | Window for two keys to count as a combo (default 50 ms). |
 | **Time between taps** | Window for double and triple taps (default 200 ms). |
+| **Message duration** | How long the display keeps the name of the key you pressed, the key detail (hold the knob and press a key) and the line under the map: 0.5, 1, 2 (default), 3 or 5 seconds. Also on the pad: Menu → Settings → *Messages*. |
 | **Return to Home after** | Seconds of inactivity before other screens go back to Home (default 30, or never). |
 | **Run on release** | Keys act when released, with a preview and a way to cancel. |
 | **Invert knob direction** | Swaps clockwise and counter-clockwise. |
@@ -369,6 +370,7 @@ Your profiles, settings and icons are kept. If the web app and the firmware spea
 | Pausa | Pause (delay) |
 | Ripetizione | Repetition |
 | Esegui al rilascio | Run on release |
+| Durata dei messaggi sul display | Message duration |
 | Ritorno alla Home dopo | Return to Home after |
 | Inverti il verso della manopola | Invert knob direction |
 | Nuova icona / A tinta / A colori | New icon / Single colour / Full colour |

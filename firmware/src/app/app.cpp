@@ -23,7 +23,8 @@ bool reached(uint32_t now, uint32_t deadline_ms) {
 const uint16_t kHomeTimeoutSteps[] = {0, 10, 20, 30, 60, 120};
 
 // Allowed values (seconds, 0 = never) for the Dim / Off rows of the settings screen; editing steps through them.
-const uint16_t kOffSteps[] = {0, 60, 120, 300, 600, 1800};
+const uint16_t kMessageSteps[] = {500, 1000, 2000, 3000, 5000};  // ms
+const uint16_t kOffSteps[]     = {0, 60, 120, 300, 600, 1800};
 
 template <size_t N>
 // Index of the step closest to an arbitrary stored value (settings.json may hold any number).
@@ -269,7 +270,7 @@ void App::dispatch_home(const GestureEvent& gesture, uint32_t now_ms) {
         case GestureEvent::Type::KeyPress: {
             if (enc_down_ && reached(now_ms, enc_down_since_ms_ + cfg::kFnShowMs)) {  // the peek is on: show this key
                 peek_key_      = static_cast<uint8_t>(gesture.index + 1);
-                peek_until_ms_ = now_ms + cfg::kPeekDetailMs;
+                peek_until_ms_ = now_ms + settings_.message_ms;
             }
             const Action& action = key_action(gesture.index, gesture.slot);
             if (action.type == ActionType::None) break;
@@ -719,7 +720,8 @@ void App::apply_settings() {
     timing.combo_ms      = settings_.combo_ms;
     timing.tap_ms        = settings_.tap_ms;
     gestures_.set_timing(timing);
-    snap_.rotation = settings_.rotation;
+    snap_.rotation   = settings_.rotation;
+    snap_.message_ms = settings_.message_ms;
     timer_.set_custom(settings_.timer_presets, settings_.ntimer_presets);
     snap_.timer_color_work = settings_.timer_work;
     snap_.timer_color_rest = settings_.timer_rest;
@@ -732,10 +734,16 @@ void App::apply_settings() {
 
 // Rows of the on-device settings screen, top to bottom.
 App::SettingsItem App::settings_item(uint8_t row) const {
-    static constexpr SettingsItem kAllItems[] = {
-        SettingsItem::Os,       SettingsItem::Layout,         SettingsItem::Off,
-        SettingsItem::Rotation, SettingsItem::HomeTimeout,    SettingsItem::ReleaseTrigger,
-        SettingsItem::Stats,    SettingsItem::UpdateFirmware, SettingsItem::Info};
+    static constexpr SettingsItem kAllItems[] = {SettingsItem::Os,
+                                                 SettingsItem::Layout,
+                                                 SettingsItem::Off,
+                                                 SettingsItem::Rotation,
+                                                 SettingsItem::Messages,
+                                                 SettingsItem::HomeTimeout,
+                                                 SettingsItem::ReleaseTrigger,
+                                                 SettingsItem::Stats,
+                                                 SettingsItem::UpdateFirmware,
+                                                 SettingsItem::Info};
     return row < kSettingsRows ? kAllItems[row] : SettingsItem::Info;
 }
 
@@ -769,6 +777,10 @@ void App::settings_row_text(uint8_t row, char* out, size_t cap) const {
             std::snprintf(out, cap, "Rotate  %u", settings.rotation);
             break;
             break;
+        case SettingsItem::Messages:
+            std::snprintf(out, cap, "Messages  %u.%us", settings.message_ms / 1000u,
+                          settings.message_ms % 1000u / 100u);
+            break;
         case SettingsItem::HomeTimeout:
             if (settings.home_timeout_s)
                 std::snprintf(out, cap, "Auto home  %us", settings.home_timeout_s);
@@ -798,6 +810,7 @@ void App::settings_edit(uint8_t row, int8_t dir) {
             break;
         case SettingsItem::Off: settings.off_s = step_value(kOffSteps, settings.off_s, dir); break;
         case SettingsItem::Rotation: settings.rotation = settings.rotation == 0 ? 180 : 0; break;
+        case SettingsItem::Messages: settings.message_ms = step_value(kMessageSteps, settings.message_ms, dir); break;
         case SettingsItem::HomeTimeout:
             settings.home_timeout_s = step_value(kHomeTimeoutSteps, settings.home_timeout_s, dir);
             break;
@@ -1036,7 +1049,7 @@ void App::fill_peek_detail() {
 
 void App::set_exec_note(KeySlot slot, bool combo, const Action& action, const char* label, uint32_t now_ms) {
     make_note(slot, combo, action, label, exec_note_, sizeof(exec_note_));
-    exec_note_until_ = now_ms + cfg::kMapNoteMs;
+    exec_note_until_ = now_ms + settings_.message_ms;
 }
 
 // The map used as Home (home style "map", and we are on Home). There the long press of the knob must not open the menu:

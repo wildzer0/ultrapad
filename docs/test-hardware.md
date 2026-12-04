@@ -72,6 +72,7 @@ Apri un editor di testo con la tastiera a vista o un "key tester" (es. https://k
 - [ ] **Pagina Timer** con un timer in corso: ruotare la manopola non fa niente; premi + ruota e rilascia porta alla Home e il timer continua.
 - [ ] Web app → menu del profilo → **Stampa la legenda dei tasti**: pagina A4 con 9 quadrati da 19 mm col nome e l'azione di ogni tasto.
 - [ ] Nel menu e nelle sue schermate la **pressione lunga** (0,6 s) torna indietro come prima; sulla Home non apre più il menu.
+- [ ] **Durata dei messaggi** (Impostazioni → *Durata dei messaggi*, o sul pad Menu → Settings → *Messages*): a 0,5 s il nome del tasto premuto sparisce quasi subito, a 5 s resta a lungo; vale anche per il dettaglio del peek e per la riga sotto la mappa.
 - [ ] **Toast**: scrivendo con un tasto compare l'etichetta per circa 1 s al posto della riga della manopola, senza sovrapporsi.
 - [ ] Con due profili dello stesso colore, nome e pallini bastano per capire quale è attivo.
 

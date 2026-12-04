@@ -57,7 +57,7 @@ static void info_and_list() {
     Rig               rig;
     const std::string info = rig.ask(R"({"id":1,"cmd":"info"})");
     CHECK(has(info, R"("id":1,"ok":true)"));
-    CHECK(has(info, R"("proto":13)"));
+    CHECK(has(info, R"("proto":14)"));
     CHECK(has(info, R"("icons":[)"));
     const std::string list = rig.ask(R"({"id":2,"cmd":"list"})");
     CHECK(has(list, R"("id":"vscode-debug")"));
@@ -133,6 +133,17 @@ static void release_trigger_and_home_timeout_settings() {
     CHECK(has(rig.ask(R"({"id":3,"cmd":"set_settings","settings":{"home_timeout_s":4000}})"), R"("ok":false)"));
     CHECK(has(rig.ask(R"({"id":4,"cmd":"set_settings","settings":{"release_trigger":"yes"}})"), R"("ok":false)"));
     CHECK_EQ(rig.settings.home_timeout_s, 45);  // a rejected update changes nothing
+}
+
+// How long messages stay on the display: one setting for all of them (300..10000 ms, default 2000).
+static void message_duration_setting() {
+    Rig rig;
+    CHECK(has(rig.ask(R"({"id":1,"cmd":"get_settings"})"), R"("message_ms":2000)"));
+    CHECK(has(rig.ask(R"({"id":2,"cmd":"set_settings","settings":{"message_ms":500}})"), R"("ok":true)"));
+    CHECK_EQ(rig.settings.message_ms, 500);
+    CHECK(has(rig.ask(R"({"id":3,"cmd":"set_settings","settings":{"message_ms":100}})"), R"("error":"validation")"));
+    CHECK(has(rig.ask(R"({"id":4,"cmd":"set_settings","settings":{"message_ms":20000}})"), R"("error":"validation")"));
+    CHECK_EQ(rig.settings.message_ms, 500);
 }
 
 static void settings_commands() {
@@ -393,6 +404,7 @@ int main() {
     custom_timer_settings();
     settings_file_worst_case_round_trips();
     settings_commands();
+    message_duration_setting();
     activate_test_bootloader_reset();
     malformed_requests();
     events_are_formatted();

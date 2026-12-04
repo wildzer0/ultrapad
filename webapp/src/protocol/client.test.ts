@@ -63,6 +63,12 @@ describe('PadClient against MockPad', () => {
     await expect(client.setSettings({ off_s: 99999 })).rejects.toMatchObject({ code: 'validation' });
   });
 
+  it('accepts the message duration and refuses values out of range', async () => {
+    await client.setSettings({ message_ms: 5000 });
+    expect((await client.getSettings()).message_ms).toBe(5000);
+    await expect(client.setSettings({ message_ms: 100 })).rejects.toMatchObject({ code: 'validation' });
+  });
+
   it('delivers events', async () => {
     const seen: string[] = [];
     client.onEvent = (e) => seen.push(e.evt);

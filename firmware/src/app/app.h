@@ -129,6 +129,7 @@ private:
         Layout,
         Off,
         Rotation,
+        Messages,
         HomeTimeout,
         ReleaseTrigger,
         Stats,

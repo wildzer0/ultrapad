@@ -42,7 +42,6 @@ constexpr uint32_t kColorCell = 0x1C1C1C;
 constexpr uint32_t kColorOk   = 0x2EB67D;
 constexpr uint32_t kColorWarn = 0xF2A93B;
 constexpr uint32_t kColorBad  = 0xE5484D;
-constexpr uint32_t kToastMs   = 1000;
 
 const lv_font_t* font_medium() {
     return &lv_font_montserrat_20;
@@ -681,7 +680,7 @@ void Ui::update(const UiSnapshot& snapshot, uint32_t now_ms) {
     // A new toast starts its 700 ms timer; it is only drawn on the Home screen.
     if (snapshot.toast_seq != last_toast_seq_) {
         last_toast_seq_ = snapshot.toast_seq;
-        toast_until_    = now_ms + kToastMs;
+        toast_until_    = now_ms + snapshot.message_ms;  // the setting "Messages"
         toast_visible_  = true;
     }
     bool toast_changed = false;

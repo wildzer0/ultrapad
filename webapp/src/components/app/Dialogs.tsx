@@ -28,6 +28,8 @@ const secs = (v: number) => (v === 0 ? 'mai' : v >= 60 ? `${v / 60} min` : `${v}
 /** Choices offered for the gesture timings, in milliseconds (the pad accepts any value in range). */
 const LONG_PRESS_STEPS = [300, 400, 500, 600, 800, 1000, 1500];
 const HOME_TIMEOUT_STEPS = [0, 10, 20, 30, 60, 120];
+const MESSAGE_STEPS = [500, 1000, 2000, 3000, 5000];
+const msText = (v: number) => `${v / 1000} s`.replace('.', ',');
 const HOLD_STEPS = [200, 300, 400, 500, 700, 1000];
 const COMBO_STEPS = [30, 50, 80, 120, 200];
 const TAP_STEPS = [150, 200, 300, 400, 500];
@@ -93,6 +95,16 @@ export function SettingsDialog() {
               <p className="text-xs text-muted-foreground">
                 Il modulo non ha il pin della retroilluminazione: la luminosità non si regola e non c’è attenuazione, solo lo spegnimento.
               </p>
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="message-ms">Durata dei messaggi sul display</Label>
+              <Select value={String(s.settings.message_ms)} onValueChange={(v) => void updateSettings({ message_ms: Number(v) })}>
+                <SelectTrigger id="message-ms"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {withCurrent(MESSAGE_STEPS, s.settings.message_ms).map((v) => <SelectItem key={v} value={String(v)}>{msText(v)}</SelectItem>)}
+                </SelectContent>
+              </Select>
+              <p className="text-xs text-muted-foreground">Quanto restano il nome del tasto premuto, il suo dettaglio (tenendo premuta la manopola) e la riga sotto la mappa.</p>
             </div>
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="home-timeout">Ritorno alla Home dopo</Label>
