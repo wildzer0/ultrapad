@@ -69,6 +69,7 @@ struct UiSnapshot {
     // Map
     char map_labels[cfg::kKeyCount][limits::kLabelMax + 1]    = {};
     char map_fn_labels[cfg::kKeyCount][limits::kLabelMax + 1] = {};
+    bool map_peek                                             = false;  ///< Home with the knob held: the map is shown
     bool map_fn_layer                                         = false;
     // Per-key icon (a built-in index, kIconCustom with map_icon_ids, or kIconNone) and colour (0xFF000000 | rgb, 0 = none)
     uint8_t  map_icons[cfg::kKeyCount]                    = {kIconNone, kIconNone, kIconNone, kIconNone, kIconNone,

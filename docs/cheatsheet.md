@@ -6,7 +6,7 @@
 |---|---|
 | Turn | Clockwise / counter-clockwise action |
 | Click | Click action |
-| Hold (0.25 s) | Map of the keys while held |
+| Hold (0.5 s) | Map of the keys while held |
 | Press + turn | Selector: profiles, last the gear = menu (release to confirm) |
 | Hold + key | Fn action of that key |
 

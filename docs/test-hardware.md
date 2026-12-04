@@ -55,7 +55,7 @@ Apri un editor di testo con la tastiera a vista o un "key tester" (es. https://k
 
 - [ ] **Premi + ruota**: si apre il selettore profili (anello di icone, quella scelta ingrandita al centro con il nome). Ruotando cambia la selezione; **al rilascio** il profilo diventa attivo e si torna alla Home.
 - [ ] Il selettore **non** invia tasti al PC.
-- [ ] **Tenuta** (> 0,25 s, senza ruotare): compare la mappa dei tasti; il **Menu** si apre da premi + ruota fino all'ingranaggio.
+- [ ] **Tenuta** (> 0,5 s, senza ruotare): compare la mappa dei tasti; il **Menu** si apre da premi + ruota fino all'ingranaggio.
 - [ ] **ENC premuto + un tasto con azione Fn** (i profili predefiniti non ne hanno più: aggiungine una dalla web app, es. un tasto con "Con manopola" = Testo): esegue l'azione Fn e non il tocco. È il livello Fn.
 - [ ] ENC premuto + un altro tasto con `fn` vuoto: non succede niente, e rilasciando la manopola non parte un click.
 - [ ] Tenere un tasto premuto e poi premere la manopola: il click non parte.
@@ -72,8 +72,8 @@ Apri un editor di testo con la tastiera a vista o un "key tester" (es. https://k
 
 ### Gesti e Home (piano UX, 2026-12-04, firmware 1.9.0)
 - [ ] **Home**: icona, nome, riga della manopola e **pallini** (uno per profilo, l'attivo più grande e nel colore del profilo) sono leggibili e dentro il cerchio. Con un timer in corso l'anello resta nel colore del profilo e l'arco gira sopra.
-- [ ] **Tenere premuta la manopola** (senza ruotare): dopo circa 0,25 s compare la mappa dei tasti con il **nome del profilo** in alto; al rilascio torna la Home **senza menu e senza click**. Un click veloce resta un click (es. muto), senza lampi della mappa. Se il peek parte per sbaglio durante un click normale, dimmelo: si alza `kFnShowMs` in `config.h`.
-- [ ] Con la manopola tenuta, premi un tasto con azione Fn: parte l'azione Fn (con i profili predefiniti non ce n'è: aggiungine una dalla web app per provare).
+- [ ] **Tenere premuta la manopola** (senza ruotare): dopo circa 0,5 s compare la mappa dei tasti con il **nome del profilo** in alto; al rilascio torna la Home **senza menu e senza click**. Un click veloce resta un click (es. muto), senza lampi della mappa. Se il peek parte per sbaglio durante un click normale, dimmelo: si alza `kFnShowMs` in `config.h`.
+- [ ] La mappa del peek mostra i tasti **normali** (non arancioni) con la riga "+ key = Fn"; premendo un tasto con la manopola tenuta diventa arancione ("Fn layer") e parte l'azione Fn (con i profili predefiniti non ce n'è: aggiungine una dalla web app per provare).
 - [ ] **Premi + ruota**: si apre il selettore; l'**ultima posizione è l'ingranaggio**. Rilasciando su un profilo diventa attivo; rilasciando sull'ingranaggio si apre il menu su *Map*. Il menu ha 5 voci (Map, Test, Timer, Settings, Exit): nessuna voce *Profiles*.
 - [ ] **Pagina Timer** con un timer in corso: ruotare la manopola non fa niente; premi + ruota e rilascia porta alla Home e il timer continua.
 - [ ] Web app → menu del profilo → **Stampa la legenda dei tasti**: pagina A4 con 9 quadrati da 19 mm col nome e l'azione di ogni tasto.
@@ -132,7 +132,7 @@ Poi verifica:
 - [ ] Settings → **OS = mac**: K7 (PRIMARY+Shift+P) invia **Cmd**+Shift+P invece di Ctrl. Con **win**/**linux** invia Ctrl.
 - [ ] Spegni e riaccendi il pad (scollega USB): il sistema operativo, il layout e il profilo attivo sono **ricordati** (il salvataggio avviene 2 s dopo l'ultima modifica).
 - [ ] Settings sul pad: **non** compaiono le righe Bright e Dim (il modulo non ha il pin BL).
-- [ ] Web app → Impostazioni → **Pressione lunga della manopola** a 300 ms: nei menu "indietro" scatta prima (la mappa sulla Home resta a 0,25 s). **Pressione lunga dei tasti** a 200 ms: un tasto con azione "Lunga" la esegue dopo 0,2 s.
+- [ ] Web app → Impostazioni → **Pressione lunga della manopola** a 300 ms: nei menu "indietro" scatta prima (la mappa sulla Home resta a 0,5 s). **Pressione lunga dei tasti** a 200 ms: un tasto con azione "Lunga" la esegue dopo 0,2 s.
 - [ ] **Inverti il verso della manopola**: attivando l'interruttore il verso di rotazione si inverte subito, senza ricompilare (il predefinito è quello verificato sul tuo cablaggio).
 - [ ] Con il profilo **Windows**: Alt+Tab, Win+D, Win+Shift+S ecc. funzionano su Windows (su Mac hanno altri effetti: è previsto).
 - [ ] macOS: F5/F10/F11 possono essere intercettati dal sistema → Impostazioni di Sistema → Tastiera → Abbreviazioni.

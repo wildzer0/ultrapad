@@ -331,14 +331,20 @@ static void gesture_timings_and_encoder_invert_come_from_settings() {
     CHECK(std::string(out, length).find("\"ok\":true") != std::string::npos);
     CHECK(!sim.app.encoder_invert());
     CHECK_EQ(sim.app.settings().long_press_ms, 300);
-    // A 350 ms press is now a long hold: no click is sent (the default 600 ms would still be a click).
-    const size_t clicks_before = sim.sink.kb.size();
+    // On Home the hold time is the peek time (0.5 s), not this setting: a 350 ms press is still a click.
+    sim.app.on_encoder_button(true, sim.now_ms);
+    sim.adv(350);
+    CHECK(!sim.snap().map_peek);
+    sim.app.on_encoder_button(false, sim.now_ms);
+    sim.adv(10);
+    CHECK(sim.snap().screen == Screen::Home);  // never the menu
+    // In the menus the setting is the "back" time: 350 ms is now enough.
+    sim.open_menu();
     sim.app.on_encoder_button(true, sim.now_ms);
     sim.adv(350);
     sim.app.on_encoder_button(false, sim.now_ms);
     sim.adv(10);
-    CHECK(sim.snap().screen == Screen::Home);  // never the menu
-    CHECK_EQ(sim.sink.kb.size(), clicks_before);
+    CHECK(sim.snap().screen == Screen::Home);
 }
 
 static void remote_test_blocks_hid_but_reports_events() {
@@ -525,14 +531,17 @@ static void map_as_home_long_hold_keeps_the_fn_layer() {
     sim.adv(2000);  // far longer than the long press
     g_s = sim.snap();
     CHECK(g_s.screen == Screen::Home);  // no menu
-    CHECK(g_s.map_fn_layer);
+    CHECK(g_s.map_peek);                // the plain map first...
+    CHECK(!g_s.map_fn_layer);
     sim.app.on_key(8, true, sim.now_ms);  // K9: its Fn action
     sim.adv(60);
+    CHECK(sim.snap().map_fn_layer);  // ...and the Fn layer once a key is pressed
     sim.app.on_key(8, false, sim.now_ms);
     sim.adv(60);
     sim.app.on_encoder_button(false, sim.now_ms);
     sim.adv(60);
     CHECK(sim.snap().screen == Screen::Home);
+    CHECK(!sim.snap().map_peek);
     CHECK(!sim.snap().map_fn_layer);
 
     Sim quick("vscode-debug", "");  // a quick click is still a click (no menu, no Fn layer)
@@ -543,11 +552,11 @@ static void map_as_home_long_hold_keeps_the_fn_layer() {
     other.app.on_encoder_button(true, other.now_ms);
     other.adv(2000);
     CHECK(other.snap().screen == Screen::Home);
-    CHECK(other.snap().map_fn_layer);
+    CHECK(other.snap().map_peek);
     other.app.on_encoder_button(false, other.now_ms);
     other.adv(60);
     CHECK(other.snap().screen == Screen::Home);
-    CHECK(!other.snap().map_fn_layer);
+    CHECK(!other.snap().map_peek);
 }
 
 // Press + turn is the one way to navigate, on every Home style: the ring holds the profiles and, last, the menu.
@@ -592,18 +601,21 @@ static void map_as_home_shows_the_fn_layer_while_the_knob_is_held() {
     Sim sim("vscode-debug", "");
     sim.app.on_encoder_button(true, sim.now_ms);
     sim.adv(100);
-    CHECK(!sim.snap().map_fn_layer);  // a click is not enough
-    sim.adv(200);
+    CHECK(!sim.snap().map_peek);  // a click is not enough
+    sim.adv(450);
     g_s = sim.snap();
-    CHECK(g_s.map_fn_layer);
+    CHECK(g_s.map_peek);
+    CHECK(!g_s.map_fn_layer);  // just the map
     sim.app.on_encoder_button(false, sim.now_ms);
     sim.adv(10);
-    CHECK(!sim.snap().map_fn_layer);
+    CHECK(!sim.snap().map_peek);
 
     Sim other;  // home style "icon": the peek is the same
     other.app.on_encoder_button(true, other.now_ms);
     other.adv(300);
-    CHECK(other.snap().map_fn_layer);
+    CHECK(!other.snap().map_peek);  // 0.3 s is not enough
+    other.adv(300);
+    CHECK(other.snap().map_peek);
 }
 
 // Switching the setting off while a key is held drops the preview.

@@ -352,6 +352,11 @@ void fill_map_knob_label(lv_obj_t* screen, const UiSnapshot& snapshot, bool allo
     } else if (allow_preview && snapshot.preview == 1) {
         std::snprintf(text, sizeof(text), "%s", snapshot.preview_line2);
         color = snapshot.color;
+    } else if (allow_preview && snapshot.map_peek && snapshot.map_fn_layer) {
+        std::snprintf(text, sizeof(text), "Fn layer");
+        color = kColorWarn;
+    } else if (allow_preview && snapshot.map_peek) {
+        std::snprintf(text, sizeof(text), "+ key = Fn");
     } else if (snapshot.enc_label[0]) {
         std::snprintf(text, sizeof(text), "knob: %s", snapshot.enc_label);
     }
@@ -385,13 +390,13 @@ void fill_profile_dots(lv_obj_t* screen, const UiSnapshot& snapshot) {
 // Home: the profile (ring, icon, name, knob label, page dots) and, over it, what is going on: connection, test mode,
 // timer, toast. While the knob is held the map of the keys (the peek) takes its place.
 lv_obj_t* create_home_screen(const UiSnapshot& snapshot, bool toast) {
-    const bool map_style = snapshot.map_fn_layer;  // the peek (see App::map_home())
+    const bool map_style = snapshot.map_peek;  // the peek (see App::map_home())
     // A held key (trigger at release) covers the screen with what it will do.
     if (snapshot.preview && !map_style) return create_preview_screen(snapshot);
     lv_obj_t*      screen = map_style ? screen_home_map_create() : screen_home_create();
     const bool     timer  = snapshot.timer_state != 0;
     const uint32_t ring_rgb =
-        map_style ? kColorWarn : snapshot.color;  // always the profile: the timer arc goes over it
+        map_style && snapshot.map_fn_layer ? kColorWarn : snapshot.color;  // timer arc goes over it
     set_border(screen, "home_ring", ring_rgb);
     set_hidden(screen, "home_dot", !snapshot.connected);
     set_hidden(screen, "home_test", !snapshot.remote_test);

@@ -15,7 +15,7 @@ Guida per chi ha il pad in mano. La configurazione si fa dalla web app: https://
 | ruota | azione del profilo (volume, scorrimento…) |
 | click | azione **Click** del profilo (se impostata) |
 | premi e ruota | selettore: profili e, ultima posizione, l'ingranaggio; rilasciando si attiva il profilo o si apre il menu (Settings, Update FW) |
-| tenuta (0,25 s) senza ruotare | mappa dei tasti sul display finché resta premuta |
+| tenuta (0,5 s) senza ruotare | mappa dei tasti sul display finché resta premuta |
 
 Dall'ultimo profilo si torna al primo, e viceversa.
 

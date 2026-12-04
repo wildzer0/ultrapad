@@ -43,7 +43,7 @@ Every key has up to five behaviours, all set in the web app (see [Key behaviours
 |---|---|
 | **Turn** | The profile's *clockwise* or *counter-clockwise* action, one step at a time (volume, scroll, zoom, undo...). |
 | **Click** (quick press and release) | The profile's *Click* action, if you set one. |
-| **Hold** (about 0.25 s, without turning) | Shows the **map of the keys** (the *peek*) with the profile name, for as long as you hold. Press a key meanwhile to run its **Fn** action. Letting go does nothing. |
+| **Hold** (about 0.5 s, without turning) | Shows the **map of the keys** (the *peek*) with the profile name, for as long as you hold. The map shows what each key does normally; **press a key meanwhile** to run its **Fn** action (the map turns orange, the Fn layer). Letting go does nothing. |
 | **Press and turn** | Opens the **selector**: keep the knob down and turn through the profiles and, last, the **gear (Menu)**. Release to activate the profile or to open the menu. |
 | **Hold the knob and press a key** | That key's **Fn** action (second layer). |
 
@@ -280,7 +280,7 @@ Open **Settings (Impostazioni)** from the pad menu in the top right.
 | **Keyboard layout** | US, Italian Windows or Italian Mac: used when typing **Text**. |
 | **Display rotation** | 0° or 180°, if you mounted the display upside down. |
 | **Display off after** | When the screensaver starts: never, 1, 2, 5, 10 or 30 minutes. |
-| **Knob long press** | How long to hold the knob to go *back* in menus (default 600 ms). The map on Home appears after about 0.25 s. |
+| **Knob long press** | How long to hold the knob to go *back* in menus (default 600 ms). The map on Home appears after about 0.5 s. |
 | **Key long press** | How long a key is held before its *Hold* action (default 400 ms). |
 | **Combo time** | Window for two keys to count as a combo (default 50 ms). |
 | **Time between taps** | Window for double and triple taps (default 200 ms). |

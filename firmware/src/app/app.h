@@ -169,6 +169,7 @@ private:
     void          refresh_snapshot();
     void          light_key(uint8_t key, uint32_t now_ms);
     bool          map_home() const;
+    bool          fn_key_used_ = false;  ///< a key was pressed with the knob held (the peek shows the Fn layer)
     void          update_gesture_mode();
     void          make_note(KeySlot slot, bool combo, const Action& action, char* out, size_t cap) const;
     void          set_exec_note(KeySlot slot, bool combo, const Action& action, uint32_t now_ms);

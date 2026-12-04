@@ -150,7 +150,8 @@ void App::on_encoder_button(bool down, uint32_t now_ms) {
     if (down && timer_.acknowledge()) ack_click_ = true;
     if (down && exec_.looping()) exec_.stop_macro();  // panic button for a repeating macro: pressing the knob stops it
     update_gesture_mode();
-    enc_down_ = down;
+    enc_down_    = down;
+    fn_key_used_ = false;  // a new hold starts as the plain peek
     if (down) enc_down_since_ms_ = now_ms;
     if (!down) map_fn_ = false;
     HostEvent host_event;
@@ -286,6 +287,7 @@ void App::step_profile(int dir) {
 void App::dispatch_home(const GestureEvent& gesture, uint32_t now_ms) {
     switch (gesture.type) {
         case GestureEvent::Type::KeyPress: {
+            if (gesture.slot == KeySlot::Fn) fn_key_used_ = true;  // the peek turns into the Fn layer
             const Action& action = key_action(gesture.index, gesture.slot);
             if (action.type == ActionType::None) break;
             if (settings_.release_trigger) {  // only arm it: finish_key() runs it at release
@@ -1048,6 +1050,8 @@ bool App::map_home() const {
 
 void App::update_gesture_mode() {
     gestures_.set_long_press_opens_menu(!map_home());
+    // On Home a hold longer than the peek time is not a click any more, so what is shown is what happens.
+    gestures_.set_long_press_ms(map_home() ? cfg::kFnShowMs : settings_.long_press_ms);
 }
 
 // Light a key on the map (home style "map") while it is held; it stays lit a moment after the release.
@@ -1090,10 +1094,11 @@ void App::refresh_snapshot() {
     }
     copy_str(snap_.enc_label, sizeof(snap_.enc_label), active_.encoder.label);
     const bool map_as_home = snap_.screen == Screen::Home;  // the peek: the map while the knob is held
+    // The peek shows the keys; it turns into the Fn layer once a key is pressed with the knob held.
+    snap_.map_peek = map_as_home && enc_down_ && reached(now_ms_, enc_down_since_ms_ + cfg::kFnShowMs);
     if (snap_.screen == Screen::Map || map_as_home) {
-        // The Map screen shows the Fn layer after the long press; the map used as Home while the knob is held.
-        snap_.map_fn_layer =
-            map_as_home ? enc_down_ && reached(now_ms_, enc_down_since_ms_ + cfg::kFnShowMs) : map_fn_ && enc_down_;
+        // The Map screen shows the Fn layer after the long press; the peek only after a key was pressed.
+        snap_.map_fn_layer = map_as_home ? snap_.map_peek && fn_key_used_ : map_fn_ && enc_down_;
         for (uint8_t key_index = 0; key_index < cfg::kKeyCount; ++key_index) {
             copy_str(snap_.map_labels[key_index], sizeof(snap_.map_labels[key_index]), active_.keys[key_index].label);
             snap_.map_icons[key_index] = active_.keys[key_index].icon;

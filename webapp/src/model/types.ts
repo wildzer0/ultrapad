@@ -79,7 +79,7 @@ export interface Settings {
   dim_s: number;
   off_s: number;
   rotation: 0 | 180;
-  /** Encoder held this long (no rotation) outside Home goes back, ms (300..2000). On Home a hold of ~250 ms shows the key map. */
+  /** Encoder held this long (no rotation) outside Home goes back, ms (300..2000). On Home a hold of ~0.5 s shows the key map. */
   long_press_ms: number;
   /** Key held this long runs its `hold` action, ms (150..1500). */
   hold_ms: number;

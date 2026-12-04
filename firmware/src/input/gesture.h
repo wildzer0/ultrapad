@@ -76,6 +76,9 @@ public:
     /** Change the timings at run time (the web app can edit them). */
     void set_timing(const Timing& timing) { timing_ = timing; }
 
+    /** Change only the knob's long-press threshold (Home uses the peek time, the menus the user's setting). */
+    void set_long_press_ms(uint32_t long_press_ms) { timing_.long_press_ms = long_press_ms; }
+
     /**
      * Whether holding the encoder long enough (no key, no rotation) gives MenuOpen. With false it only stays held, so
      * the Fn layer can be looked at as long as wanted (the map used as Home); the release then does nothing.

@@ -64,7 +64,7 @@ constexpr bool kStandbyLogo = !kLcdHasBacklightPin;
 /// The map used as Home (home style "map"): how long a key stays lit after it is pressed / run (a tap is shorter than
 /// a display frame), and how long the knob must be held before the map shows the Fn layer (a click must not flicker).
 constexpr uint32_t kKeyLitMs = 250;
-constexpr uint32_t kFnShowMs = 250;
+constexpr uint32_t kFnShowMs = 500;
 /// How long the line under the map keeps naming the action that has just run (with its gesture)
 constexpr uint32_t kMapNoteMs = 1500;
 
