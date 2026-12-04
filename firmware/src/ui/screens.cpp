@@ -368,7 +368,7 @@ void fill_profile_dots(lv_obj_t* screen, const UiSnapshot& snapshot) {
     if (!box || snapshot.profile_count < 2) return;  // a single profile needs no pager
     lv_obj_update_layout(box);
     const int count   = snapshot.profile_count;
-    const int spacing = count > 1 ? std::min(14, (lv_obj_get_width(box) - 12) / (count - 1)) : 0;
+    const int spacing = count > 1 ? std::min<int>(14, (lv_obj_get_width(box) - 12) / (count - 1)) : 0;
     for (int dot_index = 0; dot_index < count; ++dot_index) {
         const bool active = dot_index == snapshot.profile_index;
         const int  size   = active ? 10 : 6;
