@@ -8,5 +8,5 @@
 #pragma once
 
 constexpr const char* kDeviceName = "Macropad";
-constexpr const char* kFwVersion  = "1.14.1";
+constexpr const char* kFwVersion  = "1.14.2";
 constexpr int         kProto      = 15;
